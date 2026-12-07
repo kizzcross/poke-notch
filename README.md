@@ -180,9 +180,32 @@ Battles look like the DS games: a real battle background, your Pokémon seen fro
 - **Trainers on the road:** while you type, a trainer may challenge you. Win for EXP, items such as X Attack, X Speed and Lucky Egg, and Eggs.
 - **The Bag:** pick a Key Item, pick a Pokémon and click **Use**. Separate them any time, and the one inside comes back exactly as it was. See [every Key Item and where to find it](docs/KEY_ITEMS.md). (🇧🇷 [em português](docs/ITENS-CHAVE-pt-BR.md))
 - **Special raids:** once you're a Champion, Kyurem comes for a 5-star raid when Zekrom or Reshiram is on your side. Necrozma and Calyrex have theirs too.
-- **Mega Evolution:** the Mega Ring and Mega Stones, plus the Mega Gauge, which fills from keys, commits and PRs.
 - **Your team:** carry six Pokémon from day one. No slots to unlock.
 - **Moves:** pick the four moves each Pokémon battles with from the Party: the ones it learned and the ones Gym Leaders gave you. They're used in every battle.
+
+### Mega Evolution, powered by your work
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/mega-ring.png" alt="Mega Ring" width="40">
+  <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/charizardite-x.png" alt="Charizardite X" width="40">
+  <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/lucarionite.png" alt="Lucarionite" width="40">
+  <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/gardevoirite.png" alt="Gardevoirite" width="40">
+  <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/gengarite.png" alt="Gengarite" width="40">
+  <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/scizorite.png" alt="Scizorite" width="40">
+</p>
+
+Some Pokémon only show their strongest form to a trainer they trust completely. In PokeNotch, that trust grows while you work, and your work is what sets it off. Here's the quest:
+
+- [ ] 🏅 Win eight Gym Badges, and the **Mega Ring** is yours.
+- [ ] 💎 Find your Pokémon's **Mega Stone**. Mega Raid bosses drop their own, Battle Tower streaks bring one every seven wins, Korrina gives you Lucarionite, and a Pokémon at the very top of friendship may find its own.
+- [ ] ❤️ Grow your bond to **four hearts**. Pet your partner, keep it by your side while you work and win battles together.
+- [ ] ⚡ Fill the **Mega Gauge** by typing, committing and merging pull requests, then press **Mega Evolve**.
+
+Your partner Mega Evolves right there in the notch. For the next half hour you earn 25% more EXP, your raid hits do half again as much damage, and wild Pokémon of its types come looking for you. Every surge raises its Mega Level, until one surge lasts a whole hour.
+
+In battle you don't need the gauge. Once per battle, the first of your Pokémon with its stone and a strong bond Mega Evolves, just like in the games. Be careful, because Diantha and the Tower Tycoon can do it too.
+
+See [the full Mega Evolution guide](docs/MEGA_EVOLUTION.md), with every way to find a stone. (🇧🇷 [em português](docs/MEGA-EVOLUCAO-pt-BR.md))
 
 ### The League Network: from Gym Leader to World Star
 
