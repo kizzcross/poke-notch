@@ -51,6 +51,52 @@ struct RotationTests {
         #expect(Set(RotationCalendar.featuredPairs.flatMap { $0 }).count == 18)
     }
 
+    @Test func theRotationRunningWhenTheDrawBeganStaysAsItWas() {
+        let r = RotationCalendar.rotation(number: RotationCalendar.lastFixed, calendar: calendar)
+        #expect(r.ruleSet.id == "legends")
+        #expect(r.featured == ["ice", "flying"])
+    }
+
+    @Test func theDrawIsTheSameEveryTime() {
+        for n in [25, 26, 60, 200] {
+            let a = RotationCalendar.draw(n), b = RotationCalendar.draw(n)
+            #expect(a.cup == b.cup && a.featured == b.featured)
+        }
+    }
+
+    @Test func nothingComesStraightBack() {
+        var last = RotationCalendar.draw(RotationCalendar.lastFixed)
+        for n in (RotationCalendar.lastFixed + 1)...400 {
+            let d = RotationCalendar.draw(n)
+            #expect(d.cup != last.cup, "rotation \(n) repeats its cup")
+            #expect(d.featured.count == 2 && d.featured[0] != d.featured[1])
+            #expect(Set(d.featured).isDisjoint(with: last.featured), "rotation \(n) repeats a featured type")
+            last = d
+        }
+    }
+
+    @Test func theDrawIsRandomButEveryCupAndTypeComesRound() {
+        var cupSeen: [Int: Int] = [:], typeSeen: [String: Int] = [:]
+        var maxCupGap = 0, maxTypeGap = 0, oldOrder = 0
+        for n in (RotationCalendar.lastFixed + 1)...400 {
+            let d = RotationCalendar.draw(n)
+            if let seen = cupSeen[d.cup] { maxCupGap = max(maxCupGap, n - seen) }
+            cupSeen[d.cup] = n
+            for type in d.featured {
+                if let seen = typeSeen[type] { maxTypeGap = max(maxTypeGap, n - seen) }
+                typeSeen[type] = n
+            }
+            if d.cup == n % RotationCalendar.ruleSets.count { oldOrder += 1 }
+        }
+        #expect(cupSeen.count == RotationCalendar.ruleSets.count)
+        #expect(typeSeen.count == 18)
+        // No cup or type waits years for its turn (about a year at most)…
+        #expect(maxCupGap <= 30)
+        #expect(maxTypeGap <= 35)
+        // …and the cups no longer come in the old fixed order.
+        #expect(oldOrder < 100)
+    }
+
     @Test func everyRuleSetCountsLegendariesMythicalsAndStarters() {
         for set in RotationCalendar.ruleSets {
             for group in RotationGroup.allCases {

@@ -50,7 +50,7 @@
 - **Wild Pokémon grow with you.** Every wild Pokémon has a level that follows your team. On day one you meet a Bagon, never a Salamence, and legendaries wait until you've earned eight badges.
 - **A real game underneath.** Raids, Gyms, the Elite Four and Champion, a Battle Tower, trainers who challenge you on the road, Mega Evolution, eggs, a PC Box, and a regional Pokédex with rewards.
 - **Battles that look like the DS games.** Real battle backgrounds, your Pokémon seen from behind, the light HP boxes, the white text box and the HGSS party screen.
-- **A new cup every two weeks, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
+- **A new cup drawn every two weeks, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
 - **The whole party grows together.** Your partner earns the most EXP, but the rest of the party gets three quarters of it. A Pokémon that's far behind catches up fast: a level 1 in a level 50 party reaches its 20s after a single gym battle.
 - **Your own gym after the League.** Beat a region's League and found a gym there. Challengers arrive while you work, and you climb from Gym Leader to the Elite Four and Champion.
 - **A fighter's career.** Every League fight goes on your record, like a UFC fighter's. Win to get famous, from Rookie to World Star to Legend, and climb a world ranking with every Gym Leader, Elite Four member and Champion from all eight regions.
@@ -208,8 +208,8 @@ Battles look like the DS games: a real battle background, your Pokémon seen fro
 
 - **Ten cups:** Classic (one legendary, one mythical, two starters), Starter Cup (every starter +12%), Grassroots (no legendaries or mythicals: everyone +10%), Union (three of a type: +12%), Legends Cup (bring them all: +8% each), Rising Star (Pokémon that can still evolve: +12%), Mythic Cup, Rainbow (five types or more: +8%), Twin Legends (two legendaries at full power) and Open Cup (no limits).
 - **Party order counts.** Under a limit, the first ones in your party fight at full power.
-- **Featured types change every rotation,** so every type gets its turn in nine rotations.
-- **Same for everyone.** A new rotation starts every other Monday. Against a friend, the rules apply to both teams.
+- **Drawn at random.** Every other Monday a new cup and two featured types are drawn. The same cup never comes twice in a row and a featured type never stays on, and the longer a cup or a type has been away, the likelier it is to come back.
+- **Same for everyone.** The draw is the same on every Mac, so you and your friends are always in the same cup. Against a friend, the rules apply to both teams.
 - **Where it counts:** gyms, the League, the Battle Tower, trainers on the road, your gym's challengers, the World Championship and friends. Raids are about your work, so they don't use it.
 - **The rotation is the only rule about your party.** There are no type pairs to collect and no team bonuses to chase. Your EXP, catches and raids are the same whoever is in your party.
 

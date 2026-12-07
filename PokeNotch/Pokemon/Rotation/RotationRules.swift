@@ -9,7 +9,8 @@
 //  weaker in trainer battles (a stat change on your side, shown on the Party screen).
 //
 //  The calendar is the same for everyone: rotation N starts on a Monday, 14 days
-//  after rotation N-1. Pure value logic, unit tested.
+//  after rotation N-1, and its cup and featured types are drawn at random with a
+//  seed, so every Mac draws the same. Pure value logic, unit tested.
 //
 
 import Foundation
@@ -95,8 +96,7 @@ nonisolated enum RotationCalendar {
         .limit(g, fullPower: n, penalty: penalty)
     }
 
-    /// The rule sets, in the order they come round (ten, against nine featured
-    /// pairs, so the same pair meets the same rules only every 90 rotations).
+    /// The cups. Each rotation draws one at random (see `draw`).
     static let ruleSets: [RotationRuleSet] = [
         RotationRuleSet(id: "classic", name: "Classic Cup",
                         pitch: "The classic format: one legendary, one mythical and two starters at full power.",
@@ -145,7 +145,8 @@ nonisolated enum RotationCalendar {
                                   limit(.starter, RotationBalance.noLimit)]),
     ]
 
-    /// Featured pairs: every type comes round once in nine rotations.
+    /// The old fixed order's featured pairs (every type once in nine rotations).
+    /// Only rotations up to `lastFixed` use them.
     static let featuredPairs: [[String]] = [
         ["fire", "water"], ["grass", "electric"], ["dragon", "fairy"], ["ghost", "psychic"],
         ["fighting", "dark"], ["steel", "ground"], ["ice", "flying"], ["rock", "bug"], ["poison", "normal"],
@@ -161,13 +162,68 @@ nonisolated enum RotationCalendar {
         return Int((Double(days) / Double(Self.days)).rounded(.down))
     }
 
+    /// Rotations up to this one came in a fixed order (cup after cup, pair after
+    /// pair). It's the one running when the draw began (Dec 7–20, 2026, the Legends
+    /// Cup), so it stays as it was.
+    static let lastFixed = 24
+
     static func rotation(number n: Int, calendar: Calendar = .current) -> Rotation {
         let start = calendar.date(byAdding: .day, value: n * days, to: epochDate(calendar)) ?? epochDate(calendar)
         let end = calendar.date(byAdding: .day, value: days, to: start) ?? start
+        let pick = draw(n)
+        return Rotation(number: n, start: start, end: end, ruleSet: ruleSets[pick.cup], featured: pick.featured)
+    }
+
+    /// Rotation `n`'s cup (an index into `ruleSets`) and featured types. From
+    /// `lastFixed + 1` on, both are drawn at random. The longer a cup or a type has
+    /// been away, the likelier it comes up, and whatever ran last time can't come
+    /// straight back: random, but no cup waits years for its turn. The draw is seeded
+    /// by the rotation's number, so it's the same on every Mac (you and your friends
+    /// are always in the same cup) and the same every time the app opens.
+    static func draw(_ n: Int) -> (cup: Int, featured: [String]) {
         func wrap(_ i: Int, _ count: Int) -> Int { ((i % count) + count) % count }
-        return Rotation(number: n, start: start, end: end,
-                        ruleSet: ruleSets[wrap(n, ruleSets.count)],
-                        featured: featuredPairs[wrap(n, featuredPairs.count)])
+        func fixed(_ k: Int) -> (cup: Int, featured: [String]) {
+            (wrap(k, ruleSets.count), featuredPairs[wrap(k, featuredPairs.count)])
+        }
+        guard n > lastFixed else { return fixed(n) }
+        // When each cup and each type last came up, starting from the fixed order.
+        var cupSeen = [Int](repeating: 0, count: ruleSets.count)
+        var typeSeen: [String: Int] = [:]
+        for k in 0...lastFixed {
+            let f = fixed(k)
+            cupSeen[f.cup] = k
+            for type in f.featured { typeSeen[type] = k }
+        }
+        var result = fixed(lastFixed)
+        for k in (lastFixed + 1)...n {
+            var rng = SeededGenerator(seed: UInt64(k) &* 0x2545_F491_4F6C_DD1D ^ 0x524F_5441_5449_4F4E)
+            // One draw, weighted by how long each has been away (last time = 0).
+            // Plain modulo (not `random(in:using:)`, whose algorithm Swift may change)
+            // keeps the draw the same across app versions.
+            func weighted(_ away: [Int]) -> Int {
+                let weights = away.map { max(0, $0) }
+                let total = weights.reduce(0, +)
+                guard total > 0 else { return 0 }
+                var x = Int(rng.next() % UInt64(total))
+                for (i, w) in weights.enumerated() {
+                    if x < w { return i }
+                    x -= w
+                }
+                return weights.count - 1
+            }
+            let cup = weighted(cupSeen.map { k - $0 - 1 })
+            cupSeen[cup] = k
+            var types = TypeChart.allTypes
+            var away = types.map { k - (typeSeen[$0] ?? 0) - 1 }
+            let i = weighted(away)
+            let first = types.remove(at: i)
+            away.remove(at: i)
+            let second = types[weighted(away)]
+            typeSeen[first] = k
+            typeSeen[second] = k
+            result = (cup, [first, second])
+        }
+        return result
     }
 
     static func current(at date: Date = Date(), calendar: Calendar = .current) -> Rotation {
