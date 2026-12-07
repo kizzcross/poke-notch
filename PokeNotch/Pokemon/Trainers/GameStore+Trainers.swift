@@ -204,7 +204,7 @@ extension GameStore {
         let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
         guard won else {
             let xpEach = challenger.level * TrainerChallengeRules.lossXPPerLevel
-            let boosts = grantBattleEXP(xpEach, to: fought, won: false)
+            let boosts = grantBattleEXP(xpEach, to: fought, won: false, foeLevel: challenger.level)
             extras.update { $0.trainer.lost += 1 }
             objectWillChange.send()
             return GymBattleOutcome(pages: [
@@ -215,7 +215,7 @@ extension GameStore {
         }
 
         let xpEach = challenger.level * TrainerChallengeRules.winXPPerLevel
-        let boosts = grantBattleEXP(xpEach, to: fought, won: true)
+        let boosts = grantBattleEXP(xpEach, to: fought, won: true, foeLevel: challenger.level)
         for mon in fought { addAffection(BondRules.battleWinGain, to: mon) }
         extras.update {
             $0.trainer.defeated += 1

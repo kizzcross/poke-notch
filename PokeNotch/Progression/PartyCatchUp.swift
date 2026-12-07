@@ -2,14 +2,17 @@
 //  PartyCatchUp.swift
 //  PokeNotch
 //
-//  Keeps the party levelling together. A Pokémon below the party's level gets more
-//  EXP, so a newcomer at Lv 1 in a Lv 50 party isn't stuck at the bottom forever:
+//  Keeps the party levelling together the way the games do, without letting it run
+//  away (a 25%-of-the-gap boost per win took a Lv 42 to Lv 70 in one day):
 //
-//  - Work EXP (typing, commits): the partner earns it, the rest of the party gets a
-//    share (XPService.sharedFraction). Members below the party multiply that share,
-//    up to ×3 for one far behind.
-//  - Battle EXP: on top of the battle's EXP, a member below the party closes part of
-//    the gap in one go ("gained a boosted 4,200 Exp. Points!"), a quarter per win.
+//  - Battle EXP: Black & White's scaled formula. A Pokémon below the foe's level
+//    gets more, one above it gets less: base × ((2·foe + 10) / (foe + mine + 10))^2.5.
+//    ×1 at the foe's level, ×1.45 for a Lv 42 against a Lv 60, ×4.4 for a Lv 1
+//    against a Lv 50, and ×0.8 for a Lv 70 against a Lv 60.
+//  - Work EXP (typing, commits): the partner earns it and the rest of the party
+//    gets half, like the Exp. Share (XPService.sharedFraction). A member below the
+//    party gets the same scaling against the party's level, up to ×2: never more
+//    than the partner itself.
 //
 //  "The party's level" for one member = the average level of the OTHER members, or
 //  the partner's level when that's higher. Pure value logic, unit tested.
@@ -18,14 +21,18 @@
 import Foundation
 
 nonisolated enum PartyCatchUp {
-    /// Work EXP: +4% share per level below the party…
-    static let workPerLevel = 0.04
-    /// …up to +200% (×3) for a member far behind.
+    /// Work EXP: a member far behind gets at most twice its share (= the partner's EXP).
     static let workCap = 2.0
-    /// Battle EXP: the share of the EXP gap to the party's level a member closes per win…
-    static let battleWinShare = 0.25
-    /// …and per loss (it still learned something).
-    static let battleLossShare = 0.08
+    /// The results screen names a Pokémon whose battle EXP is at least this many
+    /// times what a Pokémon at the foe's level got.
+    static let boostLineFactor = 1.25
+
+    /// Black & White's level scaling: ((2·foe + 10) / (foe + mine + 10))^2.5.
+    static func levelScale(foeLevel: Int, level: Int) -> Double {
+        let foe = Double(max(1, foeLevel))
+        let mine = Double(max(1, level))
+        return pow((2 * foe + 10) / (foe + mine + 10), 2.5)
+    }
 
     /// The level `member` is measured against: the other members' average level, or
     /// `partnerLevel` when that's higher. Nil when there's nobody to catch up with.
@@ -46,26 +53,19 @@ nonisolated enum PartyCatchUp {
         party.filter { $0.id != member }.map(\.level)
     }
 
-    /// Work EXP: what a member's share is multiplied by (1 at or above the party).
+    /// Work EXP: what a member's share is multiplied by. 1 at or above the party;
+    /// below it, the battles' scaling against the party's level, up to `workCap`.
     static func workFactor(reference: Int?, level: Int) -> Double {
-        guard let reference else { return 1 }
-        let gap = max(0, reference - level)
-        return 1 + min(workCap, workPerLevel * Double(gap))
+        guard let reference, reference > level else { return 1 }
+        return min(workCap, levelScale(foeLevel: reference, level: level))
     }
 
-    /// Battle EXP: the boosted total for a member (`base` = what everyone got). Below
-    /// the party it closes part of the EXP gap, never passing the party's level on
-    /// the boost alone; at or above the party it's just `base`.
-    static func battleEXP(base: Int, reference: Int?, level: Int, currentXP: Int, won: Bool,
-                          levels: LevelService = LevelService()) -> Int {
-        let base = max(0, base)
-        guard let reference, reference > level, level < levels.maxLevel else { return base }
-        let have = levels.cumulativeXP(toReach: level) + max(0, currentXP)
-        let gap = levels.cumulativeXP(toReach: min(reference, levels.maxLevel)) - have
-        guard gap > 0 else { return base }
-        let share = won ? battleWinShare : battleLossShare
-        let boosted = base + Int((Double(gap) * share).rounded())
-        return min(boosted, max(base, gap))
+    /// Battle EXP for one fighter at `level`. `base` is what a Pokémon at the foe's
+    /// level gets; nil `foeLevel` (no foe to measure against) gives just `base`.
+    static func battleEXP(base: Int, foeLevel: Int?, level: Int) -> Int {
+        guard base > 0 else { return 0 }
+        guard let foeLevel else { return base }
+        return max(1, Int((Double(base) * levelScale(foeLevel: foeLevel, level: level)).rounded()))
     }
 
     /// The results-screen lines for members who got a boost, in the games' words
@@ -78,6 +78,6 @@ nonisolated enum PartyCatchUp {
         }
         let first = boosted[0]
         return ["\(first.name) gained a boosted \(first.exp) Exp. Points\(end)",
-                "\(boosted.count - 1) more caught up with your party with boosted Exp. Points\(end)"]
+                "\(boosted.count - 1) more gained boosted Exp. Points\(end)"]
     }
 }

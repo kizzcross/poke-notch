@@ -110,7 +110,7 @@ extension GameStore {
         let xpEach = TowerRules.xpPerWin()
         let ids = Set(fighters)
         let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
-        let boosts = grantBattleEXP(xpEach, to: fought, won: true)
+        let boosts = grantBattleEXP(xpEach, to: fought, won: true, foeLevel: TowerRules.flatLevel)
         for mon in fought { addAffection(BondRules.battleWinGain, to: mon) }
         extras.update {
             $0.tower.streak = streak

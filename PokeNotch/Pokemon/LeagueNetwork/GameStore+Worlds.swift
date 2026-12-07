@@ -186,7 +186,7 @@ extension GameStore {
         let ids = Set(fighters)
         let xpEach = foe.level * (won ? 8 : 3)
         let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
-        let boosts = grantBattleEXP(xpEach, to: fought, won: won)
+        let boosts = grantBattleEXP(xpEach, to: fought, won: won, foeLevel: foe.level)
         if won { for mon in fought { addAffection(BondRules.battleWinGain, to: mon) } }
         var pages = [won ? "You defeated \(foe.fullName)!" : "You're out of usable Pokémon!"]
         let booked = bookWorlds(match, foe: foe, won: won, manual: true, detail: detail, region: region, now: now)

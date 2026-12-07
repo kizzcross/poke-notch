@@ -2,33 +2,26 @@
 //  GameStore+BattleEXP.swift
 //  PokeNotch
 //
-//  Battle EXP for everyone who fought: the battle's EXP each, and a boost for any
-//  Pokémon below the party's level so it catches up (PartyCatchUp).
+//  Battle EXP for everyone who fought, scaled by each one's level against the
+//  foe's like Black & White (PartyCatchUp): more below the foe, less above it.
 //
 
 import Foundation
 
 extension GameStore {
-    /// Gives `base` EXP to each of `members` (boosted for those below the party) and
-    /// returns the results lines for the boosted ones. Levels are read before any
-    /// EXP is given, so the order of `members` doesn't matter.
+    /// Gives each of `members` the battle's EXP scaled to its level against
+    /// `foeLevel` (`base` = what a Pokémon at the foe's level gets) and returns the
+    /// results lines for the ones well below it. Levels are read before any EXP is
+    /// given, so the order of `members` doesn't matter.
     @discardableResult
-    func grantBattleEXP(_ base: Int, to members: [OwnedPokemon], won: Bool) -> [String] {
+    func grantBattleEXP(_ base: Int, to members: [OwnedPokemon], won: Bool, foeLevel: Int?) -> [String] {
         guard base > 0, !members.isEmpty else { return [] }
-        let team = teamMembers()
-        let party = team.map { (id: $0.uuid, level: $0.level) }
-        let partnerLevel = team.first(where: \.isActive)?.level
-        var plan: [(mon: OwnedPokemon, exp: Int)] = []
-        for mon in members {
-            // A member outside the party (a Box Pokémon in a lineup) is measured
-            // against the whole party.
-            let others = PartyCatchUp.others(of: mon.uuid, in: party)
-            let reference = PartyCatchUp.referenceLevel(others: others, partnerLevel: mon.isActive ? nil : partnerLevel)
-            plan.append((mon, PartyCatchUp.battleEXP(base: base, reference: reference, level: mon.level,
-                                                     currentXP: mon.currentXP, won: won)))
+        let plan = members.map { mon in
+            (mon: mon, exp: PartyCatchUp.battleEXP(base: base, foeLevel: foeLevel, level: mon.level))
         }
         for entry in plan { xp.grant(xp: entry.exp, to: entry.mon) }
-        let boosted = plan.filter { $0.exp > base }.map { (name: $0.mon.displayName, exp: $0.exp) }
+        let line = Double(base) * PartyCatchUp.boostLineFactor
+        let boosted = plan.filter { Double($0.exp) >= line }.map { (name: $0.mon.displayName, exp: $0.exp) }
         return PartyCatchUp.boostLines(boosted, won: won)
     }
 }

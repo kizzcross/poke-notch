@@ -673,7 +673,7 @@ extension GameStore {
         let ids = Set(fighters)
         let xpEach = foe.level * (won ? 6 : 2)
         let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
-        let boosts = grantBattleEXP(xpEach, to: fought, won: won)
+        let boosts = grantBattleEXP(xpEach, to: fought, won: won, foeLevel: foe.level)
         if won { for mon in fought { addAffection(BondRules.battleWinGain, to: mon) } }
         let rival = foe.rivalID.map { recordRivalFight($0, region: region, foe: foe, won: won, detail: detail, now: now) }
 

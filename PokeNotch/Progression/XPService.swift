@@ -121,9 +121,9 @@ final class XPService {
             if result.levelsGained > 0 { onLevelUp(mon) }
         }
 
-        // Shared XP: every other party member also gains a share — and members BELOW
-        // the party (the others' average, or the partner if higher) get more so the
-        // whole party levels together (PartyCatchUp).
+        // Shared XP: every other party member gets half, like the Exp. Share, and a
+        // member BELOW the party (the others' average, or the partner if higher) gets
+        // more, up to as much as the partner (PartyCatchUp).
         let base = Double(grant) * Self.sharedFraction
         if base > 0 {
             let members = teamMembers()
@@ -206,17 +206,18 @@ final class XPService {
     /// used to be, and the rotation is what the party's makeup changes.
     static let keyboardRate = 2.0
     static let commitRate = 2.5
-    /// Each other party member gets this share of the partner's work EXP, and more
-    /// when it's below the party (PartyCatchUp).
-    static let sharedFraction = 0.75
+    /// Each other party member gets this share of the partner's work EXP, like the
+    /// Exp. Share: half. More when it's below the party, up to the partner's own EXP
+    /// (PartyCatchUp). It was 0.75 with up to ×3 below the party, and a Pokémon 25
+    /// levels behind gained 30 levels in a day.
+    static let sharedFraction = 0.5
 
     // MARK: - Level & prestige multipliers (pure)
 
     static let companionLevelPerLevel = 0.01   // +1% XP per companion level…
     static let companionLevelCap = 0.50        // …capped at +50%.
     static let companionStagePerStage = 0.05   // +5% per evolution stage (evolving pays off).
-    static let catchupPerLevel = PartyCatchUp.workPerLevel  // shared XP: per level below the party…
-    static let catchupCap = PartyCatchUp.workCap               // …up to this much extra (see PartyCatchUp).
+    static let catchupCap = PartyCatchUp.workCap               // shared XP below the party: up to ×2 (PartyCatchUp).
     static let prestigePerStar = 0.01          // +1% per prestige star…
     static let prestigeCap = 0.15              // …capped at +15%.
 

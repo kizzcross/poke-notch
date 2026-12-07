@@ -278,7 +278,7 @@ extension GameStore {
         guard let state = raid, state.status == .won else { return }
         isBusy = true
         defer { isBusy = false }
-        grantBattleEXP(RaidRules.rewardTeamXP(stars: state.stars), to: homeTeam(), won: true)
+        grantBattleEXP(RaidRules.rewardTeamXP(stars: state.stars), to: homeTeam(), won: true, foeLevel: state.catchLevel)
         let resolved = try? await repository.resolve(idOrName: String(state.bossSpeciesID), shiny: false)
         let boss = PendingEncounter(
             pokemonID: resolved?.pokemonID ?? state.bossSpeciesID,
@@ -378,7 +378,7 @@ extension GameStore {
         let plates = BagProgress(extras.state).plateTypes
         let ids = Set(fighters)
         let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
-        let boosts = grantBattleEXP(xpEach, to: fought, won: won)
+        let boosts = grantBattleEXP(xpEach, to: fought, won: won, foeLevel: gym.level)
         if won { for mon in fought { addAffection(BondRules.battleWinGain, to: mon) } }
         extras.update {
             $0.candy += candy

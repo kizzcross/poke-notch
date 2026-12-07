@@ -126,7 +126,8 @@ extension GameStore {
     func trainTeam(_ region: GymRegion, against level: Int) {
         let exp = level * GymBuilding.trainingExp[regionLeague(region).build.level(.training)]
         guard exp > 0 else { return }
-        grantBattleEXP(exp, to: teamMembers(), won: true)
+        // The team didn't fight this one: the hall's EXP as it is, not scaled to a foe.
+        grantBattleEXP(exp, to: teamMembers(), won: true, foeLevel: nil)
         Task { await checkEvolution() }
     }
 

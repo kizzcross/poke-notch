@@ -37,7 +37,7 @@ struct LevelMechanicsTests {
     @Test func catchupFactorRewardsFallingBehind() {
         #expect(XPService.catchupFactor(activeLevel: 10, memberLevel: 10) == 1.0)
         #expect(XPService.catchupFactor(activeLevel: 30, memberLevel: 10) > 1.0)
-        // Capped (×3), no matter how far behind.
-        #expect(XPService.catchupFactor(activeLevel: 500, memberLevel: 1) == 1.0 + XPService.catchupCap)
+        // Capped (×2: never more than the partner), no matter how far behind.
+        #expect(XPService.catchupFactor(activeLevel: 500, memberLevel: 1) == XPService.catchupCap)
     }
 }

@@ -2,8 +2,9 @@
 //  PartyCatchUpTests.swift
 //  PokeNotchTests
 //
-//  The party levels together: a Pokémon far below the party catches up instead of
-//  staying stuck at the bottom.
+//  The party levels together like the games: Black & White's scaled battle EXP and
+//  a half share of work EXP (the Exp. Share), more for a Pokémon behind, without a
+//  Pokémon 25 levels behind gaining 30 levels in a day.
 //
 
 import Foundation
@@ -23,66 +24,78 @@ struct PartyCatchUpTests {
         #expect(PartyCatchUp.referenceLevel(others: [], partnerLevel: 12) == 12)
     }
 
-    // MARK: Work EXP
+    // MARK: Black & White's scaling
 
-    @Test func thePartyGetsMostOfThePartnersEXPNotAFraction() {
-        // Was 15%: the partner left everyone behind. Now it's the same for any party.
-        #expect(XPService.sharedFraction >= 0.5)
-        #expect(XPService.sharedFraction < 1.0)
+    @Test func scalingIsBlackAndWhites() {
+        #expect(PartyCatchUp.levelScale(foeLevel: 50, level: 50) == 1)
+        // Below the foe: more. Above: less.
+        #expect(abs(PartyCatchUp.levelScale(foeLevel: 60, level: 42) - 1.45) < 0.01)
+        #expect(abs(PartyCatchUp.levelScale(foeLevel: 50, level: 1) - 4.37) < 0.01)
+        #expect(abs(PartyCatchUp.levelScale(foeLevel: 60, level: 70) - 0.83) < 0.01)
     }
 
-    @Test func workShareGrowsForMembersBelowTheParty() {
+    @Test func battleEXPFollowsTheFoesLevel() {
+        #expect(PartyCatchUp.battleEXP(base: 360, foeLevel: 60, level: 60) == 360)
+        #expect(PartyCatchUp.battleEXP(base: 360, foeLevel: 60, level: 42) > 500)
+        #expect(PartyCatchUp.battleEXP(base: 360, foeLevel: 60, level: 76) < 300)
+        // Far above a weak foe it's little, but never nothing.
+        #expect(PartyCatchUp.battleEXP(base: 10, foeLevel: 5, level: 100) == 1)
+        #expect(PartyCatchUp.battleEXP(base: 0, foeLevel: 60, level: 1) == 0)
+        #expect(PartyCatchUp.battleEXP(base: 200, foeLevel: nil, level: 1) == 200)
+    }
+
+    // MARK: Work EXP
+
+    @Test func thePartyGetsHalfLikeTheExpShare() {
+        #expect(XPService.sharedFraction == 0.5)
+    }
+
+    @Test func workShareGrowsBelowThePartyButNeverPassesThePartner() {
         #expect(PartyCatchUp.workFactor(reference: 30, level: 30) == 1)
         #expect(PartyCatchUp.workFactor(reference: 30, level: 40) == 1)
         #expect(PartyCatchUp.workFactor(reference: 30, level: 20) > 1)
-        // A Lv 1 in a Lv 50 party: about ×3, and never more.
-        #expect(PartyCatchUp.workFactor(reference: 50, level: 1) > 2.9)
-        #expect(PartyCatchUp.workFactor(reference: 100, level: 1) == 1 + PartyCatchUp.workCap)
+        #expect(PartyCatchUp.workFactor(reference: 50, level: 1) == PartyCatchUp.workCap)
         #expect(PartyCatchUp.workFactor(reference: nil, level: 1) == 1)
+        #expect(XPService.sharedFraction * PartyCatchUp.workCap <= 1)
     }
 
-    // MARK: Battle EXP
+    // MARK: How it plays
 
-    @Test func aLevelOneInALevelFiftyPartyJumpsAfterOneGym() {
-        // A Lv 50 gym rematch pays 200 each: alone that's Lv 1 → Lv 4.
-        let plain = levels.apply(xp: 200, level: 1, currentXP: 0)
-        #expect(plain.level <= 5)
-        let exp = PartyCatchUp.battleEXP(base: 200, reference: 50, level: 1, currentXP: 0, won: true)
-        let boosted = levels.apply(xp: exp, level: 1, currentXP: 0)
-        #expect(boosted.level >= 20)
-        #expect(boosted.level < 50)
-    }
-
-    @Test func aFewWinsBringItCloseToTheParty() {
-        var level = 1, current = 0
-        for _ in 0..<5 {
-            let exp = PartyCatchUp.battleEXP(base: 200, reference: 50, level: level, currentXP: current, won: true)
+    /// The day that broke it: Kyurem at Lv 42, partner Scizor at Lv 66 earning
+    /// 10,000 work EXP, and an Elite Four run (four members at Lv 60, a Champion at
+    /// Lv 64). It went to Lv 70; now it gains about a dozen levels.
+    @Test func aPokemonBehindGainsLevelsNotTheWholeGap() {
+        var level = 42, current = 0
+        func gain(_ exp: Int) {
             let r = levels.apply(xp: exp, level: level, currentXP: current)
             level = r.level; current = r.currentXP
         }
-        #expect(level >= 40)
-        #expect(level <= 50)
-    }
-
-    @Test func theBoostNeverPassesThePartyOnItsOwn() {
-        for start in [1, 10, 30, 48] {
-            let exp = PartyCatchUp.battleEXP(base: 10, reference: 50, level: start, currentXP: 0, won: true)
-            #expect(levels.apply(xp: exp, level: start, currentXP: 0).level <= 50)
+        // The day's work, in 20 grants, with the partner climbing from 66 to 76.
+        for step in 0..<20 {
+            let partner = 66 + step / 2
+            gain(Int((500 * XPService.sharedFraction * PartyCatchUp.workFactor(reference: partner, level: level)).rounded()))
         }
+        for _ in 0..<4 { gain(PartyCatchUp.battleEXP(base: LeagueRules.memberXP(level: 60), foeLevel: 60, level: level)) }
+        gain(PartyCatchUp.battleEXP(base: LeagueRules.championXP(level: 64), foeLevel: 64, level: level))
+        #expect(level >= 50)
+        #expect(level <= 60)
     }
 
-    @Test func atOrAboveThePartyItsJustTheBattlesEXP() {
-        #expect(PartyCatchUp.battleEXP(base: 200, reference: 50, level: 50, currentXP: 0, won: true) == 200)
-        #expect(PartyCatchUp.battleEXP(base: 200, reference: 50, level: 70, currentXP: 0, won: true) == 200)
-        #expect(PartyCatchUp.battleEXP(base: 200, reference: nil, level: 1, currentXP: 0, won: true) == 200)
+    @Test func aLevelOneLevelsUpProperlyInAGym() {
+        // A Lv 50 gym rematch pays 200: alone that's Lv 1 → Lv 4.
+        #expect(levels.apply(xp: 200, level: 1, currentXP: 0).level <= 5)
+        var level = 1, current = 0
+        for _ in 0..<3 {
+            let r = levels.apply(xp: PartyCatchUp.battleEXP(base: 200, foeLevel: 50, level: level),
+                                 level: level, currentXP: current)
+            level = r.level; current = r.currentXP
+        }
+        // Three battles: well up (about Lv 15), far from the party.
+        #expect(level >= 12)
+        #expect(level <= 30)
     }
 
-    @Test func aLossStillHelpsButLess() {
-        let won = PartyCatchUp.battleEXP(base: 100, reference: 50, level: 5, currentXP: 0, won: true)
-        let lost = PartyCatchUp.battleEXP(base: 100, reference: 50, level: 5, currentXP: 0, won: false)
-        #expect(lost > 100)
-        #expect(lost < won)
-    }
+    // MARK: The results screen
 
     @Test func boostLinesSpeakLikeTheGames() {
         #expect(PartyCatchUp.boostLines([], won: true).isEmpty)

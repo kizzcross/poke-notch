@@ -122,7 +122,8 @@ extension GameStore {
         let isFinal = stage == league.finalStage
         let xpEach = won && isFinal ? LeagueRules.championXP(level: level) : LeagueRules.memberXP(level: level) / (won ? 1 : 2)
         let ids = Set(fighters)
-        let boosts = grantBattleEXP(xpEach, to: allOwned().filter { ids.contains($0.uuid.uuidString) }, won: won)
+        let boosts = grantBattleEXP(xpEach, to: allOwned().filter { ids.contains($0.uuid.uuidString) }, won: won,
+                                    foeLevel: level)
         Task { await checkEvolution() }
 
         guard won else {

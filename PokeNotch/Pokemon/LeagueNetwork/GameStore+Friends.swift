@@ -186,7 +186,7 @@ extension GameStore {
             let ids = Set(fighters)
             let exp = pass.level * FriendRules.expPerLevel
             let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
-            let boosts = grantBattleEXP(exp, to: fought, won: true)
+            let boosts = grantBattleEXP(exp, to: fought, won: true, foeLevel: pass.level)
             for mon in fought { addAffection(BondRules.battleWinGain, to: mon) }
             extras.update { $0.candy += FriendRules.candy }
             pages.append("Your first win over a friend today! Your team gained \(exp) Exp. Points each and you got \(FriendRules.candy) candy.")
