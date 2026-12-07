@@ -36,9 +36,9 @@ nonisolated struct PokemonPool: Sendable {
     let allowed: [Int]
     let legendary: [Int]
 
-    /// Probability a normal spawn draws from the legendary bucket — a fun 3% surprise
-    /// on top of the guaranteed legendary benchmarks (see EncounterService).
-    var legendaryChance: Double = 0.03
+    /// Probability a normal spawn draws from the legendary bucket — the 1% surprise
+    /// on top of the legendary milestone (see LegendaryClock).
+    var legendaryChance: Double = LegendaryClock.surpriseChance
 
     /// Highest National Dex number included in this pool.
     var lastSpeciesID: Int { PokemonPool.generationLastID[maxGeneration - 1] }

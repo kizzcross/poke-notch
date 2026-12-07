@@ -76,6 +76,13 @@ final class XPService {
         return TeamBonusCalculator.compute(team: snapshots)
     }
 
+    /// EXP earned by working: typing, commits, pull requests, quests (what `award`
+    /// pays, kept per day). Battle and candy EXP (`grant`) isn't in it.
+    func workXP() -> Int {
+        let days = (try? context.fetch(FetchDescriptor<DailyActivity>())) ?? []
+        return days.reduce(0) { $0 + $1.xpEarned }
+    }
+
     func todayActivity(now: Date = Date()) -> DailyActivity {
         let day = Calendar.current.startOfDay(for: now)
         let descriptor = FetchDescriptor<DailyActivity>(predicate: #Predicate { $0.date == day })

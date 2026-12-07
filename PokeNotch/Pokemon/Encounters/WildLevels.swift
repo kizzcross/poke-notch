@@ -88,7 +88,8 @@ nonisolated struct WildProgress: Sendable, Equatable {
 
     static let start = WildProgress(teamLevel: 1, badges: 0, isChampion: false)
 
-    /// Wild legendaries (the 3% chance, the 10,000 EXP benchmarks, legendary rewards).
+    /// Wild legendaries (the surprise ones, the work milestone, legendary rewards;
+    /// how often: LegendaryClock).
     var legendariesUnlocked: Bool { badges >= WildLevels.legendaryBadges || isChampion }
 }
 

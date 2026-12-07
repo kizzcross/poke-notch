@@ -320,6 +320,27 @@ final class GameStore: ObservableObject {
         encounters.levelSink = { [weak self] id, level in
             self?.extras.update { $0.encounterLevels[id.uuidString] = level }
         }
+        encounters.legendaryClock = { [weak self] in self?.legendaryClock() ?? LegendaryClock() }
+        encounters.legendaryMet = { [weak self] in self?.startLegendaryRest() }
+    }
+
+    /// When the last wild legendary came (see LegendaryClock). A save from before the
+    /// clock starts it at its newest legendary, so an update doesn't bring one at once.
+    func legendaryClock() -> LegendaryClock {
+        if let clock = extras.state.legendaryClock { return clock }
+        var clock = LegendaryClock()
+        if let newest = everyOwned().filter(isLegendary).map(\.acquiredAt).max() {
+            clock.met(at: newest, workXP: xp.workXP())
+        }
+        extras.update { $0.legendaryClock = clock }
+        return clock
+    }
+
+    /// A wild legendary appeared: the others rest for a week.
+    func startLegendaryRest(now: Date = Date()) {
+        var clock = legendaryClock()
+        clock.met(at: now, workXP: xp.workXP())
+        extras.update { $0.legendaryClock = clock }
     }
 
     /// Night, events, Mega types and (for commit encounters) your repo's language.
@@ -359,10 +380,12 @@ final class GameStore: ObservableObject {
     /// Generates encounters for any productivity milestones just crossed.
     func processEncounters() async {
         prepareEncounterSinks()
+        let wild = wildProgress()
         await encounters.processMilestones(progress: xp.playerProgress(),
                                            settings: xp.gameSettings(),
-                                           wild: wildProgress(),
+                                           wild: wild,
                                            teamBonus: xp.teamBonus(),
+                                           workXP: wild.legendariesUnlocked ? xp.workXP() : 0,
                                            context: context,
                                            flavor: encounterContext(forCommits: false),
                                            commitFlavor: encounterContext(forCommits: true))

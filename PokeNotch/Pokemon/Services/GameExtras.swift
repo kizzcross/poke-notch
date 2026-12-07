@@ -86,6 +86,9 @@ nonisolated struct GameExtrasState: Codable, Sendable {
     var evolutionLater: [String: Int] = [:]
     /// Key Items, fusions and forms (see KeyItems.swift).
     var bag = BagState()
+    /// When the last wild legendary came (see LegendaryClock). Nil until the first
+    /// check, which starts it at your newest legendary (GameStore.legendaryClock).
+    var legendaryClock: LegendaryClock?
 
     init() {}
 
@@ -136,6 +139,7 @@ nonisolated struct GameExtrasState: Codable, Sendable {
         leaderMoveCache = c.value(.leaderMoveCache, or: [:])
         evolutionLater = c.value(.evolutionLater, or: [:])
         bag = c.value(.bag, or: BagState())
+        legendaryClock = try? c.decodeIfPresent(LegendaryClock.self, forKey: .legendaryClock)
     }
 
     /// Adds to today's activity log.

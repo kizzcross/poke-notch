@@ -101,7 +101,8 @@ final class PlayerProgress {
     /// dedupe, so restarts don't regenerate).
     var lastEncounterCommitCount: Int = 0
     var lastEncounterCharacterCount: Int = 0
-    /// Highest total-XP legendary benchmark already reached (dedupe).
+    /// No longer used: the legendary milestone follows work EXP now (LegendaryClock).
+    /// Kept so old saves and exports still read.
     var lastLegendaryBenchmarkXP: Int = 0
     /// Highest companion level milestone already turned into a reward encounter (dedupe).
     var lastLevelMilestone: Int = 0

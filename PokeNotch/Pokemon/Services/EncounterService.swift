@@ -21,6 +21,11 @@ final class EncounterService {
     var noteSink: ((UUID, String) -> Void)?
     /// Receives the level of each spawned encounter.
     var levelSink: ((UUID, Int) -> Void)?
+    /// The wild legendaries' clock (see LegendaryClock), read live: one spawn starts
+    /// the rest for the next. Nil = never resting.
+    var legendaryClock: (() -> LegendaryClock)?
+    /// Told when a wild legendary appears, to start the rest.
+    var legendaryMet: (() -> Void)?
 
     init(repository: PokemonRepository) {
         self.repository = repository
@@ -30,13 +35,16 @@ final class EncounterService {
     /// Typing was far stingier than commits at 5000; 1700 is ~3x as frequent.
     static let commitInterval = 5
     static let characterInterval = 1700
-    /// Every this much total XP, a legendary Pokémon appears (a rare "benchmark").
-    static let legendaryBenchmarkXP = 10_000
+
+    private func legendariesResting(now: Date = Date()) -> Bool {
+        (legendaryClock?() ?? LegendaryClock()).isResting(now: now)
+    }
 
     /// Generates encounters for every per-source milestone newly crossed. Idempotent
-    /// across restarts (dedupe via the persisted per-source counts).
+    /// across restarts (dedupe via the persisted per-source counts). `workXP`: your
+    /// EXP from work (XPService.workXP), for the legendary milestone.
     func processMilestones(progress: PlayerProgress, settings: GameSettings, wild: WildProgress = .start,
-                           teamBonus: TeamBonus = .none, context: ModelContext,
+                           teamBonus: TeamBonus = .none, workXP: Int = 0, context: ModelContext,
                            flavor: EncounterContext = .neutral, commitFlavor: EncounterContext? = nil) async {
         let pool = PokemonPool(maxGeneration: settings.maxGeneration)
         // Ghost/Dark shiny luck lowers the 1-in-N denominator (better odds).
@@ -65,16 +73,15 @@ final class EncounterService {
             .newMilestones(last: progress.lastEncounterCommitCount, total: progress.lifetimeCommits)
         let characterMilestones = EncounterMilestone(interval: Self.characterInterval)
             .newMilestones(last: progress.lastEncounterCharacterCount, total: progress.lifetimeCharacters)
-        // Legendary benchmarks wait for the legendaries to wake (eight badges): they
-        // stay unclaimed until then, and the ones that waited come as one.
-        let legendaryMilestones = wild.legendariesUnlocked
-            ? EncounterMilestone(interval: Self.legendaryBenchmarkXP)
-                .newMilestones(last: progress.lastLegendaryBenchmarkXP, total: progress.totalXP)
-            : []
+        // The legendary milestone (20,000 EXP of work since the last legendary) waits
+        // for eight badges and for the week's rest. Claiming it starts the rest, so
+        // the ordinary draws below can't be legendaries too.
+        let legendaryDue = wild.legendariesUnlocked && !pool.legendary.isEmpty
+            && (legendaryClock?() ?? LegendaryClock()).milestoneDue(workXP: workXP, now: Date())
+        if legendaryDue { legendaryMet?() }
         if let last = commitMilestones.last { progress.lastEncounterCommitCount = last }
         if let last = characterMilestones.last { progress.lastEncounterCharacterCount = last }
-        if let last = legendaryMilestones.last { progress.lastLegendaryBenchmarkXP = last }
-        let claimed = commitMilestones.count + characterMilestones.count + min(1, legendaryMilestones.count)
+        let claimed = commitMilestones.count + characterMilestones.count + (legendaryDue ? 1 : 0)
         guard claimed > 0 else { return }
         progress.encountersUnlocked += claimed
         try? context.save()
@@ -85,9 +92,8 @@ final class EncounterService {
         for milestone in characterMilestones {
             await spawnMilestone(milestone, flavor: flavor)
         }
-        // Legendary benchmarks: a rare legendary at big total-XP milestones (one at a time).
-        if let milestone = legendaryMilestones.last {
-            await spawn(milestoneXP: milestone, kind: .legendary, wild: wild, pool: pool, shinyOdds: shinyOdds,
+        if legendaryDue {
+            await spawn(milestoneXP: max(1, workXP), kind: .legendary, wild: wild, pool: pool, shinyOdds: shinyOdds,
                         context: context)
         }
 
@@ -95,14 +101,16 @@ final class EncounterService {
     }
 
     /// Spawns a single reward encounter (level milestones, the daily quests). Higher
-    /// tiers roll a better legendary chance (once legendaries are awake) and
-    /// improved shiny odds.
+    /// tiers roll a better legendary chance (once legendaries are awake and not
+    /// resting; a sure one comes anyway) and improved shiny odds.
     func spawnReward(tier: ExpeditionTier, settings: GameSettings, wild: WildProgress = .start,
                      context: ModelContext) async {
         let pool = PokemonPool(maxGeneration: settings.maxGeneration)
         let baseOdds = settings.shinyEnabled ? settings.shinyOdds : 0
         let boostedOdds = baseOdds > 0 ? max(1, baseOdds / tier.shinyBoost) : 0
-        let legendary = wild.legendariesUnlocked && Double.random(in: 0..<1) < tier.legendaryChance
+        let legendary = wild.legendariesUnlocked
+            && (tier.legendaryChance >= 1 || !legendariesResting())
+            && Double.random(in: 0..<1) < tier.legendaryChance
         await spawn(milestoneXP: -1, kind: legendary ? .legendary : .reward, wild: wild, pool: pool,
                     shinyOdds: boostedOdds, context: context)
         try? context.save()
@@ -123,13 +131,14 @@ final class EncounterService {
         try? context.save()
     }
 
-    /// `surpriseLegendary`: an ordinary draw may be the 3% legendary (once they're awake).
+    /// `surpriseLegendary`: an ordinary draw may be the 1% legendary (once they're
+    /// awake and not resting).
     private func spawn(milestoneXP: Int, kind requested: WildEncounterKind, wild: WildProgress, pool: PokemonPool,
                        shinyOdds: Int, context: ModelContext, flavor ctx: EncounterContext = .neutral,
                        surpriseLegendary: Bool = true) async {
         var kind = requested
         if kind != .legendary, surpriseLegendary, wild.legendariesUnlocked, !pool.legendary.isEmpty,
-           Double.random(in: 0..<1) < pool.legendaryChance {
+           !legendariesResting(), Double.random(in: 0..<1) < LegendaryClock.surpriseChance {
             kind = .legendary
         }
         let level = WildLevels.level(in: WildLevels.band(kind, progress: wild), roll: Double.random(in: 0..<1))
@@ -143,6 +152,8 @@ final class EncounterService {
         if kind == .legendary, let legendary = pool.pickLegendary(level: level, indexRoll: Double.random(in: 0..<1)) {
             speciesID = legendary
             evolvesWithin = nil
+            // Before any await, so the next draw already sees the rest.
+            legendaryMet?()
         } else {
             let fitted = ctx.fitted(level: level, lastSpeciesID: pool.lastSpeciesID)
             switch EncounterBias.flavor(fitted, roll: Double.random(in: 0..<1), pickRoll: Double.random(in: 0..<1)) {
