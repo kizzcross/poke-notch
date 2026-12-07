@@ -76,7 +76,6 @@ struct BoxView: View {
         let dupes = game.transferableDuplicates().count
         // Read once per render, not once per slot (each asks the store).
         let teamFull = game.isTeamFull
-        let hasLegendary = game.teamHasLegendary
         return VStack(spacing: 0) {
             // ◀ BOX 1 ▶ like every page plate in the app; search and dupes on the right.
             HStack(spacing: 6) {
@@ -114,7 +113,7 @@ struct BoxView: View {
                                 .onTapGesture { selectedID = mon.uuid }
                                 .contextMenu {
                                     slotMenu(mon, partnerBlock: game.teamAddBlockReason(
-                                        mon, teamFull: teamFull, hasLegendary: hasLegendary))
+                                        mon, teamFull: teamFull))
                                 }
                         } else {
                             Color.clear.frame(height: rowHeight)
@@ -138,7 +137,7 @@ struct BoxView: View {
     @ViewBuilder
     private func slotMenu(_ mon: OwnedPokemon, partnerBlock: String?) -> some View {
         Button("Summary") { selectedID = mon.uuid; summaryFor = mon.uuid }
-        // The partner joins the team, so the team's rules apply (six, one legendary).
+        // The partner joins the team, so it needs a free place (six at most).
         Button("Make Partner", systemImage: "heart.fill") { game.setActive(mon) }
             .disabled(partnerBlock != nil)
         if let partnerBlock { Text(partnerBlock) }
@@ -313,7 +312,7 @@ private struct BoxPreviewPanel: View {
                 }
                 .padding(.leading, 6).frame(height: 18)
             } else {
-                // The partner joins the team, so the team's rules apply (six, one legendary).
+                // The partner joins the team, so it needs a free place (six at most).
                 let blocked = game.partnerBlockReason(mon)
                 Button("Make Partner") { game.setActive(mon) }
                     .buttonStyle(PokeMenuItemStyle())

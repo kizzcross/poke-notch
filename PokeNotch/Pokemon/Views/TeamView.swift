@@ -327,7 +327,6 @@ private struct BenchPicker: View {
         // Computed ONCE per render — per-cell calls used to refetch the whole store
         // for every benched Pokémon, which is what made this tab stutter.
         let teamFull = team.count >= TeamBonusCalculator.maxTeamSize
-        let hasLegendary = team.contains { game.isLegendary($0) }
         let benched = game.ownedInDexOrder().filter { !$0.inTeam }
         let filtered = TeamRosterFilter.apply(benched, query: query)
         let visible = filtered.prefix(visibleCount)
@@ -354,9 +353,7 @@ private struct BenchPicker: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: 6)], spacing: 6) {
                 ForEach(visible, id: \.uuid) { mon in
                     let legendary = game.isLegendary(mon)
-                    let blocked: String? = teamFull
-                        ? "Team full: take one out first"
-                        : (legendary && hasLegendary ? "Only one legendary allowed" : nil)
+                    let blocked: String? = teamFull ? "Team full: take one out first" : nil
                     BenchCell(mon: mon, isLegendary: legendary, blockReason: blocked) {
                         game.setInTeam(mon, true)
                     }

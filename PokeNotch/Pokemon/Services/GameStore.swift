@@ -806,7 +806,7 @@ final class GameStore: ObservableObject {
     func partnerBlockReason(_ mon: OwnedPokemon) -> String? { teamAddBlockReason(mon) }
 
     /// Makes a Pokémon your partner. One that isn't on the team joins it, so it's
-    /// refused (false) when the team is full or already has its one legendary.
+    /// refused (false) when the team is full.
     @discardableResult
     func setActive(_ mon: OwnedPokemon) -> Bool {
         guard partnerBlockReason(mon) == nil else { return false }
@@ -858,13 +858,13 @@ final class GameStore: ObservableObject {
     /// Combined level of the whole team — a visible "power" score.
     func teamPower() -> Int { teamMembers().reduce(0) { $0 + $1.level } }
 
-    /// Whether a Pokémon is legendary/mythical (only one may be on the team at a time).
+    /// Whether a Pokémon is legendary or mythical. Any number may join the party:
+    /// the rotation decides how many fight at full power (RotationRules).
     func isLegendary(_ mon: OwnedPokemon) -> Bool {
         PokemonPool.legendaryIDs.contains(mon.speciesID)
     }
 
     var teamLegendaryCount: Int { xp.teamMembers().filter { isLegendary($0) }.count }
-    var teamHasLegendary: Bool { teamLegendaryCount >= TeamBonusCalculator.maxLegendaries }
 
     /// Active type synergies (2+ members of a type) for the current team.
     func teamSynergies() -> [TeamSynergy] {
@@ -877,15 +877,14 @@ final class GameStore: ObservableObject {
     /// Why a Pokémon can't currently be added to the team (nil if it can). Drives UI hints.
     func teamAddBlockReason(_ mon: OwnedPokemon) -> String? {
         if mon.inTeam { return nil }
-        return teamAddBlockReason(mon, teamFull: isTeamFull, hasLegendary: teamHasLegendary)
+        return teamAddBlockReason(mon, teamFull: isTeamFull)
     }
 
     /// The same check over a team that was already read: a grid asks about the team
     /// once per render, not once per cell.
-    func teamAddBlockReason(_ mon: OwnedPokemon, teamFull: Bool, hasLegendary: Bool) -> String? {
+    func teamAddBlockReason(_ mon: OwnedPokemon, teamFull: Bool) -> String? {
         if mon.inTeam { return nil }
         if teamFull { return "Team full: take one out first" }
-        if isLegendary(mon), hasLegendary { return "Only one legendary allowed" }
         return nil
     }
 
@@ -913,13 +912,11 @@ final class GameStore: ObservableObject {
 
     /// Adds/removes a Pokémon from the team. The active companion is always in the
     /// team and can't be removed; nor can a Pokémon that's away on an expedition.
-    /// At most one legendary may be on the team.
+    /// Any Pokémon may join (no bans: the rotation only makes some weaker or stronger).
     @discardableResult
     func setInTeam(_ mon: OwnedPokemon, _ inTeam: Bool) -> Bool {
         if inTeam {
             guard !mon.inTeam, !isTeamFull else { return false }
-            // Enforce the single-legendary rule.
-            if isLegendary(mon), teamHasLegendary { return false }
             mon.inTeam = true
         } else {
             guard !mon.isActive, mon.expeditionID == nil else { return false }

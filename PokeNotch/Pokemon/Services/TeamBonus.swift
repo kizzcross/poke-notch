@@ -4,7 +4,7 @@
 //
 //  Passive bonuses granted by the active Team (up to 6 Pokémon). The core mechanic:
 //  having **2+ members of the same type** activates that type's specific buff. A
-//  legendary amplifies every buff (only ONE allowed). Team *composition* matters too:
+//  legendary amplifies every buff (it does not stack). Team *composition* matters too:
 //  a full 6/6 squad and a diverse (6+ types) squad each grant extra. Pure value logic.
 //
 
@@ -95,7 +95,6 @@ nonisolated enum TeamBuffCategory: String, Sendable, CaseIterable {
 
 nonisolated enum TeamBonusCalculator {
     static let maxTeamSize = 6
-    static let maxLegendaries = 1
 
     /// Each type routes to exactly one buff category. Two-or-more members sharing a
     /// type activate that category's buff. `normal` is versatility (spread over all).

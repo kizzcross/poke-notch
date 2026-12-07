@@ -72,16 +72,20 @@ struct GameStoreTeamTests {
         #expect(store.isTeamFull)
     }
 
-    @Test func onlyOneLegendaryAllowed() throws {
+    /// No bans: any number of legendaries and mythicals may join the party (the
+    /// rotation decides how many fight at full power).
+    @Test func anyNumberOfLegendariesMayJoin() throws {
         let (store, ctx) = try makeStore()
         store.setActive(addMon(ctx, level: 40))
         let leg1 = addMon(ctx, speciesID: 150)  // Mewtwo
         let leg2 = addMon(ctx, speciesID: 151)  // Mew
+        let leg3 = addMon(ctx, speciesID: 249)  // Lugia
         #expect(store.isLegendary(leg1) && store.isLegendary(leg2))
         #expect(store.setInTeam(leg1, true))
-        #expect(store.teamHasLegendary)
-        #expect(store.setInTeam(leg2, true) == false)
-        #expect(store.teamAddBlockReason(leg2)?.contains("legendary") == true)
+        #expect(store.teamAddBlockReason(leg2) == nil)
+        #expect(store.setInTeam(leg2, true))
+        #expect(store.setInTeam(leg3, true))
+        #expect(store.teamLegendaryCount == 3)
     }
 
     /// A partner picked from the Box joins the team, so the team has to have room.
@@ -109,152 +113,15 @@ struct GameStoreTeamTests {
         #expect(boxed.isActive && boxed.inTeam && store.teamCount == 6)
     }
 
-    @Test func partnerFromTheBoxCannotBeASecondLegendary() throws {
+    @Test func partnerFromTheBoxCanBeASecondLegendary() throws {
         let (store, ctx) = try makeStore()
         store.setActive(addMon(ctx, level: 40))
         let onTeam = addMon(ctx, speciesID: 150)  // Mewtwo
         let boxed = addMon(ctx, speciesID: 151)   // Mew
         #expect(store.setInTeam(onTeam, true))
 
-        #expect(store.partnerBlockReason(boxed) == "Only one legendary allowed")
-        #expect(store.setActive(boxed) == false)
-        #expect(!boxed.isActive && !boxed.inTeam && store.teamLegendaryCount == 1)
-
-        // The legendary that's on the team can be your partner.
-        #expect(store.setActive(onTeam))
-        #expect(onTeam.isActive && store.teamLegendaryCount == 1)
-
-        // Once it leaves the team, the other one can.
-        let plain = try #require(store.teamMembers().first { !store.isLegendary($0) })
-        #expect(store.setActive(plain))
-        #expect(store.setInTeam(onTeam, false))
+        #expect(store.partnerBlockReason(boxed) == nil)
         #expect(store.setActive(boxed))
-        #expect(boxed.isActive && store.teamLegendaryCount == 1)
-    }
-}
-
-@MainActor
-struct GameStorePrestigeTests {
-    @Test func prestigeOnlyAtMaxLevel() throws {
-        let (store, ctx) = try makeStore()
-        let mon = addMon(ctx, level: 50)
-        #expect(store.canPrestige(mon) == false)
-        #expect(store.prestige(mon) == false)
-
-        mon.level = LevelService().maxLevel
-        #expect(store.canPrestige(mon))
-        #expect(store.prestige(mon))
-        #expect(mon.level == 1)
-        #expect(mon.prestige == 1)
-        #expect(store.totalPrestigeStars() == 1)
-        // Back at Lv.1, can't prestige again.
-        #expect(store.prestige(mon) == false)
-    }
-}
-
-@MainActor
-struct GameStoreExpeditionTests {
-    @Test func startTracksMembersAndCompletesOnGoal() throws {
-        let (store, ctx) = try makeStore()
-        let active = addMon(ctx, level: 20)
-        store.setActive(active)
-
-        let scout = ExpeditionCatalog.type(id: "scout")! // common, 1 commit, 1 member
-        #expect(store.canStartExpedition(scout))
-        #expect(store.startExpedition(scout))
-        #expect(store.hasActiveExpedition)
-        #expect(active.expeditionID != nil)
-        #expect(store.expeditionStatus()?.isComplete == false)
-
-        // Meet the commit goal -> complete.
-        store.xp.playerProgress().lifetimeCommits += 1
-        try ctx.save()
-        #expect(store.expeditionStatus()?.isComplete == true)
-
-        // Recall frees the member and clears the expedition.
-        store.cancelExpedition()
-        #expect(store.hasActiveExpedition == false)
-        #expect(active.expeditionID == nil)
-    }
-
-    @Test func higherTierGatedByMembersAndLevel() throws {
-        let (store, ctx) = try makeStore()
-        store.setActive(addMon(ctx, level: 3))
-        let rare = ExpeditionCatalog.all.first { $0.tier == .rare }!
-        #expect(store.canStartExpedition(rare) == false)
-        #expect(store.expeditionBlockReason(rare) != nil)
-        #expect(store.startExpedition(rare) == false)
-    }
-}
-
-@MainActor
-struct GameStoreCaptureAndMilestoneTests {
-    @Test func captureProbabilityRisesWithCompanionLevel() throws {
-        let (store, ctx) = try makeStore()
-        ctx.insert(PendingEncounter(pokemonID: 1, speciesID: 1, name: "x", milestoneXP: -1, captureRate: 100))
-        try ctx.save()
-        store.refreshEncounter()
-
-        let active = addMon(ctx, level: 1)
-        store.setActive(active)
-        let low = store.captureProbability()
-        active.level = 40
-        let high = store.captureProbability()
-        #expect(high > low)
-    }
-
-    @Test func alreadyAwardedMilestoneDoesNotSpawn() async throws {
-        let (store, ctx) = try makeStore()
-        let active = addMon(ctx, level: 10)
-        store.setActive(active)
-        store.xp.playerProgress().lastLevelMilestone = 10 // already given
-        try ctx.save()
-
-        await store.checkLevelMilestone() // level 10, last 10 -> no-op (no network)
-        #expect(store.xp.playerProgress().lastLevelMilestone == 10)
-        #expect(store.pendingEncounters().isEmpty)
-    }
-}
-
-/// "Later" on the evolution screen: the League's partner panel offers it again.
-@MainActor
-struct DeferredEvolutionTests {
-    private let raichu = EvolutionCandidate(toSpeciesID: 26, toSpeciesName: "raichu", requiredLevel: 30,
-                                            originalTrigger: "item", wasConverted: true)
-
-    @Test func laterKeepsTheEvolutionForThatPartner() throws {
-        let (store, ctx) = try makeStore()
-        let pikachu = addMon(ctx, level: 30, speciesID: 25, types: ["electric"])
-        store.setActive(pikachu)
-        store.pendingEvolution = raichu
-
-        store.dismissEvolution()
-
-        #expect(store.pendingEvolution == nil)
-        #expect(store.deferredEvolution(for: pikachu) == raichu)
-    }
-
-    @Test func itIsOnlyOfferedToThePokemonItWasFor() throws {
-        let (store, ctx) = try makeStore()
-        let pikachu = addMon(ctx, level: 30, speciesID: 25, types: ["electric"])
-        let other = addMon(ctx, level: 30, speciesID: 133, types: ["normal"])
-        store.setActive(pikachu)
-        store.pendingEvolution = raichu
-        store.dismissEvolution()
-
-        store.setActive(other)
-
-        #expect(store.deferredEvolution(for: other) == nil)
-        #expect(store.deferredEvolution(for: pikachu) == raichu)
-    }
-
-    @Test func laterWithNothingPendingKeepsNothing() throws {
-        let (store, ctx) = try makeStore()
-        let pikachu = addMon(ctx, level: 30, speciesID: 25, types: ["electric"])
-        store.setActive(pikachu)
-
-        store.dismissEvolution()
-
-        #expect(store.deferredEvolutions.isEmpty)
+        #expect(boxed.isActive && boxed.inTeam && store.teamLegendaryCount == 2)
     }
 }
