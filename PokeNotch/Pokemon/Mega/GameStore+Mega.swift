@@ -7,6 +7,7 @@
 //  Evolution inside battles.
 //
 
+import AppKit
 import Combine
 import Foundation
 import os
@@ -182,7 +183,12 @@ extension GameStore {
         }
         megaFlashTick &+= 1
         hopTick &+= 1
-        playCry(pokemonID: form.pokemonID, volume: 0.45)
+        // Its new cry rings out when it bursts out of the shell (MegaEvolutionFX).
+        let delay = MegaTimeline.revealDelay(reduced: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            self?.playCry(pokemonID: form.pokemonID, volume: 0.45)
+        }
         objectWillChange.send()
         Log.pokemon.info("mega surge: \(form.displayName, privacy: .public)")
         return true

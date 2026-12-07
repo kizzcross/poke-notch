@@ -165,6 +165,13 @@ nonisolated struct Combatant: Sendable, Equatable, Identifiable {
     /// Its Mega form, if it holds the stone (one Mega Evolution per side per battle).
     let mega: MegaTransform?
     private(set) var hasMegaEvolved = false
+    /// How it looked before Mega Evolving (the screen keeps it until the burst).
+    private(set) var preMega: PreMegaLook?
+
+    nonisolated struct PreMegaLook: Sendable, Equatable {
+        let name: String
+        let spritePath: String?
+    }
 
     init(id: String, name: String, types: [String], level: Int, stats: BattleStats, spritePath: String?,
          moves: [BattleMove]? = nil, mega: MegaTransform? = nil) {
@@ -184,6 +191,7 @@ nonisolated struct Combatant: Sendable, Equatable, Identifiable {
     mutating func megaEvolve() {
         guard let mega, !hasMegaEvolved else { return }
         let fraction = hpFraction
+        preMega = PreMegaLook(name: name, spritePath: spritePath)
         name = mega.name
         types = mega.types
         stats = mega.stats

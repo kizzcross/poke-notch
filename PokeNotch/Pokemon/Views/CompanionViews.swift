@@ -252,6 +252,11 @@ struct PokemonExpandedView: View {
     /// The partner's Mega form during a Mega Surge.
     var megaForm: MegaForm? = nil
     var megaFlashTick: Int = 0
+    /// The Mega Evolution playing after you press Mega Evolve (MegaEvolutionFX).
+    @State private var megaScene: MegaScene?
+    /// Until the sequence bursts, the old form stays on screen.
+    @State private var megaRevealed = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Fixed heights so the screen always fits under the menu bar in the notch.
     static let windowHeight: CGFloat = 144
@@ -259,10 +264,12 @@ struct PokemonExpandedView: View {
     static let bubbleOffset = CGSize(width: 4, height: -14)
     static let dialogHeight: CGFloat = 42
 
-    private var shownName: String { megaForm?.displayName ?? pokemon?.displayName ?? "—" }
-    private var shownTypes: [String] { megaForm?.types ?? pokemon?.types ?? [] }
+    /// The Mega form on screen (not before its sequence bursts).
+    private var shownMega: MegaForm? { megaRevealed ? megaForm : nil }
+    private var shownName: String { shownMega?.displayName ?? pokemon?.displayName ?? "—" }
+    private var shownTypes: [String] { shownMega?.types ?? pokemon?.types ?? [] }
     private var shownSprite: String? {
-        guard let megaForm else { return pokemon?.spriteLocalPath }
+        guard let megaForm = shownMega else { return pokemon?.spriteLocalPath }
         return (pokemon?.isShiny == true ? megaForm.shinySpritePath : nil) ?? megaForm.spritePath ?? pokemon?.spriteLocalPath
     }
     private var typeColor: Color { TypePalette.color(shownTypes.first ?? "normal") }
@@ -289,6 +296,7 @@ struct PokemonExpandedView: View {
     private var portrait: some View {
         ZStack {
             PortraitBackdrop(color: typeColor, night: timeOfDay == .night)
+            MegaSceneLight(scene: megaScene, layer: .dim)
             VStack(spacing: 0) {
                 HStack(spacing: 4) {
                     PokeballView(size: 11)
@@ -325,14 +333,29 @@ struct PokemonExpandedView: View {
                 .padding(.horizontal, 9)
                 .padding(.bottom, 6)
             }
+            MegaSceneLight(scene: megaScene, layer: .flash)
         }
+        .modifier(MegaShake(scene: megaScene))
         .pokeWindow()
+        .onChange(of: megaFlashTick) { _, _ in
+            megaRevealed = false
+            megaScene = MegaScene(start: Date(), reduced: reduceMotion || !animationsEnabled)
+        }
+        .task(id: megaScene?.start) {
+            guard let scene = megaScene else { return }
+            try? await Task.sleep(for: .seconds(MegaTimeline.revealDelay(reduced: scene.reduced)))
+            megaRevealed = true
+            try? await Task.sleep(for: .seconds(MegaTimeline.endDelay(reduced: scene.reduced)
+                - MegaTimeline.revealDelay(reduced: scene.reduced)))
+            if megaScene == scene { megaScene = nil }
+        }
     }
 
     private var partnerSprite: some View {
         PokemonStage(path: shownSprite, types: shownTypes, size: 76,
-                     idle: animationsEnabled && !activity.isResting)
-            .overlay { MegaBurst(tick: megaFlashTick, size: 76).allowsHitTesting(false) }
+                     idle: animationsEnabled && !activity.isResting, megaScene: megaScene)
+            .background { MegaEvolutionEffect(scene: megaScene, layer: .behind, creature: 60).offset(y: 4) }
+            .overlay { MegaEvolutionEffect(scene: megaScene, layer: .front, creature: 60).offset(y: 4) }
             .saturation(activity.isResting ? 0.7 : 1)
             .pokemonBounce(on: bounceTick, anchor: .bottom)
             .pokemonHop(on: hopTick, height: 8)

@@ -473,6 +473,8 @@ struct PokemonStage: View {
     var idle = true
     /// Kept for call-site compatibility; the stage is flat now.
     var glow = true
+    /// A Mega Evolution playing on the sprite (not on the platform).
+    var megaScene: MegaScene? = nil
 
     private var color: Color { TypePalette.color(types.first ?? "normal") }
 
@@ -483,6 +485,7 @@ struct PokemonStage: View {
             SpriteImage(path: path, size: size, grounded: true)
                 .scaleEffect(x: flipped ? -1 : 1, y: 1)
                 .pokemonIdle(amplitude: size / 40, enabled: idle)
+                .modifier(MegaSpriteLook(scene: megaScene))
         }
         .frame(width: size * 1.2, height: size * 1.1, alignment: .bottom)
     }

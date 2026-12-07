@@ -43,8 +43,12 @@ final class BattleSession: ObservableObject, Identifiable {
     @Published private(set) var burstTicks: [BattleSide: Int] = [.player: 0, .opponent: 0]
     /// The last hit was a critical hit (bigger burst).
     @Published private(set) var burstCritical = false
-    /// Bumps on the side that Mega Evolves (drives the rainbow burst).
-    @Published private(set) var megaTicks: [BattleSide: Int] = [.player: 0, .opponent: 0]
+    /// The Mega Evolution playing now (MegaEvolutionFX), and whose it is.
+    @Published private(set) var megaScene: MegaScene?
+    @Published private(set) var megaSide: BattleSide?
+    /// Combatants that have Mega Evolved in the engine but still look like their
+    /// old selves on screen, until their sequence reaches the burst.
+    @Published private(set) var megaUnrevealed: Set<String> = []
     @Published private(set) var fainting: BattleSide?
     /// Sides whose Pokémon is out of sight (flying up high, underground…).
     @Published private(set) var offField: Set<BattleSide> = []
@@ -103,6 +107,19 @@ final class BattleSession: ObservableObject, Identifiable {
     }
 
     func team(_ side: BattleSide) -> [Combatant] { engine.team(side) }
+
+    /// Its name and sprite as the screen shows them: the old form until its Mega
+    /// Evolution bursts out.
+    func shownName(_ c: Combatant) -> String {
+        megaUnrevealed.contains(c.id) ? (c.preMega?.name ?? c.name) : c.name
+    }
+
+    func shownSpritePath(_ c: Combatant) -> String? {
+        megaUnrevealed.contains(c.id) ? (c.preMega?.spritePath ?? c.spritePath) : c.spritePath
+    }
+
+    /// The Mega Evolution playing on `side`, if any.
+    func megaScene(on side: BattleSide) -> MegaScene? { megaSide == side ? megaScene : nil }
 
     // MARK: Player input
 
@@ -242,6 +259,10 @@ final class BattleSession: ObservableObject, Identifiable {
                 lastAttacker = index
             case .faint(side: .opponent, index: _):
                 if let lastAttacker { knockouts[lastAttacker, default: 0] += 1 }
+            case let .megaEvolve(side, index, _, _):
+                // Right after the engine's step, before the screen draws again: it
+                // keeps its old look until the sequence gets to the burst.
+                if engine.team(side).indices.contains(index) { megaUnrevealed.insert(engine.team(side)[index].id) }
             default: break
             }
         }
@@ -266,6 +287,9 @@ final class BattleSession: ObservableObject, Identifiable {
         blinkHidden = nil
         recalling = nil
         offField = []
+        megaScene = nil
+        megaSide = nil
+        megaUnrevealed = []
     }
 
     private func finish(won: Bool) {
@@ -510,15 +534,23 @@ final class BattleSession: ObservableObject, Identifiable {
             }
             await say("\(who(side, index)) was dragged out!")
 
-        case let .megaEvolve(side, _, from, into):
+        case let .megaEvolve(side, index, from, into):
             message = side == .player
                 ? "\(from) is reacting to your Mega Ring!"
                 : "\(gym.leader)'s \(from) is reacting to the Key Stone!"
-            await pause(1100)
-            withAnimation(.easeOut(duration: 0.6)) { megaTicks[side, default: 0] &+= 1 }
-            await pause(500)
+            // The whole sequence plays (MegaEvolutionFX); the sprite changes at the burst.
+            let scene = MegaScene(start: Date(), reduced: reduceMotion)
+            megaSide = side
+            megaScene = scene
+            await pause(Int(MegaTimeline.reveal * 1000))
+            if engine.team(side).indices.contains(index) { megaUnrevealed.remove(engine.team(side)[index].id) }
+            await pause(300)
             message = "\(from) has Mega Evolved into \(into)!"
-            await pause(1200)
+            await pause(1400)
+            if megaScene == scene {
+                megaScene = nil
+                megaSide = nil
+            }
 
         case .victory:
             break

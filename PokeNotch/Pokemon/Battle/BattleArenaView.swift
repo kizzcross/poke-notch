@@ -58,8 +58,8 @@ struct BattleArenaView: View {
             let player = session.active(.player)
             // Both fighters to scale (real heights), the far one a bit smaller for depth.
             let scaled: [CGFloat]? = {
-                guard let p = game.heightMeters(spritePath: player?.spritePath),
-                      let o = game.heightMeters(spritePath: opponent?.spritePath) else { return nil }
+                guard let p = game.heightMeters(spritePath: player.flatMap(session.shownSpritePath)),
+                      let o = game.heightMeters(spritePath: opponent.flatMap(session.shownSpritePath)) else { return nil }
                 return RealSize.heights([p, o * 0.85], budget: 82)
             }()
             ZStack {
@@ -70,6 +70,9 @@ struct BattleArenaView: View {
                     // and `.clipped()` doesn't clip hit-testing — without this they sat
                     // invisibly over the tab bar and swallowed every click.
                     .allowsHitTesting(false)
+                // The arena darkens while a Pokémon gathers Mega power (it stays lit).
+                MegaSceneLight(scene: session.megaScene, layer: .dim)
+                    .zIndex(1)
 
                 if session.isChampion {
                     ChampionAura().position(x: w * 0.74, y: h * 0.4)
@@ -84,6 +87,7 @@ struct BattleArenaView: View {
                     .position(x: w * 0.74, y: h * 0.55)
                 fighter(opponent, side: .opponent, size: 72, visibleHeight: scaled?[1])
                     .position(x: w * 0.74, y: h * 0.36)
+                    .zIndex(session.megaSide == .opponent ? 2 : 0)
                 HitBurst(tick: session.burstTicks[.opponent] ?? 0,
                          color: session.hitColor, special: session.burstCritical)
                     .position(x: w * 0.74, y: h * 0.36)
@@ -96,6 +100,7 @@ struct BattleArenaView: View {
                     .position(x: w * 0.25, y: h * 0.97)
                 fighter(player, side: .player, size: 86, visibleHeight: scaled?[0])
                     .position(x: w * 0.25, y: h * 0.74)
+                    .zIndex(session.megaSide == .player ? 2 : 0)
                 HitBurst(tick: session.burstTicks[.player] ?? 0,
                          color: session.hitColor, special: session.burstCritical)
                     .position(x: w * 0.25, y: h * 0.74)
@@ -107,6 +112,10 @@ struct BattleArenaView: View {
                         .position(x: w - 106, y: h - 74)
                         .transition(.opacity)
                 }
+
+                // The white flash of the burst.
+                MegaSceneLight(scene: session.megaScene, layer: .flash)
+                    .zIndex(3)
 
                 if session.phase == .fighting, showParty || session.choosingReplacement {
                     BattlePartyMenu(session: session) { index in
@@ -121,6 +130,7 @@ struct BattleArenaView: View {
                         .transition(.scale(scale: 0.85).combined(with: .opacity))
                 }
             }
+            .modifier(MegaShake(scene: session.megaScene))
             .frame(width: w, height: h)
             // The same white window frame as every screen; gold for the League.
             .pokeStage()
@@ -168,15 +178,21 @@ struct BattleArenaView: View {
         let hidden = session.blinkHidden == side || session.offField.contains(side)
         let dir: CGFloat = side == .player ? 1 : -1
         if let c {
-            BattleSprite(frontPath: c.spritePath, back: side == .player, size: size, visibleHeight: visibleHeight)
+            let mega = session.megaScene(on: side)
+            // The Mega Evolution's light is sized to the creature and centered on it.
+            let creature = max(34, visibleHeight ?? size * 0.8)
+            let toBody = (size - creature) / 2
+            BattleSprite(frontPath: session.shownSpritePath(c), back: side == .player, size: size, visibleHeight: visibleHeight)
                 .pokemonIdle(amplitude: 1.5, period: side == .player ? 1.4 : 1.7)
+                .modifier(MegaSpriteLook(scene: mega))
                 .brightness(recalling ? 0.8 : 0)
                 // Called back: shrinks into the Poké Ball's red beam.
                 .scaleEffect(recalling ? 0.12 : 1, anchor: .bottom)
+                .background { MegaEvolutionEffect(scene: mega, layer: .behind, creature: creature).offset(y: toBody) }
+                .overlay { MegaEvolutionEffect(scene: mega, layer: .front, creature: creature).offset(y: toBody) }
                 .offset(x: (lunging ? 26 * dir : 0) + (isHit ? -5 * dir : 0),
                         y: (lunging ? -14 * dir : 0) + (fainting ? 36 : 0))
                 .opacity(fainting || recalling || hidden ? 0 : 1)
-                .overlay { MegaBurst(tick: session.megaTicks[side] ?? 0, size: size).allowsHitTesting(false) }
                 .id(c.id)
                 .transition(.scale(scale: 0.2, anchor: .bottom).combined(with: .opacity))
         }
@@ -187,7 +203,7 @@ struct BattleArenaView: View {
     private func hpCard(_ c: Combatant?, side: BattleSide) -> some View {
         let fraction = c.map { session.displayHP[$0.id] ?? 1 } ?? 0
         let alive = session.team(side).map { (session.displayHP[$0.id] ?? 1) > 0 }
-        return DSHPBox(side: side == .player ? .player : .opponent, name: c?.name ?? "—", level: c?.level, hp: fraction) {
+        return DSHPBox(side: side == .player ? .player : .opponent, name: c.map(session.shownName) ?? "—", level: c?.level, hp: fraction) {
             EmptyView()
         } footer: {
             HStack(spacing: 4) {
