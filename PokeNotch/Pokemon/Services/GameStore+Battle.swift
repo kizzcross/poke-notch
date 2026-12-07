@@ -398,17 +398,58 @@ extension GameStore {
             outcome.pages.append("Pick it up in Gyms: it's next to the \(gym.region.name) badges.")
         }
         if won { outcome.pages += keyItemPages(platesBefore: plates) }
-        // Korrina, guardian of Mega Evolution (Shalour City), entrusts you with Lucarionite.
+        // Korrina, guardian of Mega Evolution (Shalour City), gives you her Lucario
+        // with its Lucarionite, as in X & Y.
         if firstWin, gym.id == "kalos-korrina" {
-            outcome.pages.append("Korrina: You and your Pokémon share a real bond. Take this — Lucarionite!")
+            let toParty = !isTeamFull
+            outcome.pages.append("Korrina: You and your Pokémon share a real bond. I want you to have my Lucario, and its Lucarionite!")
+            outcome.pages.append(toParty ? "You received Lucario! It joined your party."
+                                         : "You received Lucario! Your party is full, so it went to the PC Box.")
+            let level = gym.level
             Task { [weak self] in
                 guard let self else { return }
-                if let form = await self.loadMegaForms(speciesID: 448, name: "Lucario").first(where: { $0.formName == "lucario-mega" }) {
+                await self.receiveKorrinasLucario(level: level, toParty: toParty)
+                if let form = await self.loadMegaForms(speciesID: Self.korrinasLucario, name: "Lucario")
+                    .first(where: { $0.formName == "lucario-mega" }) {
                     self.grantMegaStone(form, reason: "Korrina gave you a Mega Stone!")
                 }
             }
         }
         return outcome
+    }
+
+    /// Lucario, the Pokémon Korrina gives you.
+    static let korrinasLucario = 448
+
+    /// Korrina's Lucario joins you at her team's level: in the party when there's
+    /// room, in the PC Box otherwise.
+    func receiveKorrinasLucario(level: Int, toParty: Bool) async {
+        let resolved = try? await repository.resolve(idOrName: String(Self.korrinasLucario), shiny: false)
+        let mon = OwnedPokemon(
+            pokemonID: resolved?.pokemonID ?? Self.korrinasLucario,
+            speciesID: resolved?.speciesID ?? Self.korrinasLucario,
+            name: resolved?.name ?? "Lucario",
+            level: level,
+            totalXP: LevelService().cumulativeXP(toReach: level),
+            isActive: false,
+            isShiny: false,
+            spriteLocalPath: resolved?.spriteLocalPath,
+            evolutionChainID: resolved?.evolutionChainID,
+            types: resolved?.types ?? ["fighting", "steel"]
+        )
+        context.insert(mon)
+        if toParty, !isTeamFull { mon.inTeam = true }
+        save()
+        extras.update { state in
+            state.caughtSpecies.insert(mon.speciesID)
+            state.seenSpecies.insert(mon.speciesID)
+            state.bond.affection[mon.uuid] = BondRules.caughtAffection
+        }
+        checkDexRewards()
+        playCry(pokemonID: mon.pokemonID, volume: 0.35)
+        refresh()
+        objectWillChange.send()
+        Log.pokemon.info("korrina gave lucario lv\(level) party=\(mon.inTeam)")
     }
 
     /// Post-battle dialog in the games' voice.

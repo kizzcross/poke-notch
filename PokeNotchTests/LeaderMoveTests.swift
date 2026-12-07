@@ -141,3 +141,30 @@ struct LeaderMoveStoreTests {
         #expect(again.badges == ["kanto-brock"])
     }
 }
+
+@MainActor
+struct KorrinaGiftTests {
+    /// Like X & Y: Korrina gives you her Lucario, at her team's level.
+    @Test func korrinasLucarioJoinsThePartyWhenThereIsRoom() async throws {
+        let (store, ctx) = try makeStore()
+        let partner = addMon(ctx, level: 30, speciesID: 25, types: ["electric"])
+        store.setActive(partner)
+        await store.receiveKorrinasLucario(level: 32, toParty: true)
+        let lucario = try #require(store.allOwned().first { $0.speciesID == GameStore.korrinasLucario })
+        #expect(lucario.level == 32 && lucario.inTeam && !lucario.isActive)
+        #expect(store.extras.state.caughtSpecies.contains(GameStore.korrinasLucario))
+    }
+
+    @Test func aFullPartySendsItToTheBox() async throws {
+        let (store, ctx) = try makeStore()
+        for i in 0..<GameStore.maxPartySize {
+            let mon = addMon(ctx, level: 30, speciesID: 10 + i)
+            mon.inTeam = true
+        }
+        try ctx.save()
+        #expect(store.isTeamFull)
+        await store.receiveKorrinasLucario(level: 32, toParty: false)
+        let lucario = try #require(store.allOwned().first { $0.speciesID == GameStore.korrinasLucario })
+        #expect(!lucario.inTeam)
+    }
+}

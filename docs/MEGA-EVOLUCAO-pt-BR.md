@@ -36,7 +36,7 @@ Existem quatro jeitos de encontrar uma:
 | --- | --- | --- |
 | **Mega Raids** | A pedra do chefe que você venceu | Depois que você tem o Mega Ring, mais ou menos uma raid em cada três vira uma Mega Raid, desde que o chefe tenha forma Mega. O chefe já aparece Mega Evoluído e com metade a mais de HP. Vença e resgate a raid, e ele deixa a pedra dele para você. |
 | **Battle Tower** | Uma pedra para um dos seus Pokémon | A cada sete vitórias seguidas você ganha um prêmio. Quase sempre é uma Mega Stone para um Pokémon seu que pode Mega Evoluir e ainda não tem a pedra. Na 21ª vitória seguida vem um Mystery Egg no lugar, e na 49ª aparece um Pokémon shiny para você capturar. Se nenhum Pokémon seu precisar de pedra, você ganha 10 Candy. A Tower não dá pedras de lendários. |
-| **Korrina** | Lucarionite | A Korrina é a líder do ginásio de Shalour City, em Kalos, e a guardiã da Mega Evolução. Na primeira vez que você vence ela, ela te dá a Lucarionite. |
+| **Korrina** | Lucarionite | A Korrina é a líder do ginásio de Shalour City, em Kalos, e a guardiã da Mega Evolução. Na primeira vez que você vence ela, ela te dá o Lucario dela e a Lucarionite, como no X & Y. O Lucario entra no seu time, ou vai pro PC Box se o time estiver cheio. |
 | **Um amigo de verdade** | A pedra dele mesmo | Quando um dos seus Pokémon chega ao topo da amizade e ainda não tem pedra, ele encontra a própria enquanto vocês trabalham juntos. Aqui também é preciso ter o Mega Ring. |
 
 As Mega Raids são o jeito mais comum. O jogo avisa quando uma Mega Raid começa e qual pedra o chefe vai deixar.

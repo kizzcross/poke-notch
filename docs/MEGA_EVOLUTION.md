@@ -36,7 +36,7 @@ There are four ways to find one:
 | --- | --- | --- |
 | **Mega Raids** | The stone of the boss you beat | Once you have the Mega Ring, about one raid in three becomes a Mega Raid, as long as the boss has a Mega form. The boss shows up already Mega Evolved and has half again as much HP. Beat it and claim the raid, and it drops its stone. |
 | **Battle Tower** | A stone for one of your Pokémon | Every seventh win in a row brings a prize. Usually it's a Mega Stone for a Pokémon you own that can Mega Evolve and doesn't have its stone yet. Every 21st win brings a Mystery Egg instead, and every 49th brings a shiny Pokémon for you to catch. If none of your Pokémon needs a stone, you get 10 Candy. Legendary stones don't come from the Tower. |
-| **Korrina** | Lucarionite | Korrina leads the Shalour City gym in Kalos, and she's the guardian of Mega Evolution. The first time you beat her, she gives you Lucarionite. |
+| **Korrina** | Lucarionite | Korrina leads the Shalour City gym in Kalos, and she's the guardian of Mega Evolution. The first time you beat her, she gives you her Lucario and its Lucarionite, like in X & Y. Lucario joins your party, or goes to the PC Box if your party is full. |
 | **A true friend** | Its own stone | When one of your Pokémon reaches the very top of friendship and has no stone of its own yet, it finds one while you work together. You need the Mega Ring for this one too. |
 
 Mega Raids are the most common way. The game tells you when a Mega Raid starts and which stone the boss will drop.
