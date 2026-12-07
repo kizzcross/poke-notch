@@ -110,12 +110,12 @@ nonisolated enum EventDates {
         return moons(end) > moons(start)
     }
 
-    /// Lunar New Year to the Lantern Festival: the year's animal (0 = Rat … 11 = Pig), nil otherwise.
+    /// The first week of Lunar New Year: the year's animal (0 = Rat … 11 = Pig), nil otherwise.
     static func lunarNewYearAnimal(on date: Date, calendar: Calendar) -> Int? {
         var lunar = Calendar(identifier: .chinese)
         lunar.timeZone = calendar.timeZone
         let c = lunar.dateComponents([.year, .month, .day], from: date)
-        guard let year = c.year, c.month == 1, c.isLeapMonth != true, let day = c.day, day <= 15 else { return nil }
+        guard let year = c.year, c.month == 1, c.isLeapMonth != true, let day = c.day, day <= SeasonalEvents.longestFestivalDays else { return nil }
         return (year - 1) % 12
     }
 
@@ -146,17 +146,21 @@ nonisolated struct EventRule: Sendable {
 nonisolated enum SeasonalEvents {
     // MARK: Festivals
 
+    /// No festival lasts longer than this, so none takes over a month (the Winter
+    /// Festival used to run all December).
+    static let longestFestivalDays = 7
+
     static let festivals: [EventRule] = [
         EventRule(key: "newyear", name: "New Year Fireworks", when: .dates(1231, 102), icon: "fireworks", types: ["fire"],
                   featured: [433, 358, 175, 607, 311, 312], shiny: 4,
                   detail: "Happy New Year! Bells are ringing and Fire types light up the sky."),
-        EventRule(key: "beach", name: "Beach Week", when: .dates(110, 120), icon: "beach.umbrella.fill", types: ["water"],
+        EventRule(key: "beach", name: "Beach Week", when: .dates(110, 116), icon: "beach.umbrella.fill", types: ["water"],
                   featured: [98, 120, 222, 278, 739, 769],
                   detail: "Beach Week! Water types are splashing about, and Krabby is hiding in the sand."),
         EventRule(key: "psychicfair", name: "Psychic Fair", when: .dates(122, 128), icon: "eye.fill", types: ["psychic"],
                   featured: [63, 96, 177, 280, 574, 577, 856],
                   detail: "The Psychic Fair knew you'd come! Psychic types are appearing more often."),
-        EventRule(key: "valentine", name: "Lovely Week", when: .dates(207, 214), icon: "heart.fill", types: ["fairy"],
+        EventRule(key: "valentine", name: "Lovely Week", when: .dates(208, 214), icon: "heart.fill", types: ["fairy"],
                   featured: [370, 238, 682, 669, 173], bias: 0.3,
                   detail: "Love is in the air! Fairy types and Luvdisc are appearing more often."),
         EventRule(key: "carnival", name: "Carnival", when: .easter(-50 ... -46), icon: "music.mic", types: ["flying"],
@@ -231,7 +235,7 @@ nonisolated enum SeasonalEvents {
         EventRule(key: "sweethearts", name: "Sweethearts' Days", when: .dates(610, 612), icon: "heart.circle.fill", types: ["fairy"],
                   featured: [29, 32, 311, 312, 313, 314, 370], shiny: 3,
                   detail: "Pairs are everywhere! Plusle found Minun, and Volbeat found Illumise."),
-        EventRule(key: "bonfire", name: "Bonfire Festival", when: .dates(613, 630), icon: "flame.fill", types: ["fire"],
+        EventRule(key: "bonfire", name: "Bonfire Festival", when: .dates(620, 626), icon: "flame.fill", types: ["fire"],
                   featured: [218, 228, 322, 636, 667, 757, 837, 935],
                   detail: "The Bonfire Festival is here! Fire types dance around the flames all night."),
         EventRule(key: "music", name: "Music Day", when: .dates(621, 622), icon: "music.note.list",
@@ -273,7 +277,7 @@ nonisolated enum SeasonalEvents {
         EventRule(key: "pirate", name: "Pirate Days", when: .dates(918, 920), icon: "sailboat.fill", types: ["water", "dark"],
                   featured: [441, 551, 688, 692, 781],
                   detail: "Arrr! Chatot is on your shoulder, and Dhelmise raised the anchor."),
-        EventRule(key: "blossom", name: "Blossom Festival", when: .dates(922, 930), icon: "camera.macro", types: ["grass"],
+        EventRule(key: "blossom", name: "Blossom Festival", when: .dates(922, 928), icon: "camera.macro", types: ["grass"],
                   featured: [43, 315, 420, 548, 669, 753],
                   detail: "Flowers are blooming! Grass types are dancing at the Blossom Festival."),
         EventRule(key: "coffee", name: "Coffee Break", when: .dates(1001, 1002), icon: "cup.and.saucer.fill",
@@ -285,22 +289,22 @@ nonisolated enum SeasonalEvents {
         EventRule(key: "babies", name: "Baby Boom", when: .dates(1010, 1014), icon: "figure.child",
                   featured: [172, 173, 174, 175, 236, 238, 239, 240, 298, 360, 446, 447], bias: 0.45, shiny: 4,
                   detail: "So cute! Baby Pokémon like Pichu, Togepi and Riolu are out to play."),
-        EventRule(key: "halloween", name: "Halloween", when: .dates(1015, 1101), icon: "moon.haze.fill", types: ["ghost", "dark"],
+        EventRule(key: "halloween", name: "Halloween", when: .dates(1025, 1031), icon: "moon.haze.fill", types: ["ghost", "dark"],
                   featured: [92, 355, 425, 607, 708, 710, 854],
                   detail: "Something spooky is in the air… Ghost and Dark types are appearing more often!"),
         EventRule(key: "memory", name: "Days of Memory", when: .dates(1102, 1104), icon: "flame.circle.fill", types: ["ghost"],
                   featured: [104, 105, 562, 971, 607], shiny: 3,
                   detail: "Candles are lit for old friends. Cubone, Yamask and Greavard are near."),
-        EventRule(key: "dragon", name: "Dragon Week", when: .dates(1111, 1118), icon: "lizard.fill", types: ["dragon"],
+        EventRule(key: "dragon", name: "Dragon Week", when: .dates(1111, 1117), icon: "lizard.fill", types: ["dragon"],
                   featured: [147, 371, 443, 610, 633, 704, 782, 885, 996], bias: 0.4, shiny: 3,
                   detail: "A roar in the distance! Dragon types are gathering for Dragon Week."),
-        EventRule(key: "harvest", name: "Harvest Festival", when: .dates(1119, 1130), icon: "basket.fill", types: ["grass", "normal"],
+        EventRule(key: "harvest", name: "Harvest Festival", when: .dates(1122, 1128), icon: "basket.fill", types: ["grass", "normal"],
                   featured: [83, 415, 446, 761, 840, 928],
                   detail: "The harvest is in! Farfetch'd and Munchlax smell the feast."),
         EventRule(key: "blackfriday", name: "Black Friday", when: .nthWeekday(4, weekday: 5, month: 11, days: 1 ... 1), icon: "cart.fill", types: ["dark"],
                   featured: [52, 198, 352, 302], shiny: 8,
                   detail: "Black Friday! Dark types everywhere, and shiny odds are on sale."),
-        EventRule(key: "winter", name: "Winter Festival", when: .dates(1201, 1231), icon: "snowflake", types: ["ice"],
+        EventRule(key: "winter", name: "Winter Festival", when: .dates(1216, 1222), icon: "snowflake", types: ["ice"],
                   featured: [225, 459, 613, 363, 582, 872, 215], shiny: 4,
                   detail: "It's the Winter Festival! Ice types are everywhere, and Delibird is out delivering presents."),
         EventRule(key: "geminids", name: "Winter Meteors", when: .dates(1212, 1215), icon: "sparkles", types: ["rock"],
