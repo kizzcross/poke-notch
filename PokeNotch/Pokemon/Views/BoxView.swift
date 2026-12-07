@@ -5,7 +5,8 @@
 //  The PC Box, laid out like the games: on the left the selected Pokémon (name,
 //  level, No., sprite, types) with a command menu (Make Partner, Give Candy,
 //  Transfer); on the right the box itself — the "◀ BOX 1 ▶" plate over a
-//  wallpaper and 30 slots (6×5) of the games' small icons, in National Dex order.
+//  wallpaper and 30 slots (6×5) of the games' small icons, in National Dex order
+//  or another one you pick (BoxOrder: level, newest, name, type, favorites).
 //
 
 import SwiftUI
@@ -25,9 +26,14 @@ struct BoxView: View {
     @State private var summaryFor: UUID?
     /// The Summary's page, kept while ▲ ▼ steps through the Box.
     @State private var summaryPage: PokemonSummaryView.Page = .info
+    /// The Box's order, kept between launches.
+    @AppStorage("box.order") private var orderRaw = BoxOrder.dex.rawValue
+    private var order: BoxOrder { BoxOrder(rawValue: orderRaw) ?? .dex }
+    /// The order list under the order button is open.
+    @State private var showOrders = false
 
     var body: some View {
-        let all = game.ownedInDexOrder()
+        let all = order.apply(game.ownedInDexOrder())
         let filtered = TeamRosterFilter.apply(all, query: query)
         let boxCount = max(1, Int((Double(filtered.count) / Double(Self.perBox)).rounded(.up)))
         let box = min(boxIndex, boxCount - 1)
@@ -56,6 +62,11 @@ struct BoxView: View {
         .padding(.horizontal, 14)
         .frame(maxHeight: .infinity, alignment: .top)
         .onChange(of: query) { _, _ in boxIndex = 0 }
+        // A new order keeps the selected Pokémon in sight: open the box it moved to.
+        .onChange(of: orderRaw) { _, _ in
+            let filtered = TeamRosterFilter.apply(order.apply(game.ownedInDexOrder()), query: query)
+            boxIndex = (filtered.firstIndex { $0.uuid == selectedID } ?? 0) / Self.perBox
+        }
         .confirmationDialog(transferTitle, isPresented: $confirmTransfer) {
             Button("Transfer", role: .destructive) { game.transferAllDuplicates() }
             Button("Cancel", role: .cancel) {}
@@ -74,15 +85,14 @@ struct BoxView: View {
     private func boxWindow(_ slice: [OwnedPokemon], selected: OwnedPokemon?, box: Int, boxCount: Int) -> some View {
         let wallpaper = BoxWallpaper.Theme.forBox(box)
         let dupes = game.transferableDuplicates().count
-        // Read once per render, not once per slot (each asks the store).
-        let teamFull = game.isTeamFull
         return VStack(spacing: 0) {
-            // ◀ BOX 1 ▶ like every page plate in the app; search and dupes on the right.
+            // ◀ BOX 1 ▶ like every page plate in the app; order, search and dupes on the right.
             HStack(spacing: 6) {
                 PokePagePlate(title: "BOX \(box + 1)", detail: "/\(boxCount)", accent: wallpaper.banner, width: 116,
-                              onPrevious: { boxIndex = (box - 1 + boxCount) % boxCount },
-                              onNext: { boxIndex = (box + 1) % boxCount })
+                              onPrevious: { boxIndex = (box - 1 + boxCount) % boxCount; showOrders = false },
+                              onNext: { boxIndex = (box + 1) % boxCount; showOrders = false })
                 Spacer(minLength: 4)
+                orderButton
                 SearchField(text: $query, prompt: "Name or #")
                     .frame(width: 96)
                 if dupes > 0 {
@@ -110,11 +120,9 @@ struct BoxView: View {
                                 .accessibilityLabel("\(mon.displayName), level \(mon.level)\(mon.isShiny ? ", shiny" : "")\(mon.inTeam ? ", in team" : "")")
                                 .accessibilityAddTraits(mon.uuid == selected?.uuid ? [.isButton, .isSelected] : .isButton)
                                 // One tap only: a double-tap gesture made every click wait.
-                                .onTapGesture { selectedID = mon.uuid }
-                                .contextMenu {
-                                    slotMenu(mon, partnerBlock: game.teamAddBlockReason(
-                                        mon, teamFull: teamFull))
-                                }
+                                // Everything you can do with it is in the panel on the left
+                                // (no right-click menu).
+                                .onTapGesture { selectedID = mon.uuid; showOrders = false }
                         } else {
                             Color.clear.frame(height: rowHeight)
                         }
@@ -132,22 +140,47 @@ struct BoxView: View {
         .frame(maxHeight: .infinity)
         .background(BoxWallpaper(theme: wallpaper))
         .pokeWindow(fill: .clear, radius: 7)
+        // The order list drops under the header, over the slots.
+        .overlay(alignment: .topTrailing) {
+            if showOrders {
+                orderMenu
+                    .padding(.top, 30).padding(.trailing, 6)
+            }
+        }
     }
 
-    @ViewBuilder
-    private func slotMenu(_ mon: OwnedPokemon, partnerBlock: String?) -> some View {
-        Button("Summary") { selectedID = mon.uuid; summaryFor = mon.uuid }
-        // The partner joins the team, so it needs a free place (six at most).
-        Button("Make Partner", systemImage: "heart.fill") { game.setActive(mon) }
-            .disabled(partnerBlock != nil)
-        if let partnerBlock { Text(partnerBlock) }
-        Button("Give Candy (+1 Lv, \(game.feedCost(mon)) candy)", systemImage: "birthday.cake.fill") { game.feedCandy(mon) }
-            .disabled(!game.canFeed(mon))
-        Button(mon.favorite ? "Unmark" : "Mark as Favorite", systemImage: "star") { game.toggleFavorite(mon) }
-        Divider()
-        Button("Transfer (+\(CandyRules.transferValue(level: mon.level)) candy)",
-               systemImage: "arrow.left.arrow.right", role: .destructive) { game.transfer(mon) }
-            .disabled(!game.canTransfer(mon))
+    /// The Box's order. A click opens the list of orders (no right-click menus in
+    /// the Box).
+    private var orderButton: some View {
+        Button { showOrders.toggle() } label: {
+            Label(order.label, systemImage: "arrow.up.arrow.down")
+                .labelStyle(CompactIconLabelStyle())
+        }
+        .buttonStyle(PokeMiniButtonStyle())
+        .help("Order: \(order.detail)")
+    }
+
+    /// The orders, in a game menu under the Box's header; the current one in gold.
+    private var orderMenu: some View {
+        VStack(spacing: 0) {
+            ForEach(BoxOrder.allCases) { option in
+                Button {
+                    orderRaw = option.rawValue
+                    showOrders = false
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(option.label)
+                        Spacer(minLength: 8)
+                        Text(option.detail).font(.poke(8.5)).foregroundStyle(PokeUI.dim)
+                    }
+                }
+                .buttonStyle(PokeMenuItemStyle(size: 10.5, color: option == order ? PokeUI.gold : PokeUI.text))
+            }
+        }
+        .padding(.horizontal, 6).padding(.vertical, 5)
+        .frame(width: 214)
+        .pokeWindow()
+        .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
     }
 }
 

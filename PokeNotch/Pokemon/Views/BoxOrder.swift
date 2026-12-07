@@ -1,0 +1,91 @@
+//
+//  BoxOrder.swift
+//  PokeNotch
+//
+//  The orders the PC Box can be in: the National Dex (the games' order) and a few
+//  that help find one Pokémon in a big Box. Ties keep the Dex order.
+//
+
+import Foundation
+
+enum BoxOrder: String, CaseIterable, Identifiable {
+    case dex, level, newest, name, type, favorites
+
+    var id: String { rawValue }
+
+    /// The button's word.
+    var label: String {
+        switch self {
+        case .dex: "No."
+        case .level: "Level"
+        case .newest: "Newest"
+        case .name: "Name"
+        case .type: "Type"
+        case .favorites: "Favorites"
+        }
+    }
+
+    /// What the order is, for the button's tooltip and its menu.
+    var detail: String {
+        switch self {
+        case .dex: "National Dex number"
+        case .level: "highest level first"
+        case .newest: "last caught first"
+        case .name: "name, A to Z"
+        case .type: "by type, Normal to Fairy"
+        case .favorites: "favorites first"
+        }
+    }
+
+    /// The order after this one (the button steps through them).
+    var next: BoxOrder {
+        let all = Self.allCases
+        return all[(all.firstIndex(of: self)! + 1) % all.count]
+    }
+
+    /// `mons` in this order. They should come in Dex order (`ownedInDexOrder`),
+    /// which then settles every tie.
+    func apply(_ mons: [OwnedPokemon]) -> [OwnedPokemon] {
+        guard self != .dex else { return mons }
+        return mons.enumerated()
+            .sorted { a, b in
+                switch compare(a.element, b.element) {
+                case .orderedAscending: true
+                case .orderedDescending: false
+                case .orderedSame: a.offset < b.offset
+                }
+            }
+            .map(\.element)
+    }
+
+    private func compare(_ a: OwnedPokemon, _ b: OwnedPokemon) -> ComparisonResult {
+        switch self {
+        case .dex:
+            return .orderedSame
+        case .level:
+            return Self.compare(b.level, a.level)
+        case .newest:
+            return Self.compare(b.acquiredAt, a.acquiredAt)
+        case .name:
+            return a.displayName.localizedStandardCompare(b.displayName)
+        case .type:
+            let first = Self.compare(Self.typeRank(a.types.first), Self.typeRank(b.types.first))
+            guard first == .orderedSame else { return first }
+            // Pure types before dual types, then by the second type.
+            return Self.compare(Self.typeRank(a.types.dropFirst().first, missing: -1),
+                                Self.typeRank(b.types.dropFirst().first, missing: -1))
+        case .favorites:
+            return Self.compare(b.favorite ? 1 : 0, a.favorite ? 1 : 0)
+        }
+    }
+
+    private static func compare<T: Comparable>(_ x: T, _ y: T) -> ComparisonResult {
+        x < y ? .orderedAscending : (x > y ? .orderedDescending : .orderedSame)
+    }
+
+    /// A type's place in the games' type order (Normal, Fire, Water…).
+    private static func typeRank(_ type: String?, missing: Int = TypeChart.allTypes.count) -> Int {
+        guard let type else { return missing }
+        return TypeChart.allTypes.firstIndex(of: type) ?? TypeChart.allTypes.count
+    }
+}

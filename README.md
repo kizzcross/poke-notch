@@ -87,7 +87,7 @@ Hover the notch to open it. The menu under the camera has **League** (once you'v
     <td width="50%"><img src="docs/screenshots/notch-trainer.png" alt="Trainer Card"></td>
   </tr>
   <tr>
-    <td align="center"><b>PC Box:</b> every catch in Pokédex order, with search, favorites, a Summary for each and transfers for candy.</td>
+    <td align="center"><b>PC Box:</b> every catch in Pokédex order, or by level, newest, name, type or favorites. With search, a Summary for each and transfers for candy.</td>
     <td align="center"><b>Trainer Card:</b> drawn like the DS card. It changes colour with your stars and saves as an image.</td>
   </tr>
   <tr>
