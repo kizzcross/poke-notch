@@ -109,11 +109,14 @@ struct BattleSprite: View {
     var visibleHeight: CGFloat?
     var maxWidth: CGFloat?
 
-    @State private var backPath: String?
+    /// A back sprite downloaded here, with the front sprite it belongs to: after a
+    /// Mega Evolution the old one must never stand in for the new form's.
+    @State private var downloaded: (front: String, back: String)?
 
     var body: some View {
         let key = BackSpriteArt.key(forFrontPath: frontPath)
-        let backSprite = back ? (backPath ?? key.flatMap { BackSpriteArt.cachedPath($0.id, shiny: $0.shiny) }) : nil
+        let fetched = downloaded.flatMap { $0.front == frontPath ? $0.back : nil }
+        let backSprite = back ? (fetched ?? key.flatMap { BackSpriteArt.cachedPath($0.id, shiny: $0.shiny) }) : nil
         let path = backSprite ?? frontPath
         // No back sprite: the front one, mirrored to face the opponent.
         let mirrored = back && backSprite == nil
@@ -127,8 +130,9 @@ struct BattleSprite: View {
             }
         }
         .task(id: back ? frontPath : nil) {
-            guard back, let key, BackSpriteArt.cachedPath(key.id, shiny: key.shiny) == nil else { return }
-            backPath = await BackSpriteArt.ensure(key.id, shiny: key.shiny)
+            guard back, let frontPath, let key, BackSpriteArt.cachedPath(key.id, shiny: key.shiny) == nil,
+                  let path = await BackSpriteArt.ensure(key.id, shiny: key.shiny) else { return }
+            downloaded = (frontPath, path)
         }
     }
 }

@@ -70,11 +70,14 @@ struct HeightSprite: View {
     let height: CGFloat
     var maxWidth: CGFloat = .infinity
     var flipped = false
-    @State private var image: NSImage?
+    /// The image loaded here, with the sprite it's for. A battle keeps this view
+    /// when the sprite changes (a Mega Evolution): an image kept on its own went
+    /// on showing the old form whenever the new one was already cached.
+    @State private var loaded: (path: String, image: NSImage)?
 
     var body: some View {
         Group {
-            if let image = image ?? path.flatMap(SpriteImage.cachedTrimmed) {
+            if let image = (loaded?.path == path ? loaded?.image : nil) ?? path.flatMap(SpriteImage.cachedTrimmed) {
                 // An exact frame from the sprite's own proportions (a flexible one let
                 // neighbors squeeze wide Pokémon like Wailord below their real size).
                 let aspect = image.size.width / max(1, image.size.height)
@@ -89,8 +92,9 @@ struct HeightSprite: View {
             }
         }
         .task(id: path) {
-            guard let path, SpriteImage.cachedTrimmed(path) == nil else { return }
-            image = await SpriteImage.trimmedImage(path)
+            guard let path, SpriteImage.cachedTrimmed(path) == nil,
+                  let image = await SpriteImage.trimmedImage(path) else { return }
+            loaded = (path, image)
         }
         .accessibilityHidden(true)
     }
