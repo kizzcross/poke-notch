@@ -3,8 +3,8 @@
 //  PokeNotch
 //
 //  The year's events: festivals on fixed or moving dates (Easter, Carnival, Lunar
-//  New Year, the full moon…), a swarm of one evolution line at the start of every
-//  month, a theme for each work day, two time-of-day events, the weekend's Community
+//  New Year, the full moon…), a swarm of one evolution line on the first three
+//  days of every month, a theme for each work day, two time-of-day events, the weekend's Community
 //  Day and a different outbreak every day. Adding one is adding a row to a table.
 //  Pure value logic — unit tested.
 //
@@ -318,7 +318,10 @@ nonisolated enum SeasonalEvents {
                   detail: "Friday the 13th… Absol tried to warn you. Ghost types are everywhere!"),
     ]
 
-    // MARK: Swarms (days 1 to 10 of every month)
+    // MARK: Swarms (days 1 to 3 of every month)
+
+    /// How long a swarm lasts: a few days, so one line doesn't take over the month.
+    static let swarmDays = 3
 
     static let swarms: [EventRule] = [
         swarm(1, "Aura Swarm", [447, 447, 447, 448], "Riolu and Lucario"),
@@ -336,9 +339,9 @@ nonisolated enum SeasonalEvents {
     ]
 
     private static func swarm(_ month: Int, _ name: String, _ featured: [Int], _ who: String) -> EventRule {
-        EventRule(key: "swarm\(month)", name: name, when: .dates(month * 100 + 1, month * 100 + 10),
+        EventRule(key: "swarm\(month)", name: name, when: .dates(month * 100 + 1, month * 100 + swarmDays),
                   icon: "circle.hexagongrid.fill", featured: featured, bias: 0.5, shiny: 3,
-                  detail: "A \(name)! \(who) are gathering in great numbers until day 10.")
+                  detail: "A \(name)! \(who) are gathering in great numbers until day \(swarmDays).")
     }
 
     // MARK: Every week, every day
