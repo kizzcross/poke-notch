@@ -49,7 +49,23 @@ final class NowPlayingService: ObservableObject {
         }
     }
 
-    @Published private(set) var track: Track?
+    @Published private(set) var track: Track? {
+        // The music stopped: the next song you play opens the Radio again.
+        didSet { if track == nil, radioClosed { radioClosed = false } }
+    }
+
+    /// You left the PokéGear Radio for the main menu ("Back"). The open notch then
+    /// stays on the menu while the music plays, until you pick Radio there again.
+    @Published private(set) var radioClosed = false
+
+    /// The open notch shows the PokéGear Radio: music is on and you haven't left it.
+    var showsRadio: Bool { track != nil && !radioClosed }
+
+    /// "Back" on the Radio: go to the main menu and stay there; the music keeps playing.
+    func closeRadio() { radioClosed = true }
+
+    /// "Radio" in the main menu: back to the PokéGear Radio.
+    func openRadio() { radioClosed = false }
 
     private static let futureTimestampTolerance: TimeInterval = 2
 

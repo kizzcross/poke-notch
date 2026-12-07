@@ -547,7 +547,8 @@ final class WindowManager: NSObject {
     private func shouldLetExpandedCalendarHandleScroll(in gestureFrame: NSRect) -> Bool {
         guard settings.hasCompletedOnboarding,
               appState.isExpanded,
-              nowPlaying.track == nil,
+              // The main menu scrolls even while music plays (Radio closed).
+              !nowPlaying.showsRadio,
               !eventCountdown.isDetailPresented,
               batteryAlerts.currentPresentation == nil,
               focusMode.currentPresentation == nil,
@@ -1121,7 +1122,7 @@ final class WindowManager: NSObject {
         }
         if appState.isExpanded {
             // The very card FloatingNotchView draws, so the mouse area always covers it.
-            let card = gameStore.notchCard(eventDetail: eventCountdown.showsDetail, music: hasMusic)
+            let card = gameStore.notchCard(eventDetail: eventCountdown.showsDetail, music: nowPlaying.showsRadio)
                 .size(expandedWidth: CGFloat(settings.expandedWidth), expandedHeight: CGFloat(settings.expandedHeight))
             return CGSize(width: card.width + extra, height: card.height)
         }

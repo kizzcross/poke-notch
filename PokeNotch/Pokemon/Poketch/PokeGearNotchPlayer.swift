@@ -70,6 +70,10 @@ struct PokeGearNotchPlayer: View {
     private func center(playing: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
+                // Leaves the Radio for the main menu; the music keeps playing.
+                Button("Back") { nowPlaying.closeRadio() }
+                    .buttonStyle(PokeMiniButtonStyle())
+                    .help("Back to the main menu. The music keeps playing.")
                 Text("POKéGEAR").font(.poke(8.5)).foregroundStyle(PokeUI.gold)
                 Text(RadioRules.channel(on: Date())).font(.poke(7.5)).foregroundStyle(PokeUI.dim).lineLimit(1)
                 Spacer(minLength: 2)

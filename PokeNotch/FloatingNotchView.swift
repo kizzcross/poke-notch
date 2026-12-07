@@ -973,7 +973,8 @@ struct FloatingNotchView: View {
             .id(game.currentEncounter?.persistentModelID)
             .padding(.top, Self.pokemonTopInset)
         case "expanded-bare":
-            PokemonHomeView()
+            // With music on, the menu has a Radio entry back to the PokéGear Radio.
+            PokemonHomeView(onRadio: nowPlaying.track == nil ? nil : { nowPlaying.openRadio() })
                 .padding(.top, Self.pokemonTopInset)
         case "expanded-starter":
             StarterSelectionView(
@@ -1177,7 +1178,7 @@ struct FloatingNotchView: View {
             // Evolution and encounters only take over the notch once the user opens
             // it — they never force it open (you might be busy). A collapsed badge
             // signals they're waiting.
-            return game.notchCard(eventDetail: countdown.showsDetail, music: nowPlaying.track != nil).rawValue
+            return game.notchCard(eventDetail: countdown.showsDetail, music: nowPlaying.showsRadio).rawValue
         }
         if hud.current != nil { return "hud" }
         if game.leagueToast != nil { return "league-toast" }

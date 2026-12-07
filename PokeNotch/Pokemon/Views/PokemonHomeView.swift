@@ -18,10 +18,13 @@ struct PokemonHomeView: View {
     @State private var picked: Tab?
     /// Which Battle page opens first (Raid unless asked).
     private let battleMode: BattleTabView.Mode
+    /// While music plays: the menu's Radio entry, back to the PokéGear Radio.
+    private let onRadio: (() -> Void)?
 
-    init(initialTab: Tab? = nil, battleMode: BattleTabView.Mode = .raid) {
+    init(initialTab: Tab? = nil, battleMode: BattleTabView.Mode = .raid, onRadio: (() -> Void)? = nil) {
         _picked = State(initialValue: initialTab)
         self.battleMode = battleMode
+        self.onRadio = onRadio
     }
 
     /// Once a region's League is beaten, the League Network is the main screen.
@@ -42,7 +45,7 @@ struct PokemonHomeView: View {
     private var home: some View {
         VStack(spacing: 7) {
             PokeMenuBar(tab: Binding(get: { tab }, set: { picked = $0 }), leagueFirst: leagueIsMain,
-                        showsPartner: !partnerInLeague, bagHasNews: !game.bag.unseen.isEmpty)
+                        showsPartner: !partnerInLeague, bagHasNews: !game.bag.unseen.isEmpty, onRadio: onRadio)
                 .padding(.top, 2)
                 .padding(.horizontal, 14)
 
@@ -193,6 +196,9 @@ private struct PokeMenuBar: View {
     var showsPartner = true
     /// Something in the Bag you haven't looked at: a red dot.
     var bagHasNews = false
+    /// Music is on: a last entry, Radio, opens the PokéGear Radio (like the
+    /// POKéGEAR in the HGSS menu).
+    var onRadio: (() -> Void)? = nil
     @Namespace private var indicator
 
     private var items: [PokeTabBar<PokemonHomeView.Tab>.Item] {
@@ -226,6 +232,11 @@ private struct PokeMenuBar: View {
                 }
                 .help(item.title)
                 .accessibilityLabel(item.title)
+            }
+            if let onRadio {
+                MainMenuTab(title: "Radio", selected: false, indicator: indicator, action: onRadio)
+                    .help("PokéGear Radio")
+                    .accessibilityLabel("PokéGear Radio")
             }
         }
         .background(alignment: .bottom) { Rectangle().fill(PokeUI.keyline.opacity(0.7)).frame(height: 1) }

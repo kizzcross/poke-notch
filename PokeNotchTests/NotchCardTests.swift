@@ -39,6 +39,30 @@ struct NotchCardTests {
         #expect(showing() == .home)
     }
 
+    /// The bug: with music on, the open notch was always the Radio, so you could
+    /// never get back to the main menu while a song played.
+    @Test func musicNeverPinsTheNotch() {
+        let radio = NowPlayingService()
+        radio.applyInfo(["title": "SPIN", "artist": "Kroi", "duration": 200.0, "elapsed": 10.0, "rate": 1.0])
+        #expect(showing(music: radio.showsRadio) == .music, "music on: the notch opens on the Radio")
+
+        radio.closeRadio()
+        #expect(radio.track != nil, "the music keeps playing")
+        #expect(showing(music: radio.showsRadio) == .home, "Back goes to the main menu")
+        radio.applyInfo(["title": "Next", "artist": "Kroi", "duration": 180.0, "elapsed": 0.0, "rate": 1.0])
+        #expect(showing(music: radio.showsRadio) == .home, "and it stays there through the next song")
+
+        radio.openRadio()
+        #expect(showing(music: radio.showsRadio) == .music, "Radio in the menu opens it again")
+
+        // Leaving it, then the music stops: the next song opens the Radio again.
+        radio.closeRadio()
+        radio.loadPreviewTrack(nil)
+        #expect(!radio.showsRadio && !radio.radioClosed)
+        radio.applyInfo(["title": "SPIN", "artist": "Kroi", "duration": 200.0, "elapsed": 0.0, "rate": 1.0])
+        #expect(radio.showsRadio)
+    }
+
     @Test func onlyGameMomentsKeepMeetingsAway() {
         #expect(NotchCard.allCases.filter(\.isGameMoment) == [.challenge, .evolution, .hatch, .encounter])
     }

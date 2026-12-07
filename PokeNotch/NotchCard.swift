@@ -21,6 +21,8 @@ enum NotchCard: String, CaseIterable {
 
     /// The first one that applies wins. A trainer battle keeps the notch until it
     /// ends, and everything in the game comes before meetings and music.
+    /// `music` is the PokéGear Radio being open (`NowPlayingService.showsRadio`), not
+    /// just music playing: once you go Back to the menu, music never pins the notch.
     static func showing(fighting: Bool, challenge: Bool, evolution: Bool, hatch: Bool, encounter: Bool,
                         eventDetail: Bool, music: Bool) -> NotchCard {
         if fighting { return .challenge }
@@ -70,7 +72,7 @@ enum NotchCard: String, CaseIterable {
 }
 
 extension GameStore {
-    /// What the notch shows when open, given the meeting and the music.
+    /// What the notch shows when open, given the meeting and the Radio (open or not).
     func notchCard(eventDetail: Bool, music: Bool) -> NotchCard {
         NotchCard.showing(fighting: challenge?.phase == .fighting,
                           challenge: challenge != nil,

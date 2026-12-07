@@ -63,7 +63,7 @@
 - **Your game is backed up every day.** PokeNotch keeps a copy of each of the last 7 days on your Mac, and one click brings any of them back.
 - **One-click updates.** When a new version is out, the notch tells you. Click, and you're on it with your save untouched.
 - **A Trainer Card like the DS one.** It changes colour as you earn stars and saves as an image you can share.
-- **The PokéGear.** A music player for whatever is playing (Music, Spotify, browsers) with a tuning dial, an equalizer, and your party dancing along the bottom.
+- **The PokéGear.** A music player for whatever is playing (Music, Spotify, browsers) with a tuning dial, an equalizer, and your party dancing along the bottom. Press Back to go to the main menu while the music keeps playing, and pick Radio in the menu to come back.
 - **The PokéDock.** A full dock replacement with magnification, launch bounce, drag-to-reorder and resizing. It has 14 looks, from Liquid Glass and frosted to Poké Ball and Master Ball, and it hides the macOS Dock if you want.
 - **31 Pokétch apps.** These are dock widgets redrawn as Pokétch apps. Pin any of them to the dock as a live tile.
 
