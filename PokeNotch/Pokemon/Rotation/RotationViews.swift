@@ -3,8 +3,8 @@
 //  PokeNotch
 //
 //  The current rotation on the Party screen: a rules board (each rule and what it
-//  does to YOUR party), the text box with the verdict and the next rotation, and
-//  the small +/− tag on each party card.
+//  does to YOUR party), the text box with the verdict and the next rotation, the
+//  small +/− tag on each party card, and the stat bars of the Summary.
 //
 
 import SwiftUI
@@ -232,5 +232,52 @@ struct RotationTag: View {
             .fixedSize()
             .help(modifier > 0 ? "This rotation makes it \(RotationRules.pct(modifier)) stronger in trainer battles"
                                : "This rotation makes it \(RotationRules.pct(modifier)) weaker in trainer battles")
+    }
+}
+
+/// The colors the rotation's change is shown in on the Summary: gold for a boost
+/// (it stands out from the white numbers and the blue and green bars), red for a cut.
+enum RotationColors {
+    static func change(_ modifier: Double) -> Color { modifier > 0 ? PokeUI.gold : PokeUI.red }
+}
+
+/// A Summary stat bar with the rotation's change: the plain stat in its usual color,
+/// then the boost in gold past it, or the part a penalty takes away in red.
+struct RotatedStatBar: View {
+    /// The plain stat and the stat with the rotation, as fractions of the longest bar.
+    let base: Double
+    let rotated: Double
+    var color: Color = PokeUI.blue
+    var height: CGFloat = 4
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let low = min(base, rotated), high = max(base, rotated)
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: height / 2).fill(PokeUI.ink.opacity(0.85))
+                if high > low {
+                    fill(RotationColors.change(rotated - base)).frame(width: max(0, w * min(1, high)))
+                }
+                fill(color).frame(width: max(0, w * min(1, low)))
+                if high > low {
+                    // A dark notch where the change starts, so the two colors don't blur.
+                    Rectangle().fill(PokeUI.ink).frame(width: 1, height: height).offset(x: max(0, w * min(1, low) - 0.5))
+                }
+            }
+        }
+        .frame(height: height)
+        .padding(1)
+        .background(RoundedRectangle(cornerRadius: height / 2 + 1).fill(PokeUI.ink))
+        .overlay(RoundedRectangle(cornerRadius: height / 2 + 1).strokeBorder(PokeUI.frame.opacity(0.35), lineWidth: 0.75))
+    }
+
+    private func fill(_ c: Color) -> some View {
+        RoundedRectangle(cornerRadius: height / 2)
+            .fill(c)
+            .overlay(alignment: .top) {
+                Rectangle().fill(Color.white.opacity(0.28)).frame(height: max(1, height * 0.35))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: height / 2))
     }
 }

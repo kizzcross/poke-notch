@@ -222,6 +222,20 @@ struct RotationTests {
         #expect(RotationRules.boosted(c, modifier: 0) == c)
     }
 
+    @Test func theSummaryListsWhyAPokemonChanges() {
+        let party = [member("Mewtwo", 150, ["psychic"]), member("Lugia", 249, ["psychic", "flying"]),
+                     member("Pikachu", 25, ["electric"])]
+        let v = RotationRules.judge(party, under: rotation("legends", featured: ["ice", "flying"]))
+        #expect(v.reasons(for: "Mewtwo").map { RotationRules.reason($0.clause) } == ["Legendaries"])
+        #expect(Set(v.reasons(for: "Lugia").map { RotationRules.reason($0.clause) }) == ["Legendaries", "Featured Ice & Flying"])
+        #expect(v.reasons(for: "Pikachu").isEmpty)
+        // Two Pokémon with the same name are still told apart.
+        let twins = RotationRules.judge([member("A", 150, ["psychic"]), RotationMember(id: "B", name: "A", speciesID: 249, types: ["psychic"])],
+                                        under: rotation("classic", featured: ["fire", "water"]))
+        #expect(twins.reasons(for: "A").isEmpty)
+        #expect(twins.reasons(for: "B").map { RotationRules.reason($0.clause) } == ["Over the legendary limit"])
+    }
+
     @Test func wordsReadWell() {
         #expect(RotationRules.signed(0.1) == "+10%")
         #expect(RotationRules.signed(-0.15) == "−15%")

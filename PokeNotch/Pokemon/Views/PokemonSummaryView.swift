@@ -6,6 +6,7 @@
 //  or the PC Box): its portrait window on the left (▲ ▼ step to the next one)
 //  and three pages on the right, flipped with ◀ ▶ — POKÉMON INFO, POKÉMON
 //  SKILLS and BATTLE MOVES. "Change" on the moves page opens the move picker.
+//  SKILLS shows what the rotation does to each stat, in gold (boost) or red (cut).
 //  The screen that opens it keeps the page, so ▲ ▼ stays on it (comparing stats).
 //
 
@@ -243,11 +244,16 @@ struct PokemonSummaryView: View {
 
     private var skillsPage: some View {
         let stats = base.map { BattleStats.compute(base: $0, level: mon.level, prestige: mon.prestige) }
-        let rows: [(String, Int?)] = [
-            ("HP", stats?.maxHP), ("Attack", stats?.attack), ("Defense", stats?.defense),
-            ("Sp. Atk", stats?.spAttack), ("Sp. Def", stats?.spDefense), ("Speed", stats?.speed),
+        // The rotation: how much stronger or weaker it fights in trainer battles.
+        let verdict = game.rotationVerdict()
+        let change = verdict.modifier(mon.uuid.uuidString)
+        let rotated = stats.map { RotationRules.stats($0, modifier: change) }
+        let rows: [(String, Int?, Int?)] = [
+            ("HP", stats?.maxHP, rotated?.maxHP), ("Attack", stats?.attack, rotated?.attack),
+            ("Defense", stats?.defense, rotated?.defense), ("Sp. Atk", stats?.spAttack, rotated?.spAttack),
+            ("Sp. Def", stats?.spDefense, rotated?.spDefense), ("Speed", stats?.speed, rotated?.speed),
         ]
-        let top = rows.compactMap(\.1).max() ?? 1
+        let top = Double(max(1, rows.flatMap { [$0.1, $0.2] }.compactMap { $0 }.max() ?? 1))
         let needed = max(1, levels.xpToNext(level: mon.level))
         let isMax = mon.level >= levels.maxLevel
         return Group {
@@ -255,8 +261,15 @@ struct PokemonSummaryView: View {
                 InfoRow(label: row.0, index: index) {
                     Text(row.1.map(String.init) ?? "—").font(.poke(12).monospacedDigit())
                         .frame(width: 34, alignment: .trailing)
-                    GameBar(fraction: Double(row.1 ?? 0) / Double(max(1, top)),
-                            colors: [index == 0 ? PokeUI.green : PokeUI.blue], height: 4)
+                    if change != 0 {
+                        let delta = (row.2 ?? 0) - (row.1 ?? 0)
+                        Text(delta >= 0 ? "+\(delta)" : "−\(-delta)")
+                            .font(.poke(10).monospacedDigit())
+                            .foregroundStyle(RotationColors.change(change))
+                            .frame(width: 30, alignment: .leading)
+                    }
+                    RotatedStatBar(base: Double(row.1 ?? 0) / top, rotated: Double(row.2 ?? 0) / top,
+                                   color: index == 0 ? PokeUI.green : PokeUI.blue)
                 }
             }
             HStack(spacing: 6) {
@@ -265,7 +278,37 @@ struct PokemonSummaryView: View {
                     .font(.poke(8.5).monospacedDigit()).foregroundStyle(PokeUI.dim)
             }
             .padding(.horizontal, 9).padding(.top, 6)
+            rotationLine(verdict, change: change)
         }
+    }
+
+    /// The rotation in one line under the stats: the cup, the change, and why.
+    private func rotationLine(_ verdict: RotationVerdict, change: Double) -> some View {
+        let cup = verdict.rotation.name
+        let reasons = verdict.reasons(for: mon.uuid.uuidString)
+            .map { "\(RotationRules.reason($0.clause)) \(RotationRuleRow.amount($0))" }
+        let headline: String
+        if !mon.inTeam {
+            headline = "\(cup) only changes your party"
+        } else if change == 0 {
+            headline = "\(cup): no change for it"
+        } else {
+            headline = "\(cup) \(RotationRules.signed(change)) in trainer battles"
+        }
+        return HStack(spacing: 5) {
+            Image(systemName: "trophy.fill").font(.system(size: 8))
+                .foregroundStyle(change == 0 ? PokeUI.dim : RotationColors.change(change))
+            Text(headline.uppercased()).font(.poke(8.5))
+                .foregroundStyle(change == 0 ? PokeUI.dim : RotationColors.change(change))
+                .fixedSize()
+            if !reasons.isEmpty {
+                Text(reasons.joined(separator: " · ")).font(.poke(8.5)).foregroundStyle(PokeUI.dim)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 9).padding(.top, 5)
+        .help("The rotation changes your party's stats in trainer battles. See Party ▸ Rotation.")
     }
 
     private var movesPage: some View {

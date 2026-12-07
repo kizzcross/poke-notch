@@ -263,10 +263,12 @@ nonisolated struct RotationEffect: Sendable, Equatable {
 
     let clause: RotationClause
     let status: Status
-    /// The members it changes (bonus or penalty).
+    /// The members it changes (bonus or penalty), by name.
     let members: [String]
     /// What it means for your party, in a few words.
     let partyLine: String
+    /// The same members by id (names can repeat: two Pikachu).
+    var memberIDs: [String] = []
 }
 
 nonisolated struct RotationVerdict: Sendable, Equatable {
@@ -276,6 +278,11 @@ nonisolated struct RotationVerdict: Sendable, Equatable {
     let effects: [RotationEffect]
 
     func modifier(_ id: String) -> Double { modifiers[id] ?? 0 }
+
+    /// The rules that make this member stronger or weaker (the Summary lists them).
+    func reasons(for id: String) -> [RotationEffect] {
+        effects.filter { ($0.status == .bonus || $0.status == .penalty) && $0.memberIDs.contains(id) }
+    }
 
     /// The party's average change.
     var average: Double {
@@ -335,7 +342,7 @@ nonisolated enum RotationRules {
             return fits.isEmpty
                 ? RotationEffect(clause: clause, status: .missed, members: [], partyLine: none)
                 : RotationEffect(clause: clause, status: .bonus, members: fits.map(\.name),
-                                 partyLine: "\(names(fits)) \(gets(fits)) +\(pct(bonus)).")
+                                 partyLine: "\(names(fits)) \(gets(fits)) +\(pct(bonus)).", memberIDs: fits.map(\.id))
         }
 
         for clause in rotation.clauses {
@@ -346,7 +353,7 @@ nonisolated enum RotationRules {
                 add(-penalty, to: over)
                 if !over.isEmpty {
                     effects.append(RotationEffect(clause: clause, status: .penalty, members: over.map(\.name),
-                                                  partyLine: "\(names(over)) at −\(pct(penalty))."))
+                                                  partyLine: "\(names(over)) at −\(pct(penalty)).", memberIDs: over.map(\.id)))
                 } else {
                     let line = members.isEmpty ? "No \(group.plural) in your party." : "\(names(members)): full power."
                     effects.append(RotationEffect(clause: clause, status: .clear, members: [], partyLine: line))
@@ -359,7 +366,7 @@ nonisolated enum RotationRules {
                 if rare.isEmpty, !party.isEmpty {
                     add(bonus, to: party)
                     effects.append(RotationEffect(clause: clause, status: .bonus, members: party.map(\.name),
-                                                  partyLine: "Your whole party gets +\(pct(bonus))!"))
+                                                  partyLine: "Your whole party gets +\(pct(bonus))!", memberIDs: party.map(\.id)))
                 } else {
                     effects.append(RotationEffect(clause: clause, status: .missed, members: [],
                                                   partyLine: party.isEmpty ? "Your party is empty."
@@ -379,7 +386,8 @@ nonisolated enum RotationRules {
                 if types.count >= minTypes {
                     add(bonus, to: party)
                     effects.append(RotationEffect(clause: clause, status: .bonus, members: party.map(\.name),
-                                                  partyLine: "\(types.count) types: everyone gets +\(pct(bonus))!"))
+                                                  partyLine: "\(types.count) types: everyone gets +\(pct(bonus))!",
+                                                  memberIDs: party.map(\.id)))
                 } else {
                     effects.append(RotationEffect(clause: clause, status: .missed, members: [],
                                                   partyLine: "Your party covers \(types.count) type\(types.count == 1 ? "" : "s")."))
@@ -450,6 +458,19 @@ nonisolated enum RotationRules {
         case .typeUnion: "Type union"
         case let .variety(n, _): "Variety: \(n)+ types"
         case .risingStars: "Rising stars"
+        }
+    }
+
+    /// Why the rule changes one Pokémon, in a couple of words (the Summary's line).
+    static func reason(_ clause: RotationClause) -> String {
+        switch clause {
+        case let .limit(group, _, _): "Over the \(group.singular) limit"
+        case let .boost(group, _): group.title
+        case .legendFree: "No legends in the party"
+        case let .featured(types, _): "Featured " + listed(types.map(\.capitalized), joiner: "&")
+        case .typeUnion: "Type union"
+        case .variety: "Variety"
+        case .risingStars: "Can still evolve"
         }
     }
 
