@@ -50,6 +50,15 @@ struct EventCalendarTests {
         #expect(!names(2027, 2, 28).contains("Leap Day") && !names(2027, 3, 1).contains("Leap Day"))
     }
 
+    @Test func swarmsLastThreeDays() {
+        #expect(names(2026, 12, 1).contains("Blade Swarm"))
+        #expect(names(2026, 12, 3).contains("Blade Swarm"))
+        #expect(!names(2026, 12, 4).contains("Blade Swarm"))
+        #expect(!names(2026, 12, 7).contains("Blade Swarm"))
+        #expect(!names(2026, 11, 30).contains("Blade Swarm"))
+        #expect(names(2027, 1, 3).contains("Aura Swarm") && !names(2027, 1, 4).contains("Aura Swarm"))
+    }
+
     @Test func movingDatesFollowTheCalendar() {
         #expect(EventDates.easter(year: 2027) == (3, 28))
         #expect(EventDates.easter(year: 2026) == (4, 5))
@@ -133,8 +142,8 @@ struct EventCalendarTests {
         #expect(EncounterBias.flavor(ctx, roll: 0.36, pickRoll: 0) == .none)
     }
 
-    @Test func scytherAndScizorAreEasyInDecember() {
-        for day in 2...10 {
+    @Test func scytherAndScizorSwarmTheFirstDaysOfDecember() {
+        for day in 1...SeasonalEvents.swarmDays {
             let o = odds(SeasonalEvents.active(on: date(2026, 12, day)))
             print("EVENTS Dec \(day): Scyther \(o[123] ?? 0), Scizor \(o[212] ?? 0)")
             #expect((o[123] ?? 0) >= 0.06)
