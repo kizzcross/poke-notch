@@ -41,14 +41,11 @@ final class GameStore: ObservableObject {
     /// Increments per keystroke — the companion taps like a Bongo Cat.
     @Published private(set) var keyTick: Int = 0
 
-    /// Fighting combo detection + Poison passive trickle state.
-    private var comboTracker = TypingComboTracker()
-    private var trickleTimer: Timer?
+    /// The minute timer for the productivity perks, and when you last typed.
+    private var perksTimer: Timer?
     private(set) var lastKeystrokeAt: Date?
-    private var trickleDay: Date?
-    private var trickleAwardedToday = 0
-    static let trickleDailyCap = 30
-    static let trickleActiveWindow: TimeInterval = 300
+    /// The most Pokémon in the party.
+    static let maxPartySize = 6
 
     /// Productivity perks state (candy, dex, focus, quests) + in-memory trackers.
     let extras: GameExtrasStore
@@ -142,7 +139,7 @@ final class GameStore: ObservableObject {
             settings.maxGeneration = 9
             try? context.save()
         }
-        startTrickleTimer()
+        startPerksTimer()
         setUpPerks()
     }
 
@@ -157,20 +154,12 @@ final class GameStore: ObservableObject {
         lastKeystrokeAt = Date()
         noteCompanionInput(count)
         recordActivityForBreaks()
-        comboTracker.record(count, at: Date().timeIntervalSinceReferenceDate)
     }
 
     /// Awards keyboard-character XP (batched) and checks for a resulting evolution,
     /// then reconciles the live count with the freshly-persisted value.
     func awardKeyboardCharacters(_ count: Int) {
         let outcome = xp.recordKeyboardCharacters(count)
-        // Fighting combo: a burst of typing grants a bonus slice of the batch's XP.
-        if currentTeamBonus().comboEnabled,
-           comboTracker.isComboActive(now: Date().timeIntervalSinceReferenceDate),
-           outcome.xpApplied > 0 {
-            let comboBonus = max(1, Int(Double(outcome.xpApplied) * TypingComboTracker.comboReward))
-            xp.award(comboBonus, source: .bonus, metadata: "combo")
-        }
         handleAward(outcome)
         applyRaidDamage(chars: count, commits: 0)
         nurseryTick(characters: count)
@@ -181,30 +170,14 @@ final class GameStore: ObservableObject {
     /// Current consecutive-day productivity streak (for display).
     func productivityStreak() -> Int { xp.streakDays() }
 
-    // MARK: - Passive trickle (Poison)
+    // MARK: - Perks timer
 
-    private func startTrickleTimer() {
+    private func startPerksTimer() {
         let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.trickleTick() }
+            MainActor.assumeIsolated { self?.perksTick() }
         }
-        trickleTimer = timer
+        perksTimer = timer
         RunLoop.main.add(timer, forMode: .common)
-    }
-
-    /// Once a minute, while a Poison synergy is active AND the user has typed recently,
-    /// grant 1 XP — capped per day so it can't be farmed by idling.
-    private func trickleTick() {
-        perksTick()
-        guard currentTeamBonus().trickleEnabled else { return }
-        let now = Date()
-        if let day = trickleDay, !Calendar.current.isDate(day, inSameDayAs: now) {
-            trickleAwardedToday = 0
-        }
-        trickleDay = now
-        guard trickleAwardedToday < Self.trickleDailyCap else { return }
-        guard let last = lastKeystrokeAt, now.timeIntervalSince(last) < Self.trickleActiveWindow else { return }
-        trickleAwardedToday += 1
-        awardBonus(1, metadata: "poison-trickle")
     }
 
     /// Awards commit XP and checks for a resulting evolution.
@@ -384,7 +357,6 @@ final class GameStore: ObservableObject {
         await encounters.processMilestones(progress: xp.playerProgress(),
                                            settings: xp.gameSettings(),
                                            wild: wild,
-                                           teamBonus: xp.teamBonus(),
                                            workXP: wild.legendariesUnlocked ? xp.workXP() : 0,
                                            context: context,
                                            flavor: encounterContext(forCommits: false),
@@ -507,29 +479,28 @@ final class GameStore: ObservableObject {
         refreshEncounter()
     }
 
-    /// Catch chance for the current encounter, as a whole percent (incl. Steel bonus).
+    /// Catch chance for the current encounter, as a whole percent.
     func captureChancePercent() -> Int {
         Int((captureProbability() * 100).rounded())
     }
 
-    /// Catch probability [0,1] for the current encounter, including the team's Steel
-    /// capture bonus. The capture-flow view rolls against this so it controls the
-    /// animation timing, then calls `addCurrentEncounterToBox()` only after a
-    /// successful catch animation finishes.
+    /// Catch probability [0,1] for the current encounter. The capture-flow view
+    /// rolls against this so it controls the animation timing, then calls
+    /// `addCurrentEncounterToBox()` only after a successful catch animation finishes.
     func captureProbability() -> Double {
         let base = CaptureService.probability(captureRate: currentEncounter?.captureRate ?? CaptureService.defaultCaptureRate)
         // A seasoned companion helps: +0.5% per level, capped at +20%.
         let levelBonus = min(0.20, 0.005 * Double(activePokemon()?.level ?? 0))
         if isChampionPrize(currentEncounter) { return 1 } // Master Ball
         let raidBonus = isRaidCatch(currentEncounter) ? GameStore.raidCatchBonus : 0
-        return min(1.0, base + currentTeamBonus().captureBonus + levelBonus + raidBonus)
+        return min(1.0, base + levelBonus + raidBonus)
     }
 
-    /// Total capture attempts for the current encounter (base + Fairy team buff).
+    /// Total capture attempts for the current encounter.
     func captureAttempts() -> Int {
         if isChampionPrize(currentEncounter) { return 1 }
         if isRaidCatch(currentEncounter) { return max(1, extras.state.raidCatchBalls) }
-        return CaptureFlowView.baseAttempts + currentTeamBonus().captureAttemptsBonus
+        return CaptureFlowView.baseAttempts
     }
 
     /// The ball thrown at the current encounter: the Champion's legendary gets the
@@ -852,8 +823,7 @@ final class GameStore: ObservableObject {
     }
 
     var teamCount: Int { xp.teamMembers().count }
-    var isTeamFull: Bool { teamCount >= TeamBonusCalculator.maxTeamSize }
-    func currentTeamBonus() -> TeamBonus { xp.teamBonus() }
+    var isTeamFull: Bool { teamCount >= Self.maxPartySize }
 
     /// Combined level of the whole team — a visible "power" score.
     func teamPower() -> Int { teamMembers().reduce(0) { $0 + $1.level } }
@@ -865,14 +835,6 @@ final class GameStore: ObservableObject {
     }
 
     var teamLegendaryCount: Int { xp.teamMembers().filter { isLegendary($0) }.count }
-
-    /// Active type synergies (2+ members of a type) for the current team.
-    func teamSynergies() -> [TeamSynergy] {
-        let snapshots = teamMembers().map {
-            TeamMemberSnapshot(level: $0.level, types: $0.types, isLegendary: isLegendary($0))
-        }
-        return TeamBonusCalculator.synergies(team: snapshots)
-    }
 
     /// Why a Pokémon can't currently be added to the team (nil if it can). Drives UI hints.
     func teamAddBlockReason(_ mon: OwnedPokemon) -> String? {
@@ -985,9 +947,7 @@ final class GameStore: ObservableObject {
         guard members.count == type.requiredMembers else { return false }
 
         let progress = xp.playerProgress()
-        // Ice synergy shortens the expedition timer.
-        let speedup = min(0.9, currentTeamBonus().expeditionSpeedup)
-        let timeLimit = type.timeLimit * (1 - speedup)
+        let timeLimit = type.timeLimit
         let expedition = Expedition(
             typeID: type.id, name: type.name, tier: type.tier.rawValue,
             goalKind: type.goalKind.rawValue, goalAmount: type.goalAmount, timeLimit: timeLimit,

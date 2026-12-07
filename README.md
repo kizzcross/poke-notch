@@ -51,7 +51,7 @@
 - **A real game underneath.** Raids, Gyms, the Elite Four and Champion, a Battle Tower, trainers who challenge you on the road, Mega Evolution, eggs, a PC Box, and a regional Pokédex with rewards.
 - **Battles that look like the DS games.** Real battle backgrounds, your Pokémon seen from behind, the light HP boxes, the white text box and the HGSS party screen.
 - **A new cup every two weeks, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
-- **The whole party grows together.** Your partner earns the most EXP, but the rest of the party gets half of it. A Pokémon that's far behind catches up fast: a level 1 in a level 50 party reaches its 20s after a single gym battle.
+- **The whole party grows together.** Your partner earns the most EXP, but the rest of the party gets three quarters of it. A Pokémon that's far behind catches up fast: a level 1 in a level 50 party reaches its 20s after a single gym battle.
 - **Your own gym after the League.** Beat a region's League and found a gym there. Challengers arrive while you work, and you climb from Gym Leader to the Elite Four and Champion.
 - **A fighter's career.** Every League fight goes on your record, like a UFC fighter's. Win to get famous, from Rookie to World Star to Legend, and climb a world ranking with every Gym Leader, Elite Four member and Champion from all eight regions.
 - **Rivals who remember you.** Eight people keep crossing your path. Each one has their own team, their own story and their own lines, over 200 in all. They visit your gym, talk about your last fight and grow up with you.
@@ -118,7 +118,7 @@ Evolutions use real PokéAPI rules: level, friendship, time of day and branches 
 
 ### The whole party grows together
 
-Your partner gets the EXP from your work, and every other Pokémon in your party gets half of it. Type pairs that share EXP, such as two Water types, raise that share.
+Your partner gets the EXP from your work, and every other Pokémon in your party gets three quarters of it. Every party earns at the same rate: which Pokémon you bring only matters in battle, and the rotation decides that.
 
 Nobody gets left behind. A Pokémon below your party's level (the others' average, or your partner's level if that's higher) gets up to three times its share of work EXP. In battles it gets boosted EXP on top of what everyone gets, closing a quarter of the gap with each win, just like the games say it: "Riolu gained a boosted 5080 Exp. Points!" Bring a level 1 to a gym with your level 50 party and it comes back in its 20s. A few more wins and it has caught up.
 
@@ -211,6 +211,7 @@ Battles look like the DS games: a real battle background, your Pokémon seen fro
 - **Featured types change every rotation,** so every type gets its turn in nine rotations.
 - **Same for everyone.** A new rotation starts every other Monday. Against a friend, the rules apply to both teams.
 - **Where it counts:** gyms, the League, the Battle Tower, trainers on the road, your gym's challengers, the World Championship and friends. Raids are about your work, so they don't use it.
+- **The rotation is the only rule about your party.** There are no type pairs to collect and no team bonuses to chase. Your EXP, catches and raids are the same whoever is in your party.
 
 ### Mega Evolution, powered by your work
 

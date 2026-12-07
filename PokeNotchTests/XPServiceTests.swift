@@ -26,13 +26,14 @@ struct XPServiceTests {
     @Test func keyboardCharactersConvertToXPWithRemainder() throws {
         let (service, _, mon) = try makeService()
         let outcome = service.recordKeyboardCharacters(250) // 70 chars/XP -> 3 XP, rem 40
+        let xp = Int(3 * XPService.keyboardRate)            // at the typing rate
 
         #expect(service.characterBuffer == 40)
-        #expect(mon.currentXP == 3)
-        #expect(service.playerProgress().totalXP == 3)
+        #expect(mon.currentXP == xp)
+        #expect(service.playerProgress().totalXP == xp)
         #expect(service.playerProgress().lifetimeCharacters == 250)
         #expect(service.todayActivity().characterCount == 250)
-        #expect(outcome.xpApplied == 3)
+        #expect(outcome.xpApplied == xp)
     }
 
     @Test func remainderCarriesAcrossCalls() throws {
@@ -42,7 +43,7 @@ struct XPServiceTests {
         #expect(service.characterBuffer == 50)
 
         _ = service.recordKeyboardCharacters(60)  // 110 total -> 1 XP (70), rem 40
-        #expect(mon.currentXP == 1)
+        #expect(mon.currentXP == Int(XPService.keyboardRate))
         #expect(service.characterBuffer == 40)
         #expect(service.playerProgress().lifetimeCharacters == 110)
     }
@@ -51,10 +52,11 @@ struct XPServiceTests {
         let (service, _, mon) = try makeService()
         let outcome = service.awardCommit(metadata: "abc123")
 
-        #expect(mon.currentXP == 50)           // default xpPerCommit
+        let xp = Int((50 * XPService.commitRate).rounded())   // default xpPerCommit at the commit rate
+        #expect(mon.totalXP == xp)
         #expect(service.playerProgress().lifetimeCommits == 1)
         #expect(service.todayActivity().commitCount == 1)
-        #expect(outcome.xpApplied == 50)
+        #expect(outcome.xpApplied == xp)
     }
 
     @Test func xpNeverGoesNegative() throws {

@@ -48,7 +48,7 @@ extension GameStore {
         autoClaimQuests()
     }
 
-    /// Runs every minute (piggybacks the trickle timer).
+    /// Runs every minute (GameStore's perks timer).
     func perksTick(now: Date = Date()) {
         refillBattleEnergy()
         checkRaidTimeout()

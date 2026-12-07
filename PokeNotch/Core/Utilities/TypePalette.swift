@@ -2,7 +2,7 @@
 //  TypePalette.swift
 //  PokeNotch
 //
-//  Canonical-ish colors for the 18 Pokémon types, used to tint type-synergy chips.
+//  Canonical-ish colors for the 18 Pokémon types (move hits, eggs, chips).
 //
 
 import SwiftUI

@@ -33,7 +33,7 @@ struct CaptureFlowView: View {
     var queuedCount: Int = 1
     /// Species not registered in the Pokédex yet.
     var isNewSpecies: Bool = false
-    /// Total Poké Ball throws allowed (base 3, +1 with the Fairy team buff).
+    /// Total Poké Ball throws allowed (base 3).
     var maxAttempts: Int = Self.baseAttempts
     /// Your partner, standing on your side of the field.
     var partnerPath: String? = nil

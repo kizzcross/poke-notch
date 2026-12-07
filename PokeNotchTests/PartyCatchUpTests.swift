@@ -25,13 +25,10 @@ struct PartyCatchUpTests {
 
     // MARK: Work EXP
 
-    @Test func thePartyGetsHalfThePartnersEXPNotAFraction() {
-        // Was 15%: the partner left everyone behind.
-        #expect(TeamBonusCalculator.baseSharedFraction >= 0.5)
-        #expect(TeamBonusCalculator.maxSharedFraction <= 1.0)
-        let team = TeamBonusCalculator.compute(team: [TeamMemberSnapshot(level: 30, types: ["fire"]),
-                                                      TeamMemberSnapshot(level: 30, types: ["rock"])])
-        #expect(team.sharedXPFraction >= 0.5)
+    @Test func thePartyGetsMostOfThePartnersEXPNotAFraction() {
+        // Was 15%: the partner left everyone behind. Now it's the same for any party.
+        #expect(XPService.sharedFraction >= 0.5)
+        #expect(XPService.sharedFraction < 1.0)
     }
 
     @Test func workShareGrowsForMembersBelowTheParty() {

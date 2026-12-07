@@ -6,7 +6,7 @@
 //  EXP, so a newcomer at Lv 1 in a Lv 50 party isn't stuck at the bottom forever:
 //
 //  - Work EXP (typing, commits): the partner earns it, the rest of the party gets a
-//    share (TeamBonus.sharedXPFraction). Members below the party multiply that share,
+//    share (XPService.sharedFraction). Members below the party multiply that share,
 //    up to ×3 for one far behind.
 //  - Battle EXP: on top of the battle's EXP, a member below the party closes part of
 //    the gap in one go ("gained a boosted 4,200 Exp. Points!"), a quarter per win.

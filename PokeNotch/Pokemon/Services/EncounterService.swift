@@ -35,6 +35,9 @@ final class EncounterService {
     /// Typing was far stingier than commits at 5000; 1700 is ~3x as frequent.
     static let commitInterval = 5
     static let characterInterval = 1700
+    /// The chance a milestone brings a second wild Pokémon. It used to come from the
+    /// party's types (about this much for a full party); now it's the same for all.
+    static let bonusEncounterChance = 0.15
 
     private func legendariesResting(now: Date = Date()) -> Bool {
         (legendaryClock?() ?? LegendaryClock()).isResting(now: now)
@@ -44,22 +47,17 @@ final class EncounterService {
     /// across restarts (dedupe via the persisted per-source counts). `workXP`: your
     /// EXP from work (XPService.workXP), for the legendary milestone.
     func processMilestones(progress: PlayerProgress, settings: GameSettings, wild: WildProgress = .start,
-                           teamBonus: TeamBonus = .none, workXP: Int = 0, context: ModelContext,
+                           workXP: Int = 0, context: ModelContext,
                            flavor: EncounterContext = .neutral, commitFlavor: EncounterContext? = nil) async {
         let pool = PokemonPool(maxGeneration: settings.maxGeneration)
-        // Ghost/Dark shiny luck lowers the 1-in-N denominator (better odds).
-        let baseOdds = settings.shinyEnabled ? settings.shinyOdds : 0
-        let shinyOdds = baseOdds > 0
-            ? max(1, Int((Double(baseOdds) * (1 - min(0.9, teamBonus.shinyLuckBonus))).rounded()))
-            : 0
+        let shinyOdds = settings.shinyEnabled ? settings.shinyOdds : 0
 
-        // Each milestone encounter has an `encounterRateBonus` chance to spawn a
-        // bonus extra encounter (team "encounter rate" buff).
+        // Each milestone encounter has a `bonusEncounterChance` chance to bring a
+        // second Pokémon along.
         func spawnMilestone(_ milestone: Int, flavor ctx: EncounterContext) async {
             await spawn(milestoneXP: milestone, kind: .common, wild: wild, pool: pool, shinyOdds: shinyOdds,
                         context: context, flavor: ctx)
-            if teamBonus.encounterRateBonus > 0,
-               Double.random(in: 0..<1) < min(0.9, teamBonus.encounterRateBonus) {
+            if Double.random(in: 0..<1) < Self.bonusEncounterChance {
                 await spawn(milestoneXP: milestone, kind: .common, wild: wild, pool: pool, shinyOdds: shinyOdds,
                             context: context, flavor: ctx)
             }

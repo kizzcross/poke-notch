@@ -227,8 +227,7 @@ extension GameStore {
         let speciesID = boss ?? raidPreviewBossID(stars: stars)
         let resolved = try? await repository.resolve(idOrName: String(speciesID), shiny: false)
         let now = Date()
-        // Ice synergy freezes the boss clock a little (longer raid window).
-        let duration = RaidRules.duration * (1 + min(0.9, currentTeamBonus().expeditionSpeedup))
+        let duration = RaidRules.duration
         let bossName = resolved?.name ?? "#\(speciesID)"
         // With the Mega Ring, some bosses appear in their Mega form (and drop the stone).
         let mega = await megaRaidForm(bossSpeciesID: resolved?.speciesID ?? speciesID, name: bossName)

@@ -52,7 +52,7 @@ extension GameStore {
     func lineupSize(_ context: BattleLineupContext) -> Int {
         switch context {
         case .gym: GymCatalog.lineupSize
-        case .league: TeamBonusCalculator.maxTeamSize
+        case .league: GameStore.maxPartySize
         case .tower: TowerRules.teamSize
         }
     }

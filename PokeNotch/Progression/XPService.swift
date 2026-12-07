@@ -15,10 +15,9 @@ import os
 final class XPService {
     private let context: ModelContext
     private let levels: LevelService
-    /// In-memory character remainder (< charactersPerXP). Normally lost on restart
-    /// (bounded, < 1 XP), but the Rock/Ground "resilience" buff persists it.
+    /// In-memory character remainder (< charactersPerXP). Lost on restart (bounded,
+    /// < 1 XP).
     private(set) var characterBuffer: Int = 0
-    private static let bufferKey = "poke.keyboard.buffer"
     /// Extra account-wide XP multiplier supplied by the game layer (Pokédex, focus,
     /// rested buffs). Defaults to 1 so the service stays deterministic in tests.
     var perkMultiplier: () -> Double = { 1 }
@@ -34,8 +33,6 @@ final class XPService {
     init(context: ModelContext, levels: LevelService = LevelService()) {
         self.context = context
         self.levels = levels
-        // Restore any buffer preserved by a previous session (Rock/Ground buff).
-        characterBuffer = UserDefaults.standard.integer(forKey: Self.bufferKey)
     }
 
     // MARK: - Singletons (fetch-or-create)
@@ -68,14 +65,6 @@ final class XPService {
         return (try? context.fetch(descriptor)) ?? []
     }
 
-    func teamBonus() -> TeamBonus {
-        let snapshots = teamMembers().map {
-            TeamMemberSnapshot(level: $0.level, types: $0.types,
-                               isLegendary: PokemonPool.legendaryIDs.contains($0.speciesID))
-        }
-        return TeamBonusCalculator.compute(team: snapshots)
-    }
-
     /// EXP earned by working: typing, commits, pull requests, quests (what `award`
     /// pays, kept per day). Battle and candy EXP (`grant`) isn't in it.
     func workXP() -> Int {
@@ -100,15 +89,14 @@ final class XPService {
     /// activity, then applies the XP to the active Pokémon (cascading level-ups).
     @discardableResult
     func award(_ amount: Int, source: XPSource, metadata: String? = nil, now: Date = Date()) -> XPAwardOutcome {
-        let bonus = teamBonus()
         let active = activePokemon()
         // The active companion's LEVEL (and evolution stage) speeds up XP gain, and
         // account-wide prestige stars add a small permanent boost. These stack with
-        // Dragon's all-XP multiplier and the daily-streak multiplier.
+        // the daily-streak multiplier.
         let streakMult = ProductivityStreak.multiplier(streak: streakDays(now: now))
         let companionMult = active.map(Self.companionMultiplier) ?? 1
         let prestigeMult = prestigeMultiplier()
-        let grant = Int((Double(max(0, amount)) * bonus.allXPMultiplier * streakMult
+        let grant = Int((Double(max(0, amount)) * streakMult
                          * companionMult * prestigeMult * perkMultiplier()).rounded())
         let progress = playerProgress()
         progress.totalXP += grant
@@ -136,23 +124,20 @@ final class XPService {
         // Shared XP: every other party member also gains a share — and members BELOW
         // the party (the others' average, or the partner if higher) get more so the
         // whole party levels together (PartyCatchUp).
-        let fraction = bonus.sharedXPFraction
-        if fraction > 0 {
-            let base = Double(grant) * fraction
-            if base > 0 {
-                let members = teamMembers()
-                let party = members.map { (id: $0.uuid, level: $0.level) }
-                for member in members where member.uuid != active?.uuid {
-                    let reference = PartyCatchUp.referenceLevel(others: PartyCatchUp.others(of: member.uuid, in: party),
-                                                                partnerLevel: active?.level)
-                    let shared = Int((base * PartyCatchUp.workFactor(reference: reference, level: member.level)).rounded())
-                    guard shared > 0 else { continue }
-                    let result = levels.apply(xp: shared, level: member.level, currentXP: member.currentXP)
-                    member.level = result.level
-                    member.currentXP = result.currentXP
-                    member.totalXP += shared
-                    if result.levelsGained > 0 { onLevelUp(member) }
-                }
+        let base = Double(grant) * Self.sharedFraction
+        if base > 0 {
+            let members = teamMembers()
+            let party = members.map { (id: $0.uuid, level: $0.level) }
+            for member in members where member.uuid != active?.uuid {
+                let reference = PartyCatchUp.referenceLevel(others: PartyCatchUp.others(of: member.uuid, in: party),
+                                                            partnerLevel: active?.level)
+                let shared = Int((base * PartyCatchUp.workFactor(reference: reference, level: member.level)).rounded())
+                guard shared > 0 else { continue }
+                let result = levels.apply(xp: shared, level: member.level, currentXP: member.currentXP)
+                member.level = result.level
+                member.currentXP = result.currentXP
+                member.totalXP += shared
+                if result.levelsGained > 0 { onLevelUp(member) }
             }
         }
 
@@ -171,7 +156,7 @@ final class XPService {
         let progress = playerProgress()
         progress.lifetimeCommits += 1
         todayActivity(now: now).commitCount += 1
-        let boosted = Int((Double(settings.xpPerCommit) * teamBonus().commitMultiplier * commitPerkMultiplier()).rounded())
+        let boosted = Int((Double(settings.xpPerCommit) * Self.commitRate * commitPerkMultiplier()).rounded())
         return award(boosted, source: .githubCommit, metadata: metadata, now: now)
     }
 
@@ -190,13 +175,12 @@ final class XPService {
         let converter = KeyboardXPConverter(charactersPerXP: Self.charactersPerXP)
         let result = converter.convert(buffer: characterBuffer, addedCharacters: count)
         characterBuffer = result.remainder
-        persistBuffer()
 
         guard result.xp > 0 else {
             save()
             return .none
         }
-        let boosted = Int((Double(result.xp) * teamBonus().keyboardMultiplier * keyboardPerkMultiplier()).rounded())
+        let boosted = Int((Double(result.xp) * Self.keyboardRate * keyboardPerkMultiplier()).rounded())
         return award(max(result.xp, boosted), source: .keyboard, now: now)
     }
 
@@ -214,6 +198,17 @@ final class XPService {
         progress.lastUpdatedAt = Date()
         save()
     }
+
+    // MARK: - Work EXP rates
+
+    /// Typing and commit EXP rates. They used to come from the party's types (the
+    /// old Boosts); now they're the same for every party, set where a full party
+    /// used to be, and the rotation is what the party's makeup changes.
+    static let keyboardRate = 2.0
+    static let commitRate = 2.5
+    /// Each other party member gets this share of the partner's work EXP, and more
+    /// when it's below the party (PartyCatchUp).
+    static let sharedFraction = 0.75
 
     // MARK: - Level & prestige multipliers (pure)
 
@@ -250,16 +245,6 @@ final class XPService {
         set.formUnion(extraActiveDays())
         set.insert(Calendar.current.startOfDay(for: now))
         return ProductivityStreak.streak(activeDays: set, today: now)
-    }
-
-    /// Persists the character buffer only while the Rock/Ground buff is active; clears
-    /// the stored value otherwise so it doesn't linger.
-    private func persistBuffer() {
-        if teamBonus().preservesBuffer {
-            UserDefaults.standard.set(characterBuffer, forKey: Self.bufferKey)
-        } else {
-            UserDefaults.standard.removeObject(forKey: Self.bufferKey)
-        }
     }
 
     private func save() {

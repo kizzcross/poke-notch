@@ -4,8 +4,8 @@
 //
 //  The Party tab: your six are the star. They're also your League team (party
 //  order = battle order), and each one's moves are picked from here (Moves).
-//  Managing (add/remove/feed) and the boost breakdown (type synergies, legendary
-//  amplifier, perks) stay out of the way until you ask for them.
+//  Managing (add/remove/feed) stays out of the way until you ask for it. What the
+//  party's makeup does is up to the rotation (Rotation button).
 //
 
 import SwiftUI
@@ -14,7 +14,6 @@ import UniformTypeIdentifiers
 struct TeamView: View {
     @EnvironmentObject var game: GameStore
     @State private var editing = false
-    @State private var showBoosts = false
 
     /// The member whose moves you're picking (replaces the party screen meanwhile).
     @State private var movesFor: UUID?
@@ -61,18 +60,16 @@ struct TeamView: View {
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
                 NurserySection()
-                BoostsDisclosure(expanded: $showBoosts)
             }
             .padding(.horizontal, 14)
             .padding(.top, 2)
             .padding(.bottom, 12)
             .animation(.spring(response: 0.35, dampingFraction: 0.85), value: editing)
-            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: showBoosts)
         }
         // No scroll bar: with a mouse attached macOS reserves its width and the
         // party stops short of the menu's edge. The fade below says it scrolls.
         .scrollIndicators(.never)
-        // The list fades out at the bottom (it scrolls on to the eggs and boosts)
+        // The list fades out at the bottom (it scrolls on to the eggs)
         // instead of ending on a hard, sliced-off edge.
         .mask {
             VStack(spacing: 0) {
@@ -80,212 +77,6 @@ struct TeamView: View {
                 LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 8)
             }
         }
-    }
-}
-
-// MARK: - Boosts (secondary, collapsed by default)
-
-private struct BoostsDisclosure: View {
-    @EnvironmentObject var game: GameStore
-    @Binding var expanded: Bool
-
-    var body: some View {
-        let bonus = game.currentTeamBonus()
-        let synergies = game.teamSynergies()
-        VStack(alignment: .leading, spacing: 8) {
-            Button { expanded.toggle() } label: {
-                HStack(spacing: 6) {
-                    SectionLabel(text: "Boosts", icon: "sparkles", color: .secondary)
-                    Text(String(format: "Keys ×%.2f · Commits ×%.2f", bonus.keyboardMultiplier, bonus.commitMultiplier))
-                        .font(.poke(9).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    if !synergies.isEmpty {
-                        Text("· \(synergies.count) synerg\(synergies.count == 1 ? "y" : "ies")")
-                            .font(.poke(9)).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.tertiary)
-                        .rotationEffect(.degrees(expanded ? 180 : 0))
-                }
-                .padding(.horizontal, 10).padding(.vertical, 8)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            if expanded {
-                VStack(alignment: .leading, spacing: 8) {
-                    TeamBonusCard(bonus: bonus,
-                                  synergies: synergies,
-                                  count: game.teamCount,
-                                  slots: TeamBonusCalculator.maxTeamSize,
-                                  power: game.teamPower(),
-                                  streak: game.productivityStreak())
-                    PerkChips()
-                }
-                .padding([.horizontal, .bottom], 10)
-                .transition(.opacity)
-            }
-        }
-        .gameTile(tint: PokeColors.primary)
-    }
-}
-
-/// Account-wide perk buffs (Pokédex, Rested, music groove) and the break hint.
-private struct PerkChips: View {
-    @EnvironmentObject var game: GameStore
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 30)) { context in
-            let now = context.date
-            FlowRow(spacing: 5) {
-                GameChip(text: "Pokédex +\(pct(game.dexBonus()))%", icon: "book.closed.fill")
-                if game.isRested(now: now) {
-                    GameChip(text: "Rested +\(pct(BreakTracker.restedBonus))%", icon: "leaf.fill", color: .green, filled: true)
-                }
-                if game.isMusicPlaying {
-                    GameChip(text: "Groove +\(pct(game.grooveBonus()))% keys", icon: "music.note")
-                }
-                if game.needsBreak(now: now) {
-                    GameChip(text: "\(game.minutesWorkedInBlock(now: now))m non-stop — take 5 for Rested",
-                             icon: "cup.and.saucer.fill", color: .orange, filled: true)
-                } else if !game.isRested(now: now) {
-                    GameChip(text: "Work 50m, break 5m → Rested +10%", icon: "cup.and.saucer")
-                }
-            }
-        }
-    }
-
-    private func pct(_ value: Double) -> Int { Int((value * 100).rounded()) }
-}
-
-// MARK: - Bonus summary
-
-private struct TeamBonusCard: View {
-    let bonus: TeamBonus
-    let synergies: [TeamSynergy]
-    let count: Int
-    let slots: Int
-    let power: Int
-    let streak: Int
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 5) {
-                if bonus.legendaryBoosted { badge("Legendary", "crown.fill", PokeColors.sparkle) }
-                if bonus.fullTeam { badge("6/6", "checkmark.seal.fill", PokeColors.success) }
-                if bonus.diverse { badge("Diverse", "circle.grid.cross.fill", PokeColors.orchid) }
-                Spacer()
-                if streak > 1 {
-                    GameChip(text: "\(streak)d streak", icon: "flame.fill", color: .orange, filled: true)
-                }
-                GameChip(text: "Power \(power)", icon: "bolt.circle.fill", color: PokeColors.lilac, filled: true)
-                GameChip(text: "\(count)/\(slots)", icon: "person.2.fill")
-            }
-
-            // Current numeric effect.
-            HStack(spacing: 8) {
-                statPill("keyboard", "keyboard", String(format: "×%.2f", bonus.keyboardMultiplier))
-                statPill("Commits", "arrow.triangle.branch", String(format: "×%.2f", bonus.commitMultiplier))
-            }
-            HStack(spacing: 8) {
-                statPill("Shared XP", "arrow.triangle.2.circlepath", "\(pct(bonus.sharedXPFraction))%")
-                statPill("Bonus enc.", "sparkles", "\(pct(bonus.encounterRateBonus))%")
-            }
-
-            // Special per-type effects — only shown when active.
-            let specials = activeSpecials
-            if !specials.isEmpty {
-                FlowRow(spacing: 5) {
-                    ForEach(specials, id: \.0) { icon, text in
-                        GameChip(text: text, icon: icon, color: PokeColors.lilac, filled: true)
-                    }
-                }
-            }
-
-            // Active type synergies (2+ of a type).
-            if synergies.isEmpty {
-                Text("Add 2+ Pokémon of the same type to unlock a type buff.")
-                    .font(.poke(10)).foregroundStyle(.tertiary)
-            } else {
-                FlowRow(spacing: 5) {
-                    ForEach(synergies) { syn in
-                        SynergyChip(synergy: syn, boosted: bonus.legendaryBoosted)
-                    }
-                }
-            }
-            if bonus.legendaryBoosted {
-                Text("A legendary is amplifying all buffs ×\(String(format: "%.1f", TeamBonusCalculator.legendaryBoost)).")
-                    .font(.poke(9)).foregroundStyle(PokeColors.sparkle)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func pct(_ v: Double) -> Int { Int((v * 100).rounded()) }
-
-    private func badge(_ text: String, _ icon: String, _ color: Color) -> some View {
-        GameChip(text: text.uppercased(), icon: icon, color: color, filled: true)
-    }
-
-    /// Active special-type effects as (icon, label) pairs, in a stable order.
-    private var activeSpecials: [(String, String)] {
-        var out: [(String, String)] = []
-        if bonus.allXPMultiplier > 1.001 {
-            out.append(("flame.fill", "Dragon: all XP ×\(String(format: "%.2f", bonus.allXPMultiplier))"))
-        }
-        if bonus.shinyLuckBonus > 0.001 {
-            out.append(("sparkle", "Shiny luck +\(pct(bonus.shinyLuckBonus))%"))
-        }
-        if bonus.captureBonus > 0.001 {
-            out.append(("circle.circle.fill", "Catch +\(pct(bonus.captureBonus))%"))
-        }
-        if bonus.expeditionSpeedup > 0.001 {
-            out.append(("snowflake", "Raid time +\(pct(bonus.expeditionSpeedup))%"))
-        }
-        if bonus.captureAttemptsBonus > 0 {
-            out.append(("circle.hexagongrid.fill", "+\(bonus.captureAttemptsBonus) catch attempt"))
-        }
-        if bonus.comboEnabled { out.append(("bolt.fill", "Typing combo")) }
-        if bonus.trickleEnabled { out.append(("drop.fill", "Passive XP trickle")) }
-        if bonus.preservesBuffer { out.append(("shield.fill", "Buffer resists restarts")) }
-        return out
-    }
-
-    private func statPill(_ label: String, _ icon: String, _ value: String) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(PokeColors.lilac)
-                .frame(width: 20, height: 20)
-                .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.white.opacity(0.06)))
-            Text(label.uppercased()).font(.poke(8)).tracking(0.4).foregroundStyle(.secondary)
-            Spacer(minLength: 2)
-            Text(value).font(.poke(12).monospacedDigit())
-        }
-        .padding(.horizontal, 7).padding(.vertical, 5)
-        .frame(maxWidth: .infinity)
-        .gameTile(tint: PokeColors.primary)
-    }
-}
-
-private struct SynergyChip: View {
-    let synergy: TeamSynergy
-    let boosted: Bool
-
-    var body: some View {
-        HStack(spacing: 4) {
-            TypeIcon(type: synergy.type, size: 11)
-            Text("\(synergy.type.uppercased()) ×\(synergy.count)")
-                .font(.poke(8))
-            Text("→ \(synergy.category.label)")
-                .font(.poke(8)).opacity(0.85)
-        }
-        .padding(.horizontal, 7).padding(.vertical, 3)
-        .background(Capsule().fill(TypePalette.color(synergy.type).opacity(boosted ? 0.2 : 0.14)))
-        .overlay(Capsule().strokeBorder(TypePalette.color(synergy.type).opacity(0.35), lineWidth: 0.5))
-        .foregroundStyle(TypePalette.color(synergy.type))
     }
 }
 
@@ -333,7 +124,7 @@ private struct BenchPicker: View {
         let team = game.teamMembers()
         // Computed ONCE per render — per-cell calls used to refetch the whole store
         // for every benched Pokémon, which is what made this tab stutter.
-        let teamFull = team.count >= TeamBonusCalculator.maxTeamSize
+        let teamFull = team.count >= GameStore.maxPartySize
         let benched = game.ownedInDexOrder().filter { !$0.inTeam }
         let filtered = TeamRosterFilter.apply(benched, query: query)
         let visible = filtered.prefix(visibleCount)
@@ -456,7 +247,7 @@ struct SearchField: View {
     }
 }
 
-// MARK: - Simple wrapping layout for synergy chips
+// MARK: - Simple wrapping layout for chips
 
 struct FlowRow: Layout {
     var spacing: CGFloat = 5

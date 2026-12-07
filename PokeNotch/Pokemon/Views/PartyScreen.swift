@@ -328,7 +328,7 @@ struct PartyScreen: View {
     // MARK: Layout
 
     private static func cells(team: [OwnedPokemon]) -> [TeamSlotItem] {
-        let open = max(0, TeamBonusCalculator.maxTeamSize - team.count)
+        let open = max(0, GameStore.maxPartySize - team.count)
         return team.map { TeamSlotItem(id: "m-\($0.uuid.uuidString)", kind: .member($0)) }
             + (0..<open).map { TeamSlotItem(id: "open-\($0)", kind: .open) }
     }
