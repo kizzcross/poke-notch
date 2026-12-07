@@ -118,9 +118,12 @@ nonisolated enum TeamBonusCalculator {
     static let groundPerPair = 0.05      // Ground → extra bonus-encounter chance
     static let normalPerPair = 0.06      // Normal → versatility (spread across all)
     static let shinyTypes: Set<String> = ["ghost", "dark"]
-    /// Baseline shared XP any non-empty team gives, before type synergies.
-    static let baseSharedFraction = 0.15
-    static let maxSharedFraction = 0.60
+    /// Baseline shared XP any non-empty team gives, before type synergies: the rest
+    /// of the party gets half of what the partner earns (it was 15%, and the partner
+    /// left everyone behind).
+    static let baseSharedFraction = 0.50
+    /// The party never gets more than the partner itself.
+    static let maxSharedFraction = 0.90
     static let maxShinyLuck = 0.75
     static let maxCaptureBonus = 0.50
     static let maxExpeditionSpeedup = 0.60

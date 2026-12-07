@@ -202,21 +202,19 @@ extension GameStore {
         let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
         guard won else {
             let xpEach = challenger.level * TrainerChallengeRules.lossXPPerLevel
-            for mon in fought { xp.grant(xp: xpEach, to: mon) }
+            let boosts = grantBattleEXP(xpEach, to: fought, won: false)
             extras.update { $0.trainer.lost += 1 }
             objectWillChange.send()
             return GymBattleOutcome(pages: [
                 "You're out of usable Pokémon!",
                 "\(challenger.name): \(challenger.trainerClass.victory)",
                 "Your team gained \(xpEach) Exp. Points each.",
-            ], badgePage: nil)
+            ] + boosts, badgePage: nil)
         }
 
         let xpEach = challenger.level * TrainerChallengeRules.winXPPerLevel
-        for mon in fought {
-            xp.grant(xp: xpEach, to: mon)
-            addAffection(BondRules.battleWinGain, to: mon)
-        }
+        let boosts = grantBattleEXP(xpEach, to: fought, won: true)
+        for mon in fought { addAffection(BondRules.battleWinGain, to: mon) }
         extras.update {
             $0.trainer.defeated += 1
             $0.log { $0.battlesWon += 1 }
@@ -224,7 +222,7 @@ extension GameStore {
         var pages = [
             "\(challenger.name): \(challenger.trainerClass.defeat)",
             "Your team gained \(xpEach) Exp. Points each!",
-        ]
+        ] + boosts
         pages += awardPrize(challenger, now: now)
         pages += keyItemGift(from: challenger)
         objectWillChange.send()

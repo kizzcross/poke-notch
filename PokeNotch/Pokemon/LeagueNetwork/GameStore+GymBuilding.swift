@@ -126,7 +126,7 @@ extension GameStore {
     func trainTeam(_ region: GymRegion, against level: Int) {
         let exp = level * GymBuilding.trainingExp[regionLeague(region).build.level(.training)]
         guard exp > 0 else { return }
-        for mon in teamMembers() { xp.grant(xp: exp, to: mon) }
+        grantBattleEXP(exp, to: teamMembers(), won: true)
         Task { await checkEvolution() }
     }
 

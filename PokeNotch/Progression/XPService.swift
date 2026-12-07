@@ -133,15 +133,19 @@ final class XPService {
             if result.levelsGained > 0 { onLevelUp(mon) }
         }
 
-        // Shared XP: every other team member also gains a fraction — and members BELOW
-        // the active companion get a catch-up bonus so the squad levels together.
+        // Shared XP: every other party member also gains a share — and members BELOW
+        // the party (the others' average, or the partner if higher) get more so the
+        // whole party levels together (PartyCatchUp).
         let fraction = bonus.sharedXPFraction
         if fraction > 0 {
             let base = Double(grant) * fraction
-            let activeLevel = active?.level ?? 0
             if base > 0 {
-                for member in teamMembers() where member.uuid != active?.uuid {
-                    let shared = Int((base * Self.catchupFactor(activeLevel: activeLevel, memberLevel: member.level)).rounded())
+                let members = teamMembers()
+                let party = members.map { (id: $0.uuid, level: $0.level) }
+                for member in members where member.uuid != active?.uuid {
+                    let reference = PartyCatchUp.referenceLevel(others: PartyCatchUp.others(of: member.uuid, in: party),
+                                                                partnerLevel: active?.level)
+                    let shared = Int((base * PartyCatchUp.workFactor(reference: reference, level: member.level)).rounded())
                     guard shared > 0 else { continue }
                     let result = levels.apply(xp: shared, level: member.level, currentXP: member.currentXP)
                     member.level = result.level
@@ -216,8 +220,8 @@ final class XPService {
     static let companionLevelPerLevel = 0.01   // +1% XP per companion level…
     static let companionLevelCap = 0.50        // …capped at +50%.
     static let companionStagePerStage = 0.05   // +5% per evolution stage (evolving pays off).
-    static let catchupPerLevel = 0.02          // shared XP: +2% per level below the active…
-    static let catchupCap = 1.0                // …up to +100% (double) for far-behind members.
+    static let catchupPerLevel = PartyCatchUp.workPerLevel  // shared XP: per level below the party…
+    static let catchupCap = PartyCatchUp.workCap               // …up to this much extra (see PartyCatchUp).
     static let prestigePerStar = 0.01          // +1% per prestige star…
     static let prestigeCap = 0.15              // …capped at +15%.
 
@@ -228,10 +232,9 @@ final class XPService {
             + companionStagePerStage * Double(max(0, mon.currentEvolutionStage))
     }
 
-    /// Shared-XP catch-up multiplier for a member below the active companion.
+    /// Shared-XP catch-up multiplier for a member below `activeLevel` (the party's level).
     nonisolated static func catchupFactor(activeLevel: Int, memberLevel: Int) -> Double {
-        let gap = max(0, activeLevel - memberLevel)
-        return 1.0 + min(catchupCap, catchupPerLevel * Double(gap))
+        PartyCatchUp.workFactor(reference: activeLevel, level: memberLevel)
     }
 
     /// Permanent account-wide XP bonus from all prestige stars.

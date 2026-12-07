@@ -667,16 +667,16 @@ extension GameStore {
 
         let ids = Set(fighters)
         let xpEach = foe.level * (won ? 6 : 2)
-        for mon in allOwned() where ids.contains(mon.uuid.uuidString) {
-            xp.grant(xp: xpEach, to: mon)
-            if won { addAffection(BondRules.battleWinGain, to: mon) }
-        }
+        let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
+        let boosts = grantBattleEXP(xpEach, to: fought, won: won)
+        if won { for mon in fought { addAffection(BondRules.battleWinGain, to: mon) } }
         let rival = foe.rivalID.map { recordRivalFight($0, region: region, foe: foe, won: won, detail: detail, now: now) }
 
         var pages: [String] = [won ? "You defeated \(foe.fullName)!" : "You're out of usable Pokémon!"]
         pages += rival?.closing ?? []
         if let gym = regionLeague(region).gym { pages.append("\(leagueSpeaker(gym)): \(won ? gym.onWin : gym.onLose)") }
         pages.append("Your team gained \(xpEach) Exp. Points each\(won ? "!" : ".")")
+        pages += boosts
         earnPrize(region, prize)
         pages.append("You got \(GymBuilding.money(prize)) \(won ? "for winning!" : "from the tickets sold.")")
         switch challenge.kind {

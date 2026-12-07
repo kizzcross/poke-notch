@@ -183,15 +183,15 @@ extension GameStore {
         guard let region = leagueCareer, worlds?.yourMatch == match else { return GymBattleOutcome(pages: [], badgePage: nil) }
         let ids = Set(fighters)
         let xpEach = foe.level * (won ? 8 : 3)
-        for mon in allOwned() where ids.contains(mon.uuid.uuidString) {
-            xp.grant(xp: xpEach, to: mon)
-            if won { addAffection(BondRules.battleWinGain, to: mon) }
-        }
+        let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
+        let boosts = grantBattleEXP(xpEach, to: fought, won: won)
+        if won { for mon in fought { addAffection(BondRules.battleWinGain, to: mon) } }
         var pages = [won ? "You defeated \(foe.fullName)!" : "You're out of usable Pokémon!"]
         let booked = bookWorlds(match, foe: foe, won: won, manual: true, detail: detail, region: region, now: now)
         pages += booked.closing
         if let gym = regionLeague(region).gym { pages.append("\(leagueSpeaker(gym)): \(won ? gym.onWin : gym.onLose)") }
         pages.append("Your team gained \(xpEach) Exp. Points each\(won ? "!" : ".")")
+        pages += boosts
         pages += booked.pages
         objectWillChange.send()
         // The others of this round play now.

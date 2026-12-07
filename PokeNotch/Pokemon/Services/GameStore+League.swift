@@ -122,7 +122,7 @@ extension GameStore {
         let isFinal = stage == league.finalStage
         let xpEach = won && isFinal ? LeagueRules.championXP(level: level) : LeagueRules.memberXP(level: level) / (won ? 1 : 2)
         let ids = Set(fighters)
-        for mon in allOwned() where ids.contains(mon.uuid.uuidString) { xp.grant(xp: xpEach, to: mon) }
+        let boosts = grantBattleEXP(xpEach, to: allOwned().filter { ids.contains($0.uuid.uuidString) }, won: won)
         Task { await checkEvolution() }
 
         guard won else {
@@ -132,7 +132,7 @@ extension GameStore {
                 "You're out of usable Pokémon!",
                 "\(member.name): You fought well, but the League isn't won that easily.",
                 "Your League challenge is over. Your team gained \(xpEach) Exp. Points each.",
-            ], badgePage: nil)
+            ].insertingAfterEXP(boosts), badgePage: nil)
         }
 
         if !isFinal {
@@ -146,7 +146,7 @@ extension GameStore {
                 "\(member.name): Impressive… Go on ahead. The next challenge awaits.",
                 "Your team gained \(xpEach) Exp. Points each!",
                 "Next up: \(next.title) \(next.leader). Your Pokémon won't be healed!",
-            ], badgePage: nil)
+            ].insertingAfterEXP(boosts), badgePage: nil)
         }
 
         // Champion defeated: Hall of Fame.
@@ -181,7 +181,7 @@ extension GameStore {
             pages.append("You received a Master Ball!")
         }
         pages += keyItemPages()
-        return GymBattleOutcome(pages: pages, badgePage: 1, trophy: true)
+        return GymBattleOutcome(pages: pages.insertingAfterEXP(boosts), badgePage: 1, trophy: true)
     }
 
     /// milestoneXP tag for the Champion's legendary (caught with a Master Ball).

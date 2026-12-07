@@ -107,10 +107,9 @@ extension GameStore {
         let candy = TowerRules.candy(afterWinStreak: streak)
         let xpEach = TowerRules.xpPerWin()
         let ids = Set(fighters)
-        for mon in allOwned() where ids.contains(mon.uuid.uuidString) {
-            xp.grant(xp: xpEach, to: mon)
-            addAffection(BondRules.battleWinGain, to: mon)
-        }
+        let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
+        let boosts = grantBattleEXP(xpEach, to: fought, won: true)
+        for mon in fought { addAffection(BondRules.battleWinGain, to: mon) }
         extras.update {
             $0.tower.streak = streak
             $0.tower.best = max($0.tower.best, streak)
@@ -123,6 +122,7 @@ extension GameStore {
         var pages = [
             opponent.isTycoon ? "Palmer: Now THAT is a bond! You've cleared the Tower's top floor!" : "You won! Your streak is now \(streak).",
             "Your team gained \(xpEach) Exp. Points each!",
+        ] + boosts + [
             "You received \(candy) Candy!",
         ]
         switch TowerRules.reward(afterWinStreak: streak) {

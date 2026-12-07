@@ -279,7 +279,7 @@ extension GameStore {
         guard let state = raid, state.status == .won else { return }
         isBusy = true
         defer { isBusy = false }
-        for member in homeTeam() { xp.grant(xp: RaidRules.rewardTeamXP(stars: state.stars), to: member) }
+        grantBattleEXP(RaidRules.rewardTeamXP(stars: state.stars), to: homeTeam(), won: true)
         let resolved = try? await repository.resolve(idOrName: String(state.bossSpeciesID), shiny: false)
         let boss = PendingEncounter(
             pokemonID: resolved?.pokemonID ?? state.bossSpeciesID,
@@ -377,10 +377,9 @@ extension GameStore {
         let candy = won ? (firstWin ? gym.firstWinCandy : gym.rematchCandy) : 0
         let plates = BagProgress(extras.state).plateTypes
         let ids = Set(fighters)
-        for mon in allOwned() where ids.contains(mon.uuid.uuidString) {
-            xp.grant(xp: xpEach, to: mon)
-            if won { addAffection(BondRules.battleWinGain, to: mon) }
-        }
+        let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
+        let boosts = grantBattleEXP(xpEach, to: fought, won: won)
+        if won { for mon in fought { addAffection(BondRules.battleWinGain, to: mon) } }
         extras.update {
             $0.candy += candy
             if won {
@@ -394,6 +393,7 @@ extension GameStore {
         Task { await checkEvolution() }
         if won { checkMegaRing() }
         var outcome = Self.outcomeDialog(gym: gym, won: won, firstWin: firstWin, xpEach: xpEach, candy: candy)
+        outcome.pages = outcome.pages.insertingAfterEXP(boosts)
         // The region's eighth badge: the Professor has an Egg for you (Gyms tab).
         if firstWin, starterEggWaiting(gym.region) {
             outcome.pages.append("That's all eight \(gym.region.name) badges! \(StarterEggs.professor(gym.region)) has an Egg for you.")
