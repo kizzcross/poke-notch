@@ -3,8 +3,9 @@
 //  PokeNotchTests
 //
 //  Wild levels: the species table, each species' lowest level, the level ranges,
-//  fitting a line to a level, legendaries waiting for badges, raid levels and
-//  locks, and the level a caught Pokémon joins at. In-memory stores and an offline
+//  fitting a line to a level, legendaries waiting for badges (and resting a week
+//  between them: LegendaryClock), raid levels and locks, and the level a caught
+//  Pokémon joins at. In-memory stores and an offline
 //  PokéAPI stub only: nothing touches the real save or the network.
 //
 
@@ -294,24 +295,88 @@ struct WildLevelGameTests {
         #expect(store.encounterLevel(encounter) == 50)
     }
 
-    @Test func legendaryBenchmarksWaitForEightBadges() async throws {
+    private func eightBadges(_ store: GameStore) {
+        store.extras.update { $0.badges = Set(GymCatalog.gyms(in: .kanto).map(\.id)) }
+    }
+
+    private func legendaries(_ store: GameStore) -> [PendingEncounter] {
+        store.pendingEncounters().filter { PokemonPool.legendaryIDs.contains($0.speciesID) }
+    }
+
+    @Test func theLegendaryMilestoneFollowsWorkAndRestsAWeek() async throws {
         let (store, ctx) = try game()
         store.setActive(addMon(ctx, level: 40, speciesID: 4))
-        let progress = store.xp.playerProgress()
-        progress.totalXP = 25_000
+        store.xp.todayActivity().xpEarned = 25_000
         try ctx.save()
         await store.processEncounters()
-        #expect(store.pendingEncounters().isEmpty)
-        #expect(progress.lastLegendaryBenchmarkXP == 0)
+        #expect(store.pendingEncounters().isEmpty) // it waits for eight badges
 
-        store.extras.update { $0.badges = Set(GymCatalog.gyms(in: .kanto).map(\.id)) }
+        eightBadges(store)
         await store.processEncounters()
         let legends = store.pendingEncounters()
-        #expect(legends.count == 1) // the two that waited come as one
-        #expect(progress.lastLegendaryBenchmarkXP == 20_000)
+        #expect(legends.count == 1)
         let legend = try #require(legends.first)
         #expect(PokemonPool.legendaryIDs.contains(legend.speciesID))
         #expect(store.encounterLevel(legend).map { WildLevels.band(.legendary, teamLevel: 40).contains($0) } == true)
+        #expect(store.extras.state.legendaryClock?.workMark == 25_000)
+
+        // Another 20,000 EXP of work the same week: the legendaries rest.
+        store.xp.todayActivity().xpEarned = 50_000
+        await store.processEncounters()
+        #expect(store.pendingEncounters().count == 1)
+
+        // A week later the next one comes.
+        store.extras.update { $0.legendaryClock?.lastAt = Date().addingTimeInterval(-8 * 86_400) }
+        await store.processEncounters()
+        #expect(legendaries(store).count == 2)
+    }
+
+    @Test func battleEXPDoesntBringLegendaries() async throws {
+        let (store, ctx) = try game()
+        let mon = addMon(ctx, level: 40, speciesID: 4)
+        store.setActive(mon)
+        eightBadges(store)
+        store.xp.grant(xp: 100_000, to: mon) // six members earn it in every battle
+        await store.processEncounters()
+        #expect(store.xp.playerProgress().totalXP >= 100_000)
+        #expect(store.xp.workXP() == 0)
+        #expect(store.pendingEncounters().isEmpty)
+    }
+
+    @Test func anOldSaveRestsFromItsNewestLegendary() async throws {
+        let (store, ctx) = try game()
+        store.setActive(addMon(ctx, level: 40, speciesID: 4))
+        let raikou = addMon(ctx, level: 60, speciesID: 243)
+        raikou.acquiredAt = Date().addingTimeInterval(-2 * 86_400)
+        store.xp.todayActivity().xpEarned = 30_000
+        eightBadges(store)
+        try ctx.save()
+        await store.processEncounters()
+        #expect(store.pendingEncounters().isEmpty)
+        let clock = try #require(store.extras.state.legendaryClock)
+        #expect(clock.lastAt == raikou.acquiredAt)
+        #expect(clock.workMark == 30_000)
+    }
+
+    @Test func restingLegendariesDontSurprise() async throws {
+        let (store, ctx) = try game()
+        store.setActive(addMon(ctx, level: 40, speciesID: 4))
+        eightBadges(store)
+        store.extras.update { $0.legendaryClock = LegendaryClock(lastAt: Date(), workMark: 0) }
+        store.prepareEncounterSinks()
+        let settings = store.xp.gameSettings()
+        for _ in 0..<150 {
+            await store.encounters.spawnNow(settings: settings, wild: store.wildProgress(), context: ctx)
+        }
+        for _ in 0..<20 {
+            await store.encounters.spawnReward(tier: .rare, settings: settings, wild: store.wildProgress(), context: ctx)
+        }
+        #expect(store.pendingEncounters().count == 170)
+        #expect(legendaries(store).isEmpty)
+
+        // A sure legendary reward (partner level 100) comes anyway.
+        await store.encounters.spawnReward(tier: .legendary, settings: settings, wild: store.wildProgress(), context: ctx)
+        #expect(legendaries(store).count == 1)
     }
 
     @Test func raidsAreLockedUntilTheBadgesCome() async throws {
@@ -344,5 +409,38 @@ struct WildLevelGameTests {
         let data = try JSONEncoder().encode(state)
         #expect(try JSONDecoder().decode(GameExtrasState.self, from: data).encounterLevels == ["A": 12])
         #expect(try JSONDecoder().decode(GameExtrasState.self, from: Data("{}".utf8)).encounterLevels.isEmpty)
+    }
+}
+
+struct LegendaryClockTests {
+    @Test func aLegendaryRestsAWeekAndTheNextNeedsWork() {
+        let now = Date()
+        var clock = LegendaryClock()
+        #expect(!clock.isResting(now: now))
+        #expect(clock.milestoneDue(workXP: 20_000, now: now))
+        #expect(!clock.milestoneDue(workXP: 19_999, now: now))
+
+        clock.met(at: now, workXP: 20_000)
+        let sixDays = now.addingTimeInterval(6 * 86_400), aWeek = now.addingTimeInterval(7 * 86_400)
+        #expect(clock.isResting(now: sixDays))
+        #expect(!clock.milestoneDue(workXP: 90_000, now: sixDays))
+        #expect(!clock.isResting(now: aWeek))
+        #expect(clock.milestoneDue(workXP: 40_000, now: aWeek))
+        #expect(!clock.milestoneDue(workXP: 39_999, now: aWeek))
+    }
+
+    @Test func aSurpriseIsOnePercent() {
+        #expect(LegendaryClock.surpriseChance == 0.01)
+        #expect(PokemonPool(maxGeneration: 9).legendaryChance == LegendaryClock.surpriseChance)
+    }
+
+    @Test func anOldSaveWithoutTheClockStillReads() throws {
+        let state = try JSONDecoder().decode(GameExtrasState.self, from: Data(#"{"candy": 3}"#.utf8))
+        #expect(state.candy == 3)
+        #expect(state.legendaryClock == nil)
+        var withClock = state
+        withClock.legendaryClock = LegendaryClock(lastAt: Date(timeIntervalSinceReferenceDate: 1000), workMark: 7)
+        let again = try JSONDecoder().decode(GameExtrasState.self, from: JSONEncoder().encode(withClock))
+        #expect(again.legendaryClock == withClock.legendaryClock)
     }
 }
