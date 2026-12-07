@@ -2,7 +2,9 @@
 //  BoxOrderTests.swift
 //  PokeNotchTests
 //
-//  The PC Box's orders: Dex, level, newest, name, type and favorites.
+//  The PC Box's orders (Dex, level, newest, name, type, favorites, legendaries,
+//  mythicals, starters) and the PC's hand, which moves Pokémon between the party
+//  and the Box.
 //
 
 import Foundation
@@ -145,6 +147,63 @@ struct BoxPartyTests {
         #expect(store.setInTeam(party[5], false)) // deposit
         #expect(store.setInTeam(mewtwo, true))    // withdraw
         #expect(store.teamMembers().contains { $0.uuid == mewtwo.uuid })
+    }
+
+    // MARK: The hand (Move Pokémon)
+
+    @Test func aBoxPokemonDroppedOnAPartyMemberTakesItsPlace() throws {
+        let (store, party, mewtwo) = try fullParty()
+        let place = try #require(store.teamMembers().firstIndex { $0.uuid == party[2].uuid })
+        #expect(store.letGo(mewtwo, on: party[2], toParty: true) == .placed)
+        #expect(store.teamMembers()[place].uuid == mewtwo.uuid)
+        #expect(!party[2].inTeam)
+    }
+
+    @Test func aPartyMemberDroppedOnABoxPokemonSwapsWithIt() throws {
+        let (store, party, mewtwo) = try fullParty()
+        let place = try #require(store.teamMembers().firstIndex { $0.uuid == party[4].uuid })
+        #expect(store.letGo(party[4], on: mewtwo, toParty: false) == .placed)
+        #expect(store.teamMembers()[place].uuid == mewtwo.uuid)
+        #expect(!party[4].inTeam)
+    }
+
+    @Test func thePartnerNeverLeavesThePartyByHand() throws {
+        let (store, party, mewtwo) = try fullParty()
+        let before = store.teamMembers().map(\.uuid)
+        if case .refused = store.letGo(party[0], on: mewtwo, toParty: false) {} else { Issue.record("partner swapped out") }
+        if case .refused = store.letGo(mewtwo, on: party[0], toParty: true) {} else { Issue.record("partner replaced") }
+        if case .refused = store.letGo(party[0], on: nil, toParty: false) {} else { Issue.record("partner deposited") }
+        #expect(store.teamMembers().map(\.uuid) == before)
+        #expect(!mewtwo.inTeam)
+    }
+
+    @Test func dropOnTheBoxDepositsAndOnAFreeSlotWithdraws() throws {
+        let (store, party, mewtwo) = try fullParty()
+        if case .refused = store.letGo(mewtwo, on: nil, toParty: true) {} else { Issue.record("joined a full party") }
+        #expect(store.letGo(party[5], on: nil, toParty: false) == .placed)
+        #expect(!party[5].inTeam)
+        #expect(store.letGo(mewtwo, on: nil, toParty: true) == .placed)
+        #expect(mewtwo.inTeam)
+    }
+
+    @Test func twoPartyMembersTradePlaces() throws {
+        let (store, party, _) = try fullParty()
+        let before = store.teamMembers().map(\.uuid)
+        let i = try #require(before.firstIndex(of: party[1].uuid))
+        let j = try #require(before.firstIndex(of: party[3].uuid))
+        #expect(store.letGo(party[1], on: party[3], toParty: true) == .placed)
+        var expected = before
+        expected.swapAt(i, j)
+        #expect(store.teamMembers().map(\.uuid) == expected)
+    }
+
+    @Test func boxOnBoxOrOnItselfPutsItBack() throws {
+        let (store, party, mewtwo) = try fullParty()
+        let (_, ctx) = try makeStore()
+        let other = addMon(ctx, speciesID: 151)
+        #expect(store.letGo(mewtwo, on: other, toParty: false) == .putBack)
+        #expect(store.letGo(party[2], on: party[2], toParty: true) == .putBack)
+        #expect(store.letGo(mewtwo, on: nil, toParty: false) == .putBack)
     }
 
     @Test func partyOrderPutsYourPartyFirstInPartyOrder() throws {

@@ -7,7 +7,12 @@
 //  Partner, Give Candy, Transfer); on the right the box itself — the "◀ BOX 1 ▶"
 //  plate over a wallpaper and 30 slots (6×5) of the games' small icons, in National
 //  Dex order or another one you pick (BoxOrder: party first, level, newest, name,
-//  type, favorites). Withdrawing into a full party asks who goes to the Box.
+//  type, favorites, legendaries, mythicals, starters).
+//
+//  The party moves like the games' Move Pokémon: the Party button swaps the left
+//  panel for the party tray, a click picks a Pokémon up (it follows the pointer)
+//  and the next click lets go of it (GameStore.letGo): on another Pokémon the two
+//  swap, on a free party slot it joins, on the Box it goes back to the Box.
 //
 
 import SwiftUI
@@ -32,9 +37,16 @@ struct BoxView: View {
     private var order: BoxOrder { BoxOrder(rawValue: orderRaw) ?? .dex }
     /// The order list under the order button is open.
     @State private var showOrders = false
-    /// A Pokémon being withdrawn into a full party: the party opens to pick who
-    /// goes to the Box in its place.
-    @State private var swapping: UUID?
+    /// The party tray is out in place of the preview panel (the games' Party
+    /// Pokémon button): clicks pick Pokémon up and let go of them.
+    @State private var showParty = false
+    /// The Pokémon in the hand.
+    @State private var held: UUID?
+    /// Why the hand couldn't let go ("… is your partner and stays in the party.").
+    @State private var handNote: String?
+    /// Where the pointer is, for the Pokémon in the hand to follow. Its own object,
+    /// so a moving pointer redraws the held Pokémon and not the whole Box.
+    @State private var hand = PCHand()
 
     var body: some View {
         let all = order.apply(game.ownedInDexOrder(), party: game.teamMembers().map(\.uuid))
@@ -56,10 +68,28 @@ struct BoxView: View {
                 }
                 .id(id)
             } else {
+                let heldMon = held.flatMap { id in all.first { $0.uuid == id } }
                 HStack(alignment: .top, spacing: 6) {
-                    BoxPreviewPanel(mon: selected, onSummary: { summaryFor = $0.uuid }, onWithdraw: withdraw)
-                        .frame(width: 184)
+                    Group {
+                        if showParty {
+                            PartyTray(party: game.teamMembers(), held: heldMon, note: handNote,
+                                      onSlot: tapParty, onSpace: tapPartySpace, onToBox: tapBoxSpace) {
+                                // Esc / the button: put back what's in the hand, else put the party away.
+                                if held != nil { held = nil; handNote = nil } else { closeTray() }
+                            }
+                        } else {
+                            BoxPreviewPanel(mon: selected, onSummary: { summaryFor = $0.uuid }, onWithdraw: withdraw)
+                        }
+                    }
+                    .frame(width: 184)
                     boxWindow(slice, selected: selected, box: box, boxCount: boxCount)
+                }
+                .overlay { HeldPokemonCursor(hand: hand, mon: heldMon) }
+                .onContinuousHover { phase in
+                    switch phase {
+                    case .active(let point): hand.point = point
+                    case .ended: hand.point = nil
+                    }
                 }
             }
         }
@@ -80,13 +110,80 @@ struct BoxView: View {
         }
     }
 
-    /// Box → party. A full party opens so you pick who goes to the Box instead.
+    /// Box → party. Into a full party it comes out in the hand, with the party
+    /// tray open: the click on a party member says who goes to the Box.
     private func withdraw(_ mon: OwnedPokemon) {
         showOrders = false
         if game.isTeamFull {
-            swapping = mon.uuid
+            showParty = true
+            held = mon.uuid
+            handNote = "Your party is full. Click the one that goes to the Box so \(mon.displayName) can join."
         } else {
             game.setInTeam(mon, true)
+        }
+    }
+
+    // MARK: The hand
+
+    private var heldPokemon: OwnedPokemon? {
+        held.flatMap { id in game.allOwned().first { $0.uuid == id } }
+    }
+
+    private func toggleParty() {
+        showOrders = false
+        if showParty { closeTray() } else { showParty = true }
+    }
+
+    private func closeTray() {
+        showParty = false
+        held = nil
+        handNote = nil
+    }
+
+    private func pickUp(_ mon: OwnedPokemon) {
+        held = mon.uuid
+        selectedID = mon.uuid
+        handNote = nil
+    }
+
+    /// A click on a Box slot: select it, or (party tray out) pick it up / let go on it.
+    private func tapBox(_ mon: OwnedPokemon) {
+        showOrders = false
+        guard showParty else { selectedID = mon.uuid; return }
+        if let heldMon = heldPokemon {
+            letGo(game.letGo(heldMon, on: mon, toParty: false))
+        } else {
+            pickUp(mon)
+        }
+    }
+
+    /// A click on the Box away from any Pokémon: a party member goes to the Box.
+    private func tapBoxSpace() {
+        showOrders = false
+        guard showParty, let heldMon = heldPokemon else { return }
+        letGo(game.letGo(heldMon, on: nil, toParty: false))
+    }
+
+    private func tapParty(_ mon: OwnedPokemon) {
+        if let heldMon = heldPokemon {
+            letGo(game.letGo(heldMon, on: mon, toParty: true))
+        } else {
+            pickUp(mon)
+        }
+    }
+
+    private func tapPartySpace() {
+        guard let heldMon = heldPokemon else { return }
+        letGo(game.letGo(heldMon, on: nil, toParty: true))
+    }
+
+    private func letGo(_ result: GameStore.PCHandResult) {
+        switch result {
+        case .placed, .putBack:
+            held = nil
+            handNote = nil
+        case .refused(let why):
+            handNote = why
         }
     }
 
@@ -103,14 +200,18 @@ struct BoxView: View {
         return VStack(spacing: 0) {
             // ◀ BOX 1 ▶ like every page plate in the app; order, search and dupes on the right.
             HStack(spacing: 6) {
-                PokePagePlate(title: "BOX \(box + 1)", detail: "/\(boxCount)", accent: wallpaper.banner, width: 116,
+                PokePagePlate(title: "BOX \(box + 1)", detail: "/\(boxCount)", accent: wallpaper.banner, width: 104,
                               onPrevious: { boxIndex = (box - 1 + boxCount) % boxCount; showOrders = false },
                               onNext: { boxIndex = (box + 1) % boxCount; showOrders = false })
-                Spacer(minLength: 4)
-                BoxOrderButton(order: order, isOpen: $showOrders)
+                Button("Party", action: toggleParty)
+                    .buttonStyle(PokeMiniButtonStyle())
+                    .help(showParty ? "Put the party away" : "Take out your party, to move Pokémon between it and the Box")
+                Spacer(minLength: 2)
+                // Just the icon when the Dupes button needs the room.
+                BoxOrderButton(order: order, isOpen: $showOrders, compact: dupes > 0)
                 // The search gives up some width when the Dupes button is there.
                 SearchField(text: $query, prompt: "Name or #")
-                    .frame(minWidth: 60, maxWidth: 96)
+                    .frame(minWidth: 48, maxWidth: 96)
                     .layoutPriority(1)
                 if dupes > 0 {
                     Button("Dupes \(dupes)") { confirmTransfer = true }
@@ -132,21 +233,27 @@ struct BoxView: View {
                     ForEach(0..<Self.perBox, id: \.self) { index in
                         if index < slice.count {
                             let mon = slice[index]
-                            BoxSlot(mon: mon, selected: mon.uuid == selected?.uuid, height: rowHeight)
+                            BoxSlot(mon: mon, selected: mon.uuid == selected?.uuid, lifted: mon.uuid == held,
+                                    pointing: showParty, height: rowHeight)
                                 .accessibilityElement()
                                 .accessibilityLabel("\(mon.displayName), level \(mon.level)\(mon.isShiny ? ", shiny" : "")\(mon.inTeam ? ", in team" : "")")
                                 .accessibilityAddTraits(mon.uuid == selected?.uuid ? [.isButton, .isSelected] : .isButton)
                                 // One tap only: a double-tap gesture made every click wait.
                                 // Everything you can do with it is in the panel on the left
                                 // (no right-click menu).
-                                .onTapGesture { selectedID = mon.uuid; showOrders = false; swapping = nil }
+                                .onTapGesture { tapBox(mon) }
                         } else {
                             Color.clear.frame(height: rowHeight)
+                                .contentShape(Rectangle())
+                                .onTapGesture(perform: tapBoxSpace)
                         }
                     }
                 }
                 .padding(.horizontal, 6).padding(.top, 4)
             }
+            // Between the slots counts as the Box too.
+            .background { Color.clear.contentShape(Rectangle()).onTapGesture(perform: tapBoxSpace) }
+            .pointerStyle(showParty ? (held == nil ? .grabIdle : .grabActive) : nil)
             .overlay {
                 if slice.isEmpty {
                     Text(query.isEmpty ? "This Box is empty." : "No Pokémon match “\(query)”.")
@@ -165,18 +272,6 @@ struct BoxView: View {
                     showOrders = false
                 }
                 .padding(.top, 30).padding(.trailing, 6)
-            }
-        }
-        // Withdrawing into a full party: the party, to pick who goes to the Box.
-        .overlay(alignment: .top) {
-            if let id = swapping, let incoming = game.allOwned().first(where: { $0.uuid == id }), !incoming.inTeam {
-                PartySwapPanel(incoming: incoming, party: game.teamMembers()) { outgoing in
-                    game.swapPartyMember(outgoing, for: incoming)
-                    swapping = nil
-                } onCancel: {
-                    swapping = nil
-                }
-                .padding(.top, 32)
             }
         }
     }
@@ -239,76 +334,146 @@ struct BoxOrderMenu: View {
     }
 }
 
-/// Withdrawing into a full party, like the games: your party, to pick who goes to
-/// the Box. The newcomer takes that place. The partner stays (and so does anyone
-/// away on an expedition).
-private struct PartySwapPanel: View {
-    let incoming: OwnedPokemon
-    let party: [OwnedPokemon]
-    let onPick: (OwnedPokemon) -> Void
-    let onCancel: () -> Void
+/// Where the pointer is over the Box, for the Pokémon in the hand to follow.
+@Observable
+final class PCHand {
+    var point: CGPoint?
+}
+
+/// The Pokémon in the hand, just under the pointer (the grab cursor holds it).
+private struct HeldPokemonCursor: View {
+    let hand: PCHand
+    let mon: OwnedPokemon?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .top, spacing: 6) {
-                Text("Your party is full. Who goes to the Box so \(incoming.displayName) can join?")
-                    .font(.poke(9.5)).foregroundStyle(PokeUI.text).pokeTextShadow()
-                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Button("Cancel", action: onCancel)
-                    .buttonStyle(PokeMiniButtonStyle())
-                    .keyboardShortcut(.cancelAction)
-            }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
-                ForEach(party, id: \.uuid) { mon in
-                    let stays = mon.isActive || mon.expeditionID != nil
-                    Button { onPick(mon) } label: {
-                        HStack(spacing: 2) {
-                            PokemonIcon(pokemonID: mon.pokemonID, spritePath: mon.spriteLocalPath, scale: 0.75)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(mon.displayName).font(.poke(8.5)).foregroundStyle(PokeUI.text)
-                                    .lineLimit(1).minimumScaleFactor(0.7)
-                                Text(mon.isActive ? "Partner" : "Lv \(mon.level)").font(.poke(8))
-                                    .foregroundStyle(mon.isActive ? PokeUI.gold : PokeUI.dim)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                    }
-                    .buttonStyle(SwapSlotStyle())
-                    .disabled(stays)
-                    .help(mon.isActive ? "Your partner stays in the party"
-                          : mon.expeditionID != nil ? "Away on an expedition"
-                          : "\(mon.displayName) goes to the Box, \(incoming.displayName) takes its place")
-                }
+        GeometryReader { _ in
+            if let mon, let point = hand.point {
+                PokemonIcon(pokemonID: mon.pokemonID, spritePath: mon.spriteLocalPath, scale: 0.9)
+                    .shadow(color: .black.opacity(0.55), radius: 2, y: 2)
+                    .position(x: point.x + 2, y: point.y + 13)
             }
         }
-        .padding(8)
-        .frame(width: 300)
-        .pokeWindow()
-        .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
+        .allowsHitTesting(false)
     }
 }
 
-/// A party slot in the swap panel: lights up with the ▶ cursor on hover.
-private struct SwapSlotStyle: ButtonStyle {
+/// The party tray, like the games' Party Pokémon: your six in two columns. A
+/// click picks one up; the next click lets go of it, here or in the Box.
+private struct PartyTray: View {
+    let party: [OwnedPokemon]
+    let held: OwnedPokemon?
+    /// Why the hand couldn't let go, if it couldn't.
+    let note: String?
+    let onSlot: (OwnedPokemon) -> Void
+    let onSpace: () -> Void
+    let onToBox: () -> Void
+    let onBack: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("PARTY").font(.poke(12.5)).foregroundStyle(PokeUI.text).pokeTextShadow()
+                Text("\(party.count)/\(GameStore.maxPartySize)").font(.poke(9)).foregroundStyle(PokeUI.dim)
+                Spacer(minLength: 2)
+                Button(held == nil ? "Done" : "Put back", action: onBack)
+                    .buttonStyle(PokeMiniButtonStyle())
+                    .keyboardShortcut(.cancelAction)
+                    .help(held == nil ? "Put the party away" : "Put \(held?.displayName ?? "it") back where it was")
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 2), spacing: 4) {
+                ForEach(0..<GameStore.maxPartySize, id: \.self) { index in
+                    if index < party.count {
+                        let mon = party[index]
+                        Button { onSlot(mon) } label: {
+                            TraySlotLabel(mon: mon, lifted: mon.uuid == held?.uuid)
+                        }
+                        .buttonStyle(TraySlotStyle())
+                        .accessibilityLabel("\(mon.displayName), level \(mon.level)\(mon.isActive ? ", partner" : "")")
+                    } else {
+                        Button(action: onSpace) {
+                            PokeballOutline().stroke(PokeUI.frame.opacity(0.25), lineWidth: 1)
+                                .frame(width: 12, height: 12)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(TraySlotStyle(empty: true))
+                        .accessibilityLabel("Free party slot")
+                    }
+                }
+            }
+            .pointerStyle(held == nil ? .grabIdle : .grabActive)
+            Spacer(minLength: 0)
+            HStack(alignment: .bottom, spacing: 4) {
+                Text(note ?? hint)
+                    .font(.poke(9)).foregroundStyle(note == nil ? PokeUI.dim : PokeUI.gold)
+                    .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if let held, held.inTeam {
+                    Button("To Box", action: onToBox)
+                        .buttonStyle(PokeMiniButtonStyle())
+                        .help("Send \(held.displayName) to the Box")
+                }
+            }
+        }
+        .padding(.horizontal, 9).padding(.vertical, 7)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .pokeWindow()
+    }
+
+    private var hint: String {
+        guard let held else { return "Click a Pokémon to pick it up." }
+        return "Holding \(held.displayName). Click where it goes."
+    }
+}
+
+/// A party member in the tray: its icon, name and level (a heart for the partner).
+private struct TraySlotLabel: View {
+    let mon: OwnedPokemon
+    /// Up in the hand: only its shadow stays.
+    let lifted: Bool
+
+    var body: some View {
+        HStack(spacing: 1) {
+            PokemonIcon(pokemonID: mon.pokemonID, spritePath: mon.spriteLocalPath, scale: 0.75)
+                .opacity(lifted ? 0.25 : 1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(mon.displayName).font(.poke(8.5)).foregroundStyle(PokeUI.text)
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                HStack(spacing: 2) {
+                    LevelText(level: mon.level, size: 8)
+                    if mon.isActive {
+                        Image(systemName: "heart.fill").font(.system(size: 6.5)).foregroundStyle(PokeUI.gold)
+                    }
+                }
+            }
+            .opacity(lifted ? 0.4 : 1)
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+/// A tray slot: lights up with the ▶ cursor under the pointer.
+private struct TraySlotStyle: ButtonStyle {
+    var empty = false
+
     func makeBody(configuration: Configuration) -> some View {
-        Slot(configuration: configuration)
+        Slot(configuration: configuration, empty: empty)
     }
 
     private struct Slot: View {
-        @Environment(\.isEnabled) private var isEnabled
         let configuration: ButtonStyleConfiguration
+        let empty: Bool
         @State private var hovering = false
 
         var body: some View {
-            let active = (hovering || configuration.isPressed) && isEnabled
+            let active = hovering || configuration.isPressed
             configuration.label
-                .padding(.horizontal, 4)
-                .frame(height: 32)
-                .background(RoundedRectangle(cornerRadius: 4).fill(active ? PokeUI.red.opacity(0.35) : PokeUI.panelAlt))
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(PokeUI.frame.opacity(active ? 1 : 0.3), lineWidth: 1))
+                .padding(.horizontal, 3)
+                .frame(height: 34)
+                .background(RoundedRectangle(cornerRadius: 4)
+                    .fill(active ? PokeUI.red.opacity(0.35) : (empty ? PokeUI.ink.opacity(0.35) : PokeUI.panelAlt)))
+                .overlay(RoundedRectangle(cornerRadius: 4)
+                    .strokeBorder(PokeUI.frame.opacity(active ? 1 : 0.3), style: StrokeStyle(lineWidth: 1, dash: empty && !active ? [3, 2] : [])))
                 .overlay(alignment: .leading) { if active { PokeArrow(size: 6).offset(x: -5) } }
-                .opacity(isEnabled ? 1 : 0.4)
                 .contentShape(Rectangle())
                 .onHover { hovering = $0 }
         }
@@ -320,17 +485,24 @@ private struct SwapSlotStyle: ButtonStyle {
 private struct BoxSlot: View {
     let mon: OwnedPokemon
     let selected: Bool
+    /// Up in the hand: only a faint copy stays in its slot.
+    var lifted = false
+    /// The party tray is out: the cursor follows the pointer, not the selection.
+    var pointing = false
     let height: CGFloat
+    @State private var hovering = false
 
     var body: some View {
+        let lit = pointing ? hovering : selected
         ZStack {
-            if selected {
+            if lit {
                 RoundedRectangle(cornerRadius: 4).fill(Color.white.opacity(0.14))
                 RoundedRectangle(cornerRadius: 4).strokeBorder(PokeUI.frame, lineWidth: 2)
             }
             PokemonIcon(pokemonID: mon.pokemonID, spritePath: mon.spriteLocalPath,
                         scale: min(1, max(0.6, (height - 2) / PokemonIconArt.pixelSize.height)))
-                .offset(y: selected ? -1 : 0)
+                .offset(y: lit ? -1 : 0)
+                .opacity(lifted ? 0.25 : 1)
         }
         .frame(height: height)
         .overlay(alignment: .topLeading) {
@@ -343,11 +515,12 @@ private struct BoxSlot: View {
             if mon.isShiny { ShinyStar().fill(PokeUI.gold).frame(width: 6, height: 6).padding(2) }
         }
         .overlay(alignment: .leading) {
-            if selected { PokeArrow(size: 7).offset(x: -4) }
+            if lit { PokeArrow(size: 7).offset(x: -4) }
         }
         .contentShape(Rectangle())
+        .onHover { hovering = $0 }
         .help(mon.displayName)
-        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: selected)
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: lit)
     }
 }
 
@@ -401,7 +574,7 @@ private struct BoxPreviewPanel: View {
     @EnvironmentObject var game: GameStore
     let mon: OwnedPokemon?
     let onSummary: (OwnedPokemon) -> Void
-    /// Box → party (BoxView asks who goes to the Box when the party is full).
+    /// Box → party (into a full party it comes out in the hand, with the tray open).
     let onWithdraw: (OwnedPokemon) -> Void
 
     var body: some View {
@@ -489,7 +662,7 @@ private struct BoxPreviewPanel: View {
             } else {
                 Button("Withdraw") { onWithdraw(mon) }
                     .buttonStyle(PokeMenuItemStyle())
-                    .help(game.isTeamFull ? "Your party is full: pick who goes to the Box in its place"
+                    .help(game.isTeamFull ? "Your party is full: it comes out in your hand, to drop on the one that goes to the Box"
                                           : "Add it to your party")
             }
             if mon.level < LevelService().maxLevel {
