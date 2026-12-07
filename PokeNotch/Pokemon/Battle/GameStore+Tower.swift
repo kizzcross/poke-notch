@@ -64,7 +64,7 @@ extension GameStore {
                 : nil
             opponents.append(Combatant(id: "tower-\(tower.streak)-\(i)", name: name, types: types, level: level,
                                        stats: BattleStats.compute(base: base, level: level, training: opponent.training),
-                                       spritePath: resolved?.spriteLocalPath, moves: moves, mega: mega))
+                                       spritePath: resolved?.spriteLocalPath, moves: moves, mega: mega, pokemonID: pokemonID))
         }
         guard players.count == TowerRules.teamSize else { return }
         extras.update {
@@ -107,10 +107,9 @@ extension GameStore {
 
         let streak = tower.streak + 1
         let candy = TowerRules.candy(afterWinStreak: streak)
-        let xpEach = TowerRules.xpPerWin()
+        // No EXP here, like X & Y's Battle Maison: the streak and the candy are the prize.
         let ids = Set(fighters)
         let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
-        let boosts = grantBattleEXP(xpEach, to: fought, won: true, foeLevel: TowerRules.flatLevel)
         for mon in fought { addAffection(BondRules.battleWinGain, to: mon) }
         extras.update {
             $0.tower.streak = streak
@@ -123,8 +122,6 @@ extension GameStore {
 
         var pages = [
             opponent.isTycoon ? "Palmer: Now THAT is a bond! You've cleared the Tower's top floor!" : "You won! Your streak is now \(streak).",
-            "Your team gained \(xpEach) Exp. Points each!",
-        ] + boosts + [
             "You received \(candy) Candy!",
         ]
         switch TowerRules.reward(afterWinStreak: streak) {

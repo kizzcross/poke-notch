@@ -146,14 +146,15 @@ struct TrainerStoreTests {
                           team: [ChallengerMon(speciesID: 19, level: 10)], prize: prize)
     }
 
-    @Test func beatingATrainerPaysExpAndTheItem() throws {
+    @Test func beatingATrainerPaysTheItem() throws {
         let (store, ctx) = try makeStore()
         let partner = addMon(ctx, level: 10, speciesID: 25, types: ["electric"])
         store.setActive(partner)
         let before = partner.totalXP
         let outcome = store.finishChallengeBattle(challenger(prize: .boost(.xAttack)), won: true,
                                                   fighters: [partner.uuid.uuidString])
-        #expect(partner.totalXP == before + 10 * TrainerChallengeRules.winXPPerLevel)
+        // The EXP came during the battle, foe by foe (BattleEXP): none on top at the end.
+        #expect(partner.totalXP == before)
         #expect(store.trainer.defeated == 1)
         #expect(store.boostBonus(.xAttack) == 0.5)
         #expect(outcome.pages.contains { $0.contains("X Attack") })
@@ -166,13 +167,13 @@ struct TrainerStoreTests {
         #expect(abs(store.perkXPMultiplier() - base - 0.5) < 1e-9)
     }
 
-    @Test func losingStillTeaches() throws {
+    @Test func losingCountsTheLoss() throws {
         let (store, ctx) = try makeStore()
         let partner = addMon(ctx, level: 10, speciesID: 25, types: ["electric"])
         store.setActive(partner)
         let before = partner.totalXP
         let outcome = store.finishChallengeBattle(challenger(prize: .exp), won: false, fighters: [partner.uuid.uuidString])
-        #expect(partner.totalXP == before + 10 * TrainerChallengeRules.lossXPPerLevel)
+        #expect(partner.totalXP == before)
         #expect(store.trainer.lost == 1 && store.trainer.defeated == 0)
         #expect(outcome.pages.first == "You're out of usable Pokémon!")
     }

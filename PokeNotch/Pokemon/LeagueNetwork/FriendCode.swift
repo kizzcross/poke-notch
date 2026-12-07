@@ -328,7 +328,6 @@ nonisolated enum FriendRules {
     static let maxPrestige = 20
     /// Paid once a day, for your first win against any friend.
     static let candy = 3
-    static let expPerLevel = 6
 
     /// Ten letters and digits, made once.
     static func newID() -> String {

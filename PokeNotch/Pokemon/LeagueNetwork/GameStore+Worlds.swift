@@ -163,6 +163,7 @@ extension GameStore {
             self?.finishWorldsBattle(match, foe: foe, won: won, fighters: fighters, detail: session.map(FightDetail.init(session:)))
                 ?? GymBattleOutcome(pages: [], badgePage: nil)
         }
+        giveBattleEXP(in: session)
         battle = session
         session.start()
     }
@@ -176,7 +177,7 @@ extension GameStore {
         return Combatant(id: id, name: resolved?.name ?? "#\(m.species)", types: types, level: m.level,
                          stats: BattleStats.compute(base: base, level: m.level, training: training),
                          spritePath: resolved?.spriteLocalPath,
-                         moves: await moveset(pokemonID: pokemonID, level: m.level, types: types))
+                         moves: await moveset(pokemonID: pokemonID, level: m.level, types: types), pokemonID: pokemonID)
     }
 
     /// Pays out a hand-fought battle and returns the closing dialog pages.
@@ -184,16 +185,12 @@ extension GameStore {
                             detail: FightDetail? = nil, now: Date = Date()) -> GymBattleOutcome {
         guard let region = leagueCareer, worlds?.yourMatch == match else { return GymBattleOutcome(pages: [], badgePage: nil) }
         let ids = Set(fighters)
-        let xpEach = foe.level * (won ? 8 : 3)
         let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
-        let boosts = grantBattleEXP(xpEach, to: fought, won: won, foeLevel: foe.level)
         if won { for mon in fought { addAffection(BondRules.battleWinGain, to: mon) } }
         var pages = [won ? "You defeated \(foe.fullName)!" : "You're out of usable Pokémon!"]
         let booked = bookWorlds(match, foe: foe, won: won, manual: true, detail: detail, region: region, now: now)
         pages += booked.closing
         if let gym = regionLeague(region).gym { pages.append("\(leagueSpeaker(gym)): \(won ? gym.onWin : gym.onLose)") }
-        pages.append("Your team gained \(xpEach) Exp. Points each\(won ? "!" : ".")")
-        pages += boosts
         pages += booked.pages
         objectWillChange.send()
         // The others of this round play now.

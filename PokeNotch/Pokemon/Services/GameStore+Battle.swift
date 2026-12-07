@@ -278,7 +278,7 @@ extension GameStore {
         guard let state = raid, state.status == .won else { return }
         isBusy = true
         defer { isBusy = false }
-        grantBattleEXP(RaidRules.rewardTeamXP(stars: state.stars), to: homeTeam(), won: true, foeLevel: state.catchLevel)
+        grantTeamEXP(RaidRules.rewardTeamXP(stars: state.stars), to: homeTeam())
         let resolved = try? await repository.resolve(idOrName: String(state.bossSpeciesID), shiny: false)
         let boss = PendingEncounter(
             pokemonID: resolved?.pokemonID ?? state.bossSpeciesID,
@@ -356,7 +356,7 @@ extension GameStore {
             opponents.append(Combatant(id: "gym-\(gym.id)-\(i)", name: resolved?.name ?? "#\(speciesID)",
                                        types: types, level: gym.level,
                                        stats: BattleStats.compute(base: base, level: gym.level),
-                                       spritePath: resolved?.spriteLocalPath, moves: moves))
+                                       spritePath: resolved?.spriteLocalPath, moves: moves, pokemonID: pokemonID))
         }
         guard !players.isEmpty else { return }
         players = withRotation(players)
@@ -366,6 +366,7 @@ extension GameStore {
         session.onFinish = { [weak self] won in
             self?.finishGymBattle(gym, won: won, fighters: players.map(\.id)) ?? GymBattleOutcome(pages: [], badgePage: nil)
         }
+        giveBattleEXP(in: session)
         battle = session
         session.start()
     }
@@ -373,12 +374,10 @@ extension GameStore {
     /// Applies rewards; returns lines for the results screen.
     private func finishGymBattle(_ gym: Gym, won: Bool, fighters: [String]) -> GymBattleOutcome {
         let firstWin = won && !badges.contains(gym.id)
-        let xpEach = won ? (firstWin ? gym.winXP : gym.rematchXP) : gym.lossXP
         let candy = won ? (firstWin ? gym.firstWinCandy : gym.rematchCandy) : 0
         let plates = BagProgress(extras.state).plateTypes
         let ids = Set(fighters)
         let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
-        let boosts = grantBattleEXP(xpEach, to: fought, won: won, foeLevel: gym.level)
         if won { for mon in fought { addAffection(BondRules.battleWinGain, to: mon) } }
         extras.update {
             $0.candy += candy
@@ -392,8 +391,7 @@ extension GameStore {
         objectWillChange.send()
         Task { await checkEvolution() }
         if won { checkMegaRing() }
-        var outcome = Self.outcomeDialog(gym: gym, won: won, firstWin: firstWin, xpEach: xpEach, candy: candy)
-        outcome.pages = outcome.pages.insertingAfterEXP(boosts)
+        var outcome = Self.outcomeDialog(gym: gym, won: won, firstWin: firstWin, candy: candy)
         // The region's eighth badge: the Professor has an Egg for you (Gyms tab).
         if firstWin, starterEggWaiting(gym.region) {
             outcome.pages.append("That's all eight \(gym.region.name) badges! \(StarterEggs.professor(gym.region)) has an Egg for you.")
@@ -414,13 +412,12 @@ extension GameStore {
     }
 
     /// Post-battle dialog in the games' voice.
-    static func outcomeDialog(gym: Gym, won: Bool, firstWin: Bool, xpEach: Int, candy: Int) -> GymBattleOutcome {
+    static func outcomeDialog(gym: Gym, won: Bool, firstWin: Bool, candy: Int) -> GymBattleOutcome {
         let leader = gym.leader
         guard won else {
             return GymBattleOutcome(pages: [
                 "You're out of usable Pokémon!",
                 "\(leader): Train your team a little more, then come back for a rematch!",
-                "Your team gained \(xpEach) Exp. Points each.",
             ], badgePage: nil)
         }
         if firstWin {
@@ -433,13 +430,11 @@ extension GameStore {
                 "\(leader) gave you the \(gym.badgeName)!",
                 "The \(gym.badgeName) boosts your \(gym.perk.label) by \(Int(gym.perk.amount * 100))%!",
             ] + lesson + [
-                "Your team gained \(xpEach) Exp. Points each!",
                 "You received \(candy) Candy!",
             ], badgePage: 1)
         }
         return GymBattleOutcome(pages: [
             "\(leader): What a rematch! Come back anytime.",
-            "Your team gained \(xpEach) Exp. Points each!",
             "You received \(candy) Candy!",
         ], badgePage: nil)
     }

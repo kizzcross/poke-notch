@@ -172,7 +172,7 @@ extension GameStore {
             opponents.append(Combatant(id: "trainer-\(current.id)-\(i)", name: resolved?.name ?? "#\(foe.speciesID)",
                                        types: types, level: foe.level,
                                        stats: BattleStats.compute(base: base, level: foe.level, training: training),
-                                       spritePath: resolved?.spriteLocalPath, moves: moves))
+                                       spritePath: resolved?.spriteLocalPath, moves: moves, pokemonID: pokemonID))
         }
         // The trainer may have left (or another battle started) while we loaded.
         guard challenge?.id == current.id, battle == nil, !players.isEmpty, !opponents.isEmpty else { return }
@@ -193,6 +193,7 @@ extension GameStore {
         }
         current.phase = .fighting
         challenge = current
+        giveBattleEXP(in: session)
         battle = session
         session.start()
     }
@@ -203,28 +204,20 @@ extension GameStore {
         let ids = Set(fighters)
         let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
         guard won else {
-            let xpEach = challenger.level * TrainerChallengeRules.lossXPPerLevel
-            let boosts = grantBattleEXP(xpEach, to: fought, won: false, foeLevel: challenger.level)
             extras.update { $0.trainer.lost += 1 }
             objectWillChange.send()
             return GymBattleOutcome(pages: [
                 "You're out of usable Pokémon!",
                 "\(challenger.name): \(challenger.trainerClass.victory)",
-                "Your team gained \(xpEach) Exp. Points each.",
-            ] + boosts, badgePage: nil)
+            ], badgePage: nil)
         }
 
-        let xpEach = challenger.level * TrainerChallengeRules.winXPPerLevel
-        let boosts = grantBattleEXP(xpEach, to: fought, won: true, foeLevel: challenger.level)
         for mon in fought { addAffection(BondRules.battleWinGain, to: mon) }
         extras.update {
             $0.trainer.defeated += 1
             $0.log { $0.battlesWon += 1 }
         }
-        var pages = [
-            "\(challenger.name): \(challenger.trainerClass.defeat)",
-            "Your team gained \(xpEach) Exp. Points each!",
-        ] + boosts
+        var pages = ["\(challenger.name): \(challenger.trainerClass.defeat)"]
         pages += awardPrize(challenger, now: now)
         pages += keyItemGift(from: challenger)
         objectWillChange.send()

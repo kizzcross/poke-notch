@@ -417,7 +417,8 @@ nonisolated enum RotationRules {
         let mega = c.mega.map { MegaTransform(name: $0.name, types: $0.types, stats: stats($0.stats, modifier: modifier),
                                               spritePath: $0.spritePath) }
         return Combatant(id: c.id, name: c.name, types: c.types, level: c.level,
-                         stats: stats(c.stats, modifier: modifier), spritePath: c.spritePath, moves: c.moves, mega: mega)
+                         stats: stats(c.stats, modifier: modifier), spritePath: c.spritePath, moves: c.moves, mega: mega,
+                         pokemonID: c.pokemonID)
     }
 
     /// For the automatic gym defenses' estimate.

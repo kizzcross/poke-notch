@@ -51,7 +51,7 @@
 - **A real game underneath.** Raids, Gyms, the Elite Four and Champion, a Battle Tower, trainers who challenge you on the road, Mega Evolution, eggs, a PC Box, and a regional Pokédex with rewards.
 - **Battles that look like the DS games.** Real battle backgrounds, your Pokémon seen from behind, the light HP boxes, the white text box and the HGSS party screen.
 - **A new cup drawn every two weeks, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
-- **The whole party grows together.** Your partner earns the most EXP, and the rest of the party gets half of it, like the Exp. Share. A Pokémon that's behind gets more, and in battle it earns EXP like in Black & White: the lower its level against the foe's, the more it gets.
+- **EXP exactly like Pokémon X & Y.** Every Pokémon you defeat pays your party right away, with the games' own formula and numbers. Whoever fought it gets it all and the rest of the party gets half, thanks to the Exp. Share. After the battle, a window shows what each Pokémon earned.
 - **Your own gym after the League.** Beat a region's League and found a gym there. Challengers arrive while you work, and you climb from Gym Leader to the Elite Four and Champion.
 - **A fighter's career.** Every League fight goes on your record, like a UFC fighter's. Win to get famous, from Rookie to World Star to Legend, and climb a world ranking with every Gym Leader, Elite Four member and Champion from all eight regions.
 - **Rivals who remember you.** Eight people keep crossing your path. Each one has their own team, their own story and their own lines, over 200 in all. They visit your gym, talk about your last fight and grow up with you.
@@ -116,11 +116,17 @@ Evolutions use real PokéAPI rules: level, friendship, time of day and branches 
 
 > 🇧🇷 **Em português:** veja [todas as evoluções que mudaram](docs/EVOLUCOES-pt-BR.md).
 
-### The whole party grows together
+### The whole party grows together, like in X & Y
+
+Battle EXP works exactly like in Pokémon X & Y. Each Pokémon you defeat is worth its species' base EXP times its level, and a trainer's Pokémon is worth half again as much. Every Pokémon of yours that fought it gets all of that, and the rest of your party gets half, thanks to the Exp. Share. A Pokémon with two hearts of affection or more gets 20% more, and a Pokémon that fainted gets nothing.
+
+You see it happen like in the games. "Garchomp gained 2892 Exp. Points!", and its EXP bar fills up. "The rest of your team gained Exp. Points thanks to the Exp. Share!" Then "Pichu grew to Lv. 19!" When the battle is over, a window shows your whole party with what each Pokémon earned, and every bar fills up level by level.
+
+Every species grows at its own pace, like in the games: Slow, Medium Fast, Erratic and the rest. The Exp. Points on the Summary are the games' own numbers. A Pokémon behind the others catches up by itself, because its next level costs far fewer points, but nobody shoots up: an Elite Four run is worth a few levels, not twenty.
 
 Your partner gets the EXP from your work, and every other Pokémon in your party gets half of it, like the Exp. Share. Every party earns at the same rate: which Pokémon you bring only matters in battle, and the rotation decides that.
 
-Nobody gets left behind, and nobody shoots up either. A Pokémon below your party's level (the others' average, or your partner's level if that's higher) gets more of the work EXP, up to as much as your partner. In battle, EXP works like in Black & White: a Pokémon below the foe's level gets more and one above it gets less, and the results say it like the games do: "Riolu gained a boosted 1634 Exp. Points!" A level 1 that battles a level 50 gym three times comes back around level 15, and a Pokémon 25 levels behind your partner closes the gap over a few days, not in one Elite Four run.
+The Battle Tower and battles with friends give no EXP, like the Battle Maison and link battles in X & Y. Raids and your gym's Training Hall pay your whole team their own EXP.
 
 ### Wild Pokémon at the right level
 
@@ -185,7 +191,7 @@ Battles look like the DS games: a real battle background, your Pokémon seen fro
 - **Starter Eggs:** earn a region's eight badges and choose your Egg in Gyms. There's one for every region.
 - **Raids:** shields that only commits break, enrage at 25% HP and a 72h timer. Catch the boss when it falls, at its raid level: 12 for 1★, 20 for 2★, 35 for 3★, 50 for 4★ and 65 for 5★. The stronger raids open as you go. You need your first badge for 2★, three badges for 3★, eight for 4★ and a Champion title for 5★.
 - **Gyms and the League:** set who leads with **Order**. In the League, your HP carries over from battle to battle.
-- **Trainers on the road:** while you type, a trainer may challenge you. Win for EXP, items such as X Attack, X Speed and Lucky Egg, and Eggs.
+- **Trainers on the road:** while you type, a trainer may challenge you. Every Pokémon you defeat pays EXP, and a win brings items such as X Attack, X Speed and Lucky Egg, or an Egg.
 - **The Bag:** pick a Key Item, pick a Pokémon and click **Use**. Separate them any time, and the one inside comes back exactly as it was. See [every Key Item and where to find it](docs/KEY_ITEMS.md). (🇧🇷 [em português](docs/ITENS-CHAVE-pt-BR.md))
 - **Special raids:** once you're a Champion, Kyurem comes for a 5-star raid when Zekrom or Reshiram is on your side. Necrozma and Calyrex have theirs too.
 - **Your team:** carry six Pokémon from day one. No slots to unlock. Bring as many legendaries as you like: the rotation decides how many fight at full power.
@@ -369,6 +375,7 @@ Every month, from the 21st to the 28th, the 16 best trainers of the world rankin
 - **Your team fits in a message.** Click **Copy my code** and send it on WhatsApp, Discord or anywhere else. Your friend pastes it and battles your team with your moves, your lines and your Mega.
 - **Teams change, the score stays.** When a friend trains a new team, they send a new code. Paste it and only their team changes.
 - **An even match if you want it.** Battle the teams exactly as they are, or make everyone level 50 like in the link battles of the games.
+- **For the score, not for EXP.** Like link battles in X & Y, friend battles give no EXP. Your first win of the day still pays candy.
 - **No server in the middle.** The whole team travels inside the text. Nothing is uploaded, your Mac opens no ports, and these battles never cost you PDL.
 
 ---

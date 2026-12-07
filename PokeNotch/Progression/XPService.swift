@@ -106,6 +106,10 @@ final class XPService {
         today.xpEarned += grant
 
         var outcome = XPAwardOutcome(xpApplied: grant, newLevel: 0, levelsGained: 0, reachedMaxLevel: false)
+        // What the partner's work is worth in Exp. Points, measured before it levels.
+        let earnedPoints = active.map {
+            EXPBridge.points(forAppXP: grant, level: $0.level, currentXP: $0.currentXP, growth: Self.growth(of: $0))
+        } ?? 0
 
         if let mon = active {
             let result = levels.apply(xp: grant, level: mon.level, currentXP: mon.currentXP)
@@ -121,23 +125,13 @@ final class XPService {
             if result.levelsGained > 0 { onLevelUp(mon) }
         }
 
-        // Shared XP: every other party member gets half, like the Exp. Share, and a
-        // member BELOW the party (the others' average, or the partner if higher) gets
-        // more, up to as much as the partner (PartyCatchUp).
-        let base = Double(grant) * Self.sharedFraction
-        if base > 0 {
-            let members = teamMembers()
-            let party = members.map { (id: $0.uuid, level: $0.level) }
-            for member in members where member.uuid != active?.uuid {
-                let reference = PartyCatchUp.referenceLevel(others: PartyCatchUp.others(of: member.uuid, in: party),
-                                                            partnerLevel: active?.level)
-                let shared = Int((base * PartyCatchUp.workFactor(reference: reference, level: member.level)).rounded())
-                guard shared > 0 else { continue }
-                let result = levels.apply(xp: shared, level: member.level, currentXP: member.currentXP)
-                member.level = result.level
-                member.currentXP = result.currentXP
-                member.totalXP += shared
-                if result.levelsGained > 0 { onLevelUp(member) }
+        // The rest of the party shares the partner's work like X & Y's Exp. Share:
+        // half its Exp. Points. One behind gains more levels from them because its
+        // growth curve needs fewer points for its next level (GameEXP).
+        let shared = Int(Double(earnedPoints) * Self.sharedFraction)
+        if shared > 0, let active {
+            for member in teamMembers() where member.uuid != active.uuid {
+                applyPoints(shared, to: member)
             }
         }
 
@@ -184,6 +178,42 @@ final class XPService {
         return award(max(result.xp, boosted), source: .keyboard, now: now)
     }
 
+    /// X & Y Exp. Points for one Pokémon (battles): the levels X & Y would give it.
+    @discardableResult
+    func grant(points: Int, to mon: OwnedPokemon) -> EXPBridge.Gain {
+        let gain = applyPoints(points, to: mon)
+        let progress = playerProgress()
+        progress.totalXP += gain.appXP
+        progress.lastUpdatedAt = Date()
+        save()
+        return gain
+    }
+
+    /// A whole battle's Exp. Points, in order (one save).
+    func grant(points gains: [(mon: OwnedPokemon, points: Int)]) {
+        guard !gains.isEmpty else { return }
+        let progress = playerProgress()
+        for gain in gains { progress.totalXP += applyPoints(gain.points, to: gain.mon).appXP }
+        progress.lastUpdatedAt = Date()
+        save()
+    }
+
+    @discardableResult
+    private func applyPoints(_ points: Int, to mon: OwnedPokemon) -> EXPBridge.Gain {
+        let gain = EXPBridge.add(points, level: mon.level, currentXP: mon.currentXP, growth: Self.growth(of: mon))
+        guard gain.appXP > 0 || gain.levelsGained > 0 else { return gain }
+        mon.level = gain.level
+        mon.currentXP = gain.currentXP
+        mon.totalXP += gain.appXP
+        if gain.levelsGained > 0 { onLevelUp(mon) }
+        return gain
+    }
+
+    /// Its species' growth curve (Slow, Medium Fast…).
+    nonisolated static func growth(of mon: OwnedPokemon) -> GrowthRate {
+        ExpYield.growth(pokemonID: mon.pokemonID > 0 ? mon.pokemonID : mon.speciesID)
+    }
+
     /// Applies XP directly to a specific Pokémon (expedition rewards). Bypasses the
     /// active-companion routing since the reward is for the members who went.
     func grant(xp amount: Int, to mon: OwnedPokemon) {
@@ -206,18 +236,16 @@ final class XPService {
     /// used to be, and the rotation is what the party's makeup changes.
     static let keyboardRate = 2.0
     static let commitRate = 2.5
-    /// Each other party member gets this share of the partner's work EXP, like the
-    /// Exp. Share: half. More when it's below the party, up to the partner's own EXP
-    /// (PartyCatchUp). It was 0.75 with up to ×3 below the party, and a Pokémon 25
-    /// levels behind gained 30 levels in a day.
-    static let sharedFraction = 0.5
+    /// Each other party member gets this share of the Exp. Points the partner's work
+    /// is worth, like X & Y's Exp. Share: half. (It was 75% of the partner's EXP, ×3
+    /// for one behind, and a Pokémon 25 levels behind gained 30 levels in a day.)
+    static let sharedFraction = 1 / XYExperience.expShareDivisor
 
     // MARK: - Level & prestige multipliers (pure)
 
     static let companionLevelPerLevel = 0.01   // +1% XP per companion level…
     static let companionLevelCap = 0.50        // …capped at +50%.
     static let companionStagePerStage = 0.05   // +5% per evolution stage (evolving pays off).
-    static let catchupCap = PartyCatchUp.workCap               // shared XP below the party: up to ×2 (PartyCatchUp).
     static let prestigePerStar = 0.01          // +1% per prestige star…
     static let prestigeCap = 0.15              // …capped at +15%.
 
@@ -226,11 +254,6 @@ final class XPService {
     nonisolated static func companionMultiplier(_ mon: OwnedPokemon) -> Double {
         1.0 + min(companionLevelCap, companionLevelPerLevel * Double(max(0, mon.level - 1)))
             + companionStagePerStage * Double(max(0, mon.currentEvolutionStage))
-    }
-
-    /// Shared-XP catch-up multiplier for a member below `activeLevel` (the party's level).
-    nonisolated static func catchupFactor(activeLevel: Int, memberLevel: Int) -> Double {
-        PartyCatchUp.workFactor(reference: activeLevel, level: memberLevel)
     }
 
     /// Permanent account-wide XP bonus from all prestige stars.

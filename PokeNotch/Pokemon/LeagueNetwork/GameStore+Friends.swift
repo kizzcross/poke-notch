@@ -166,7 +166,7 @@ extension GameStore {
         }
         return Combatant(id: "friend-\(slot)", name: m.nickname.isEmpty ? name : m.nickname, types: types, level: level,
                          stats: BattleStats.compute(base: base, level: level, prestige: prestige),
-                         spritePath: resolved?.spriteLocalPath, moves: moves, mega: mega)
+                         spritePath: resolved?.spriteLocalPath, moves: moves, mega: mega, pokemonID: m.id)
     }
 
     /// Books the score between you two and returns the closing dialog pages.
@@ -183,14 +183,12 @@ extension GameStore {
         let today = DayKey.string(for: now)
         if won, network.friends.paidDay != today {
             updateFriends { $0.paidDay = today }
+            // No EXP, like X & Y's link battles: the first win of the day pays candy.
             let ids = Set(fighters)
-            let exp = pass.level * FriendRules.expPerLevel
             let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
-            let boosts = grantBattleEXP(exp, to: fought, won: true, foeLevel: pass.level)
             for mon in fought { addAffection(BondRules.battleWinGain, to: mon) }
             extras.update { $0.candy += FriendRules.candy }
-            pages.append("Your first win over a friend today! Your team gained \(exp) Exp. Points each and you got \(FriendRules.candy) candy.")
-            pages += boosts
+            pages.append("Your first win over a friend today! You got \(FriendRules.candy) candy.")
         }
         pages.append("\(friend.score).")
         objectWillChange.send()

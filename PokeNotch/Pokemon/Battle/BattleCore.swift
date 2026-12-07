@@ -164,6 +164,9 @@ nonisolated struct Combatant: Sendable, Equatable, Identifiable {
     var volatile = VolatileState()
     /// Its Mega form, if it holds the stone (one Mega Evolution per side per battle).
     let mega: MegaTransform?
+    /// Its Pokémon number (a form's own), for what it's worth in EXP when it faints
+    /// (ExpYield). Nil for ones built without it.
+    let pokemonID: Int?
     private(set) var hasMegaEvolved = false
     /// How it looked before Mega Evolving (the screen keeps it until the burst).
     private(set) var preMega: PreMegaLook?
@@ -174,8 +177,9 @@ nonisolated struct Combatant: Sendable, Equatable, Identifiable {
     }
 
     init(id: String, name: String, types: [String], level: Int, stats: BattleStats, spritePath: String?,
-         moves: [BattleMove]? = nil, mega: MegaTransform? = nil) {
+         moves: [BattleMove]? = nil, mega: MegaTransform? = nil, pokemonID: Int? = nil) {
         self.id = id
+        self.pokemonID = pokemonID
         self.name = name
         self.types = types
         self.level = level

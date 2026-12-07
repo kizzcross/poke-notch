@@ -473,7 +473,7 @@ nonisolated enum LeagueTypeBonus {
         guard fits || boostedMoves != c.moves else { return c }
         return Combatant(id: c.id, name: c.name, types: c.types, level: c.level,
                          stats: stats(c.stats, types: c.types, gymType: gymType, floor: floor),
-                         spritePath: c.spritePath, moves: boostedMoves, mega: c.mega)
+                         spritePath: c.spritePath, moves: boostedMoves, mega: c.mega, pokemonID: c.pokemonID)
     }
 
     /// For the automatic defense estimate: a Pokémon of your type mostly attacks

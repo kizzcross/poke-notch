@@ -2,38 +2,48 @@
 //  GameStore+BattleEXP.swift
 //  PokeNotch
 //
-//  Battle EXP for everyone who fought, scaled by each one's level against the
-//  foe's like Black & White (PartyCatchUp): more below the foe, less above it.
+//  Battle EXP like X & Y: a battle that gives EXP hands its session your party
+//  (BattleEXP); each foe that faints pays everyone right then, and the session gives
+//  it all back at the end to be saved, in the same steps the screen showed.
+//
+//  The Battle Tower and friends' battles give none, like X & Y's Battle Maison and
+//  link battles. Raids and the gym's training hall aren't fought battles: they pay
+//  the team the app's own EXP (grantTeamEXP).
 //
 
+import Combine
 import Foundation
 
 extension GameStore {
-    /// Gives each of `members` the battle's EXP scaled to its level against
-    /// `foeLevel` (`base` = what a Pokémon at the foe's level gets) and returns the
-    /// results lines for the ones well below it. Levels are read before any EXP is
-    /// given, so the order of `members` doesn't matter.
-    @discardableResult
-    func grantBattleEXP(_ base: Int, to members: [OwnedPokemon], won: Bool, foeLevel: Int?) -> [String] {
-        guard base > 0, !members.isEmpty else { return [] }
-        let plan = members.map { mon in
-            (mon: mon, exp: PartyCatchUp.battleEXP(base: base, foeLevel: foeLevel, level: mon.level))
-        }
-        for entry in plan { xp.grant(xp: entry.exp, to: entry.mon) }
-        let line = Double(base) * PartyCatchUp.boostLineFactor
-        let boosted = plan.filter { Double($0.exp) >= line }.map { (name: $0.mon.displayName, exp: $0.exp) }
-        return PartyCatchUp.boostLines(boosted, won: won)
+    /// Set up before the battle starts: the party at home (and any fighter from
+    /// outside it) earns EXP from every foe that faints. `fainted`: ones still down
+    /// from an earlier battle (a League run), which earn nothing, like in the games.
+    func giveBattleEXP(in session: BattleSession, fainted: Set<String> = []) {
+        let home = homeTeam().filter { !fainted.contains($0.uuid.uuidString) }
+        let homeIDs = Set(home.map(\.uuid.uuidString))
+        let fighters = Set(session.team(.player).map(\.id))
+        let outside = allOwned().filter { fighters.contains($0.uuid.uuidString) && !homeIDs.contains($0.uuid.uuidString) }
+        session.giveEXP(to: (home + outside).map { mon in
+            BattleEXPMember(id: mon.uuid.uuidString, name: mon.displayName, pokemonID: mon.pokemonID,
+                            spritePath: mon.spriteLocalPath, level: mon.level, currentXP: mon.currentXP,
+                            growth: XPService.growth(of: mon),
+                            affectionate: BondRules.hearts(affection(of: mon)) >= XYExperience.affectionHearts)
+        })
+        session.onEXP = { [weak self] batches in self?.saveBattleEXP(batches) }
     }
-}
 
-extension Array where Element == String {
-    /// The results pages with `lines` right after the page that hands out the EXP
-    /// (at the end when there's none).
-    func insertingAfterEXP(_ lines: [String]) -> [String] {
-        guard !lines.isEmpty else { return self }
-        guard let i = firstIndex(where: { $0.contains("Exp. Points") }) else { return self + lines }
-        var out = self
-        out.insert(contentsOf: lines, at: i + 1)
-        return out
+    /// Saves a battle's EXP, batch after batch.
+    func saveBattleEXP(_ batches: [EXPBatch]) {
+        let owned = Dictionary(allOwned().map { ($0.uuid.uuidString, $0) }, uniquingKeysWith: { a, _ in a })
+        let gains = batches.flatMap(\.gains).compactMap { gain in owned[gain.id].map { (mon: $0, points: gain.points) } }
+        guard !gains.isEmpty else { return }
+        xp.grant(points: gains)
+        objectWillChange.send()
+    }
+
+    /// The app's own EXP for each of `members` (raids, the training hall).
+    func grantTeamEXP(_ amount: Int, to members: [OwnedPokemon]) {
+        guard amount > 0 else { return }
+        for mon in members { xp.grant(xp: amount, to: mon) }
     }
 }

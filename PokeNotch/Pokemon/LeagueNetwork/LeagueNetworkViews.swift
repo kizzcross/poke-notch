@@ -350,12 +350,14 @@ private struct PartnerRows: View {
             let level = partner.level
             let needed = max(1, levels.xpToNext(level: level))
             let isMax = level >= levels.maxLevel
+            let toNext = EXPBridge.toNextLevel(level: level, currentXP: partner.currentXP,
+                                               growth: XPService.growth(of: partner), levels: levels)
             InfoLine(label: "Partner", index: startIndex) {
                 Text(partner.displayName).lineLimit(1).minimumScaleFactor(0.7)
                 if partner.isShiny { ShinyStar().fill(PokeUI.gold).frame(width: 8, height: 8) }
                 LevelText(level: level, size: 9.5)
                 GameBar(fraction: isMax ? 1 : Double(partner.currentXP) / Double(needed), colors: [PokeUI.blue], height: 3)
-                    .help(isMax ? "Max level" : "\(partner.currentXP.formatted()) / \(needed.formatted()) Exp.")
+                    .help(isMax ? "Max level" : "\(toNext.formatted()) Exp. Points to the next level")
             }
             // Put off with "Later"? The Exp. row becomes the way back to it.
             if let evolution = game.deferredEvolution(for: partner) {
@@ -371,7 +373,7 @@ private struct PartnerRows: View {
                 }
             } else {
                 InfoLine(label: "To next Lv.", index: startIndex + 1) {
-                    Text(isMax ? "—" : (needed - partner.currentXP).formatted()).monospacedDigit()
+                    Text(isMax ? "—" : toNext.formatted()).monospacedDigit()
                     Text("Exp.").foregroundStyle(PokeUI.dim)
                 }
             }

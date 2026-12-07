@@ -19,7 +19,8 @@ struct BattleArenaView: View {
     @State private var page: Int
     /// The "Pokémon" command's party menu is open.
     @State private var showParty = false
-    /// Your battlers' EXP toward their next level (read once: it only changes after).
+    /// Your battlers' EXP toward their next level, for battles that give none (read
+    /// once). The others follow the battle's own EXP (session.shownEXP).
     @State private var expByID: [String: Double] = [:]
 
     init(session: BattleSession, initialPage: Int = 0) {
@@ -203,7 +204,8 @@ struct BattleArenaView: View {
     private func hpCard(_ c: Combatant?, side: BattleSide) -> some View {
         let fraction = c.map { session.displayHP[$0.id] ?? 1 } ?? 0
         let alive = session.team(side).map { (session.displayHP[$0.id] ?? 1) > 0 }
-        return DSHPBox(side: side == .player ? .player : .opponent, name: c.map(session.shownName) ?? "—", level: c?.level, hp: fraction) {
+        return DSHPBox(side: side == .player ? .player : .opponent, name: c.map(session.shownName) ?? "—",
+                      level: c.map(session.shownLevel), hp: fraction) {
             EmptyView()
         } footer: {
             HStack(spacing: 4) {
@@ -218,18 +220,24 @@ struct BattleArenaView: View {
                 }
             }
             if side == .player, let c {
-                DSExpBar(fraction: expByID[c.id] ?? 0)
+                DSExpBar(fraction: session.shownEXP(c) ?? expByID[c.id] ?? 0)
             }
         }
     }
 
-    /// After the battle: the arena dims; on the badge page the badge rises in.
+    /// After the battle: the arena dims; the EXP page shows what everyone earned; on
+    /// the badge page the badge rises in.
     private func resultOverlay(won: Bool) -> some View {
+        let showEXP = session.outcome.expPage == page && !session.expResults.isEmpty
         let badgePage = session.outcome.badgePage
         let showParade = won && session.outcome.trophy && badgePage.map { page > $0 } == true
         let showBadge = won && !showParade && badgePage.map { page >= $0 } == true
         return ZStack {
             Color.black.opacity(won ? 0.35 : 0.55)
+            if showEXP {
+                BattleEXPWindow(results: session.expResults)
+                    .transition(.opacity)
+            }
             if showParade {
                 HallOfFameParade(team: session.team(.player), region: session.gym.region.name)
                     .transition(.opacity)
@@ -246,6 +254,7 @@ struct BattleArenaView: View {
             }
         }
         .animation(.spring(response: 0.5, dampingFraction: 0.75), value: showBadge)
+        .animation(.easeOut(duration: 0.25), value: showEXP)
         .animation(.easeInOut(duration: 0.6), value: showParade)
         .allowsHitTesting(false)
     }

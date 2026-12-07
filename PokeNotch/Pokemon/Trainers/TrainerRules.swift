@@ -305,9 +305,8 @@ nonisolated enum TrainerChallengeRules {
     static let chancePerMinute = 1.0 / 30
     /// A trainer waits this long before giving up.
     static let waitLimit: TimeInterval = 20 * 60
-    /// Exp. per level: each fighter on a win / a loss, and the "rich" prize to the whole party.
-    static let winXPPerLevel = 6
-    static let lossXPPerLevel = 2
+    /// The Exp. Candy prize: Exp. per level for the whole party. (The battle itself
+    /// pays EXP for each Pokémon you defeat, like X & Y: BattleEXP.)
     static let prizeXPPerLevel = 12
 
     static func shouldOffer(now: Date, lastKeystrokeAt: Date?, lastOfferAt: Date?,

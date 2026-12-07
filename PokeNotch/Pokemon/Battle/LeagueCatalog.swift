@@ -168,9 +168,6 @@ nonisolated enum LeagueRules {
         GymCatalog.gyms(in: region).allSatisfy { badges.contains($0.id) }
     }
 
-    static func memberXP(level: Int) -> Int { level * 6 }
-    static func championXP(level: Int) -> Int { level * 12 }
-
     /// Applies carried HP (fractions) to fresh combatants and drops fainted ones.
     static func applyCarriedHP(_ team: [Combatant], carried: [String: Double]) -> [Combatant] {
         team.compactMap { mon in

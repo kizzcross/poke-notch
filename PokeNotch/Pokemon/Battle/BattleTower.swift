@@ -108,7 +108,6 @@ nonisolated enum TowerRules {
     }
 
     static func candy(afterWinStreak streak: Int) -> Int { 1 + streak / battlesPerSet }
-    static func xpPerWin() -> Int { flatLevel * 5 }
 
     /// Milestone rewards for the streak reached after a win.
     static func reward(afterWinStreak streak: Int) -> TowerReward? {

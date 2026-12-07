@@ -274,7 +274,7 @@ struct PokemonSummaryView: View {
             }
             HStack(spacing: 6) {
                 ExpStrip(fraction: isMax ? 1 : Double(mon.currentXP) / Double(needed), height: 5)
-                Text(isMax ? "MAX" : "\((needed - mon.currentXP).formatted()) to Lv\(mon.level + 1)")
+                Text(isMax ? "MAX" : "\(EXPBridge.toNextLevel(level: mon.level, currentXP: mon.currentXP, growth: XPService.growth(of: mon), levels: levels).formatted()) to Lv\(mon.level + 1)")
                     .font(.poke(8.5).monospacedDigit()).foregroundStyle(PokeUI.dim)
             }
             .padding(.horizontal, 9).padding(.top, 6)

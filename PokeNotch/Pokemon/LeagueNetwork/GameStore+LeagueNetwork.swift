@@ -623,7 +623,7 @@ extension GameStore {
             let moves = await moveset(pokemonID: pokemonID, level: m.level, types: types)
             opponents.append(Combatant(id: "net-\(challenge.id)-\(i)", name: resolved?.name ?? "#\(m.species)", types: types,
                                        level: m.level, stats: BattleStats.compute(base: base, level: m.level, training: foe.training),
-                                       spritePath: resolved?.spriteLocalPath, moves: moves))
+                                       spritePath: resolved?.spriteLocalPath, moves: moves, pokemonID: pokemonID))
         }
         guard battle == nil, !players.isEmpty, !opponents.isEmpty,
               regionLeague(region).pending.contains(where: { $0.id == challengeID }) else { return }
@@ -654,6 +654,7 @@ extension GameStore {
                                             detail: session.map(FightDetail.init(session:)))
                 ?? GymBattleOutcome(pages: [], badgePage: nil)
         }
+        giveBattleEXP(in: session)
         battle = session
         session.start()
     }
@@ -671,17 +672,13 @@ extension GameStore {
         updateRegion(region) { $0.pending.removeAll { $0.id == challengeID } }
 
         let ids = Set(fighters)
-        let xpEach = foe.level * (won ? 6 : 2)
         let fought = allOwned().filter { ids.contains($0.uuid.uuidString) }
-        let boosts = grantBattleEXP(xpEach, to: fought, won: won, foeLevel: foe.level)
         if won { for mon in fought { addAffection(BondRules.battleWinGain, to: mon) } }
         let rival = foe.rivalID.map { recordRivalFight($0, region: region, foe: foe, won: won, detail: detail, now: now) }
 
         var pages: [String] = [won ? "You defeated \(foe.fullName)!" : "You're out of usable Pokémon!"]
         pages += rival?.closing ?? []
         if let gym = regionLeague(region).gym { pages.append("\(leagueSpeaker(gym)): \(won ? gym.onWin : gym.onLose)") }
-        pages.append("Your team gained \(xpEach) Exp. Points each\(won ? "!" : ".")")
-        pages += boosts
         earnPrize(region, prize)
         pages.append("You got \(GymBuilding.money(prize)) \(won ? "for winning!" : "from the tickets sold.")")
         switch challenge.kind {

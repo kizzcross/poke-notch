@@ -124,7 +124,7 @@ private struct VersusStage: View {
             }
 
             PokeCommandRow {
-                PokeTextBox(text: earned ? "Rematch \(gym.leader): +\(gym.rematchCandy) Candy, +\(gym.rematchXP) Exp."
+                PokeTextBox(text: earned ? "Rematch \(gym.leader): +\(gym.rematchCandy) Candy and Exp. Points for each Pokémon you defeat."
                                          : "Win the \(gym.badgeName): +\(Int(gym.perk.amount * 100))% \(gym.perk.label)"
                                             + (LeaderMoves.move(of: gym).map { " and the move \($0.displayName)" } ?? ""),
                             light: true) {

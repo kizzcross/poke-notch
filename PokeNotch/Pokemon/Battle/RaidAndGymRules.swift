@@ -244,9 +244,6 @@ nonisolated struct Gym: Identifiable, Sendable, Equatable {
     var badgeName: String { "\(badge) Badge" }
     var firstWinCandy: Int { 5 + level / 10 }
     var rematchCandy: Int { 2 }
-    var winXP: Int { level * 8 }
-    var rematchXP: Int { level * 4 }
-    var lossXP: Int { level * 2 }
 }
 
 nonisolated enum GymCatalog {

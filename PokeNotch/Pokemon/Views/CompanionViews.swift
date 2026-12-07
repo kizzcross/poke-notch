@@ -380,6 +380,10 @@ struct PokemonExpandedView: View {
         let current = pokemon?.currentXP ?? 0
         let needed = max(1, levels.xpToNext(level: level))
         let isMax = level >= levels.maxLevel
+        // The games' numbers: its Exp. Points on its species' growth curve (EXPBridge).
+        let growth = pokemon.map(XPService.growth(of:)) ?? .mediumFast
+        let points = EXPBridge.points(level: level, currentXP: current, growth: growth, levels: levels)
+        let toNext = EXPBridge.toNextLevel(level: level, currentXP: current, growth: growth, levels: levels)
         return VStack(spacing: 0) {
             InfoRow(label: "No.", index: 0) {
                 Text(pokemon.map { String(format: "%03d", $0.speciesID) } ?? "—").font(.poke(12))
@@ -398,11 +402,11 @@ struct PokemonExpandedView: View {
                 Spacer(minLength: 0)
             }
             InfoRow(label: "Exp. Points", index: 2) {
-                Text(isMax ? "MAX" : "\(current.formatted()) / \(needed.formatted())").font(.poke(12))
+                Text(points.formatted()).font(.poke(12))
                 Spacer(minLength: 0)
             }
             InfoRow(label: "To Next Lv.", index: 3) {
-                Text(isMax ? "—" : (needed - current).formatted()).font(.poke(12))
+                Text(isMax ? "—" : toNext.formatted()).font(.poke(12))
                 Spacer(minLength: 0)
             }
             InfoRow(label: "Today", index: 4) {

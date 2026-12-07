@@ -90,7 +90,7 @@ extension GameStore {
             opponents.append(Combatant(id: "\(league.id)-\(run.stage)-\(i)", name: resolved?.name ?? "#\(speciesID)",
                                        types: types, level: opponentGym.level,
                                        stats: BattleStats.compute(base: base, level: opponentGym.level, training: training),
-                                       spritePath: resolved?.spriteLocalPath, moves: moves, mega: mega))
+                                       spritePath: resolved?.spriteLocalPath, moves: moves, mega: mega, pokemonID: pokemonID))
         }
 
         let session = BattleSession(gym: opponentGym, player: players, opponent: opponents,
@@ -105,6 +105,8 @@ extension GameStore {
                                      uniquingKeysWith: { first, _ in first })
             return self.finishLeagueBattle(league, stage: run.stage, won: won, fighters: fighters, finalHP: finalHP)
         }
+        // The ones that fainted earlier in the run stay out of the EXP too.
+        giveBattleEXP(in: session, fainted: Set(run.carriedHP.filter { $0.value <= 0 }.map(\.key)))
         battle = session
         session.start()
     }
@@ -120,10 +122,6 @@ extension GameStore {
         let member = league.members[stage]
         let level = league.level(at: stage)
         let isFinal = stage == league.finalStage
-        let xpEach = won && isFinal ? LeagueRules.championXP(level: level) : LeagueRules.memberXP(level: level) / (won ? 1 : 2)
-        let ids = Set(fighters)
-        let boosts = grantBattleEXP(xpEach, to: allOwned().filter { ids.contains($0.uuid.uuidString) }, won: won,
-                                    foeLevel: level)
         Task { await checkEvolution() }
 
         guard won else {
@@ -132,8 +130,8 @@ extension GameStore {
             return GymBattleOutcome(pages: [
                 "You're out of usable Pokémon!",
                 "\(member.name): You fought well, but the League isn't won that easily.",
-                "Your League challenge is over. Your team gained \(xpEach) Exp. Points each.",
-            ].insertingAfterEXP(boosts), badgePage: nil)
+                "Your League challenge is over.",
+            ], badgePage: nil)
         }
 
         if !isFinal {
@@ -145,9 +143,8 @@ extension GameStore {
             objectWillChange.send()
             return GymBattleOutcome(pages: [
                 "\(member.name): Impressive… Go on ahead. The next challenge awaits.",
-                "Your team gained \(xpEach) Exp. Points each!",
                 "Next up: \(next.title) \(next.leader). Your Pokémon won't be healed!",
-            ].insertingAfterEXP(boosts), badgePage: nil)
+            ], badgePage: nil)
         }
 
         // Champion defeated: Hall of Fame.
@@ -175,14 +172,14 @@ extension GameStore {
                        : "You defended your title! You're still the \(league.region.name) Champion!",
             "Your team was entered into the Hall of Fame!",
             "Every Pokémon on your team received the Champion Ribbon!",
-            "Your team gained \(xpEach) Exp. Points each, and you received \(candy) Candy!",
+            "You received \(candy) Candy!",
         ]
         if firstTitle {
             pages.append("Something is stirring… A legendary Pokémon has appeared before the new Champion!")
             pages.append("You received a Master Ball!")
         }
         pages += keyItemPages()
-        return GymBattleOutcome(pages: pages.insertingAfterEXP(boosts), badgePage: 1, trophy: true)
+        return GymBattleOutcome(pages: pages, badgePage: 1, trophy: true)
     }
 
     /// milestoneXP tag for the Champion's legendary (caught with a Master Ball).

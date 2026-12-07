@@ -38,13 +38,13 @@ struct LeaderMoveRuleTests {
 
     @Test @MainActor func theLeaderTellsYouAboutTheMove() {
         let brock = GymCatalog.gym(id: "kanto-brock")!
-        let first = GameStore.outcomeDialog(gym: brock, won: true, firstWin: true, xpEach: 10, candy: 6)
+        let first = GameStore.outcomeDialog(gym: brock, won: true, firstWin: true, candy: 6)
         #expect(first.badgePage == 1)
         #expect(first.pages[1] == "Brock gave you the Boulder Badge!")
         #expect(first.pages.filter { $0.contains("Rock Tomb") }.count == 2)
         // Only with the badge: not on a rematch, not when you lose.
         for (won, firstWin) in [(true, false), (false, false)] {
-            let pages = GameStore.outcomeDialog(gym: brock, won: won, firstWin: firstWin, xpEach: 10, candy: 2).pages
+            let pages = GameStore.outcomeDialog(gym: brock, won: won, firstWin: firstWin, candy: 2).pages
             #expect(!pages.contains { $0.contains("Rock Tomb") })
         }
     }

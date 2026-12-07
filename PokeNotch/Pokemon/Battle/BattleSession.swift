@@ -8,6 +8,11 @@
 //  status tags, faints and send-outs. The battle plays itself; the player can switch
 //  Pokémon ("Pokémon"), fast-forward ("Skip") or run.
 //
+//  EXP like X & Y (BattleEXP): each foe that faints pays the party right then —
+//  "Pikachu gained 120 Exp. Points!" with the bar filling, "The rest of your team
+//  gained Exp. Points thanks to the Exp. Share!", "Pikachu grew to Lv. 12!" — and
+//  after the battle a window shows what everyone earned.
+//
 
 import Combine
 import SwiftUI
@@ -19,6 +24,8 @@ struct GymBattleOutcome: Equatable {
     var badgePage: Int?
     /// Show the League trophy instead of the badge (Champion).
     var trophy = false
+    /// The page with the party's EXP window (what each one earned).
+    var expPage: Int?
 }
 
 @MainActor
@@ -67,6 +74,18 @@ final class BattleSession: ObservableObject, Identifiable {
     /// Applies rewards when the battle ends; returns the dialog to show.
     var onFinish: ((Bool) -> GymBattleOutcome)?
 
+    /// Your party's EXP for this battle (nil: this battle gives none, like the
+    /// Tower and friends' battles — X & Y's Battle Maison and link battles).
+    private(set) var expLedger: BattleEXPLedger?
+    /// Each member's level bar as the screen shows it (it follows the narration).
+    @Published private(set) var expShown: [String: EXPStanding] = [:]
+    /// The window after the battle: what each member earned.
+    @Published private(set) var expResults: [BattleEXPResult] = []
+    /// Saves the battle's EXP at the end, every batch in order.
+    var onEXP: (([EXPBatch]) -> Void)?
+    /// What each foe's faint paid, waiting for its narration (nil: nobody gained).
+    private var expToTell: [EXPBatch?] = []
+
     /// Seconds to pick the next Pokémon after a faint before the next in order goes.
     static let replacementWindow: TimeInterval = 8
 
@@ -107,6 +126,25 @@ final class BattleSession: ObservableObject, Identifiable {
     }
 
     func team(_ side: BattleSide) -> [Combatant] { engine.team(side) }
+
+    /// This battle gives your party EXP (`roster`: the party at home, in order).
+    func giveEXP(to roster: [BattleEXPMember]) {
+        let team = engine.team(.player)
+        let ledger = BattleEXPLedger(roster: roster, fighters: team.map(\.id),
+                                     playerOut: engine.activeIndex(.player), foeOut: engine.activeIndex(.opponent),
+                                     fainted: Set(team.indices.filter { team[$0].isFainted }))
+        expLedger = ledger
+        expShown = ledger.standing
+    }
+
+    /// Its level as the screen shows it: up as soon as the narration says so.
+    func shownLevel(_ c: Combatant) -> Int {
+        guard let shown = expShown[c.id], let start = expLedger?.start(of: c.id) else { return c.level }
+        return c.level + shown.level - start.level
+    }
+
+    /// How full its EXP bar looks now (nil when this battle doesn't follow it).
+    func shownEXP(_ c: Combatant) -> Double? { expShown[c.id]?.fraction() }
 
     /// Its name and sprite as the screen shows them: the old form until its Mega
     /// Evolution bursts out.
@@ -251,14 +289,26 @@ final class BattleSession: ObservableObject, Identifiable {
         return replacementChoice
     }
 
-    /// A foe's faint counts for whoever of yours hit it last.
+    /// A foe's faint counts for whoever of yours hit it last, and pays the party its
+    /// EXP (told when its faint plays).
     private func tally(_ events: [BattleEvent]) {
         for event in events {
             switch event {
             case let .attack(side: .player, attacker: index, target: _, move: _, damage: _, effectiveness: _, critical: _, hp: _):
                 lastAttacker = index
-            case .faint(side: .opponent, index: _):
+            case let .switchIn(side, index), let .dragged(side, index):
+                if side == .player { expLedger?.playerSent(index) } else { expLedger?.foeSent(index) }
+            case let .faint(side: .player, index: index):
+                expLedger?.playerFainted(index)
+            case let .faint(side: .opponent, index: index):
                 if let lastAttacker { knockouts[lastAttacker, default: 0] += 1 }
+                let foes = engine.team(.opponent)
+                if expLedger != nil, foes.indices.contains(index) {
+                    let foe = foes[index]
+                    expToTell.append(expLedger?.foeFainted(index, name: foe.name,
+                                                           yield: ExpYield.baseYield(pokemonID: foe.pokemonID ?? 0),
+                                                           level: foe.level))
+                }
             case let .megaEvolve(side, index, _, _):
                 // Right after the engine's step, before the screen draws again: it
                 // keeps its old look until the sequence gets to the burst.
@@ -290,6 +340,9 @@ final class BattleSession: ObservableObject, Identifiable {
         megaScene = nil
         megaSide = nil
         megaUnrevealed = []
+        // Skipped narration: the bars jump to where they ended up.
+        expToTell = []
+        if let expLedger { expShown = expLedger.standing }
     }
 
     private func finish(won: Bool) {
@@ -297,8 +350,23 @@ final class BattleSession: ObservableObject, Identifiable {
         pendingSwitch = nil
         choosingReplacement = false
         replacementDeadline = nil
+        // The EXP is saved first, so the results (and evolutions) see the new levels.
+        if let expLedger, !expLedger.batches.isEmpty {
+            onEXP?(expLedger.batches)
+            expResults = BattleEXPResult.rows(expLedger)
+            expShown = expLedger.standing
+        }
+        onEXP = nil
+        expToTell = []
         outcome = onFinish?(won) ?? GymBattleOutcome(pages: [], badgePage: nil)
         onFinish = nil
+        if !expResults.isEmpty {
+            // First, like the games: the EXP, then the trainer's words and the prize.
+            outcome.pages.insert(won ? "Your party earned Exp. Points in this battle!"
+                                     : "Your party still earned Exp. Points in this battle.", at: 0)
+            outcome.badgePage = outcome.badgePage.map { $0 + 1 }
+            outcome.expPage = 0
+        }
         message = won ? "You defeated \(trainer)!" : "You're out of usable Pokémon!"
         withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .finished(won: won) }
     }
@@ -509,6 +577,9 @@ final class BattleSession: ObservableObject, Identifiable {
             offField.remove(side)
             withAnimation(.easeIn(duration: 0.45)) { fainting = side }
             await pause(1100)
+            if side == .opponent, !expToTell.isEmpty, let batch = expToTell.removeFirst() {
+                await tell(batch)
+            }
 
         case let .recall(side, index):
             let name = engine.team(side)[index].name
@@ -555,5 +626,43 @@ final class BattleSession: ObservableObject, Identifiable {
         case .victory:
             break
         }
+    }
+
+    // MARK: EXP narration
+
+    /// X & Y's lines for one fainted foe: each fighter's points with its bar filling,
+    /// then the Exp. Share line for the rest, and every level gained.
+    private func tell(_ batch: EXPBatch) async {
+        let names = Dictionary((expLedger?.roster ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+        for gain in batch.gains where gain.fought {
+            let name = names[gain.id] ?? "?"
+            message = "\(name) gained \(gain.points) Exp. Points!"
+            await fill(gain)
+            if gain.levelsGained > 0 { await say("\(name) grew to Lv. \(gain.to.level)!", 1150) }
+        }
+        let shared = batch.gains.filter { !$0.fought }
+        guard !shared.isEmpty else { return }
+        for gain in shared { expShown[gain.id] = gain.to }
+        await say("The rest of your team gained Exp. Points thanks to the Exp. Share!", 1500)
+        for gain in shared where gain.levelsGained > 0 {
+            await say("\(names[gain.id] ?? "?") grew to Lv. \(gain.to.level)!", 1050)
+        }
+    }
+
+    /// The bar fills up to the end of each level gained, then to where it ends.
+    private func fill(_ gain: EXPBatch.Gain) async {
+        let levels = LevelService()
+        let step = min(450, 1300 / max(1, gain.levelsGained))
+        var level = gain.from.level
+        while level < gain.to.level {
+            withAnimation(.linear(duration: Double(step) / 1000)) {
+                expShown[gain.id] = EXPStanding(level: level, currentXP: levels.xpToNext(level: level))
+            }
+            await pause(step + 40)
+            level += 1
+            expShown[gain.id] = EXPStanding(level: level, currentXP: 0)
+        }
+        withAnimation(.linear(duration: 0.5)) { expShown[gain.id] = gain.to }
+        await pause(gain.levelsGained > 0 ? 600 : 1150)
     }
 }
