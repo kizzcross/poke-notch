@@ -22,6 +22,8 @@ struct TeamView: View {
     @State private var summaryFor: UUID?
     /// The Summary's page, kept while ▲ ▼ steps through the team.
     @State private var summaryPage: PokemonSummaryView.Page = .info
+    /// The rotation's rules (replace the party screen meanwhile).
+    @State private var showRotation = false
 
     var body: some View {
         if let id = movesFor, let mon = game.teamMembers().first(where: { $0.uuid == id }) {
@@ -40,6 +42,10 @@ struct TeamView: View {
                 .padding(.horizontal, 14)
                 .padding(.top, 2)
             }
+        } else if showRotation {
+            RotationScreen { showRotation = false }
+                .padding(.horizontal, 14)
+                .padding(.top, 2)
         } else {
             party
         }
@@ -48,7 +54,8 @@ struct TeamView: View {
     private var party: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                PartyScreen(editing: $editing, onMoves: { movesFor = $0.uuid }, onSummary: { summaryFor = $0.uuid })
+                PartyScreen(editing: $editing, onMoves: { movesFor = $0.uuid }, onSummary: { summaryFor = $0.uuid },
+                            onRotation: { showRotation = true })
                 if editing {
                     BenchPicker()
                         .transition(.opacity.combined(with: .move(edge: .top)))

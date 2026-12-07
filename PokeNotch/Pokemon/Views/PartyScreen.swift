@@ -147,14 +147,18 @@ struct PartyScreen: View {
     let onMoves: (OwnedPokemon) -> Void
     /// Opens the picked member's Summary.
     let onSummary: (OwnedPokemon) -> Void
+    /// Opens the current rotation's rules.
+    let onRotation: () -> Void
 
     init(editing: Binding<Bool>, initialSelection: UUID? = nil,
          onMoves: @escaping (OwnedPokemon) -> Void = { _ in },
-         onSummary: @escaping (OwnedPokemon) -> Void = { _ in }) {
+         onSummary: @escaping (OwnedPokemon) -> Void = { _ in },
+         onRotation: @escaping () -> Void = {}) {
         _editing = editing
         _selected = State(initialValue: initialSelection)
         self.onMoves = onMoves
         self.onSummary = onSummary
+        self.onRotation = onRotation
     }
 
     static let cardHeight: CGFloat = 42
@@ -166,9 +170,11 @@ struct PartyScreen: View {
         let team = game.teamMembers()
         let cells = Self.cells(team: team)
         let picked = team.first { $0.uuid == selected }
+        // The rotation's verdict, once per render (each card shows its own change).
+        let verdict = RotationRules.judge(game.rotationMembers(team), under: game.currentRotation())
 
         VStack(spacing: 5) {
-            grid(cells)
+            grid(cells, verdict: verdict)
                 .padding(.horizontal, 8)
                 .padding(.top, 5)
                 .padding(.bottom, 4 + Self.stagger)
@@ -176,7 +182,7 @@ struct PartyScreen: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(PokeUI.frame.opacity(0.85), lineWidth: 1.5))
 
-            commandBar(picked: picked)
+            commandBar(picked: picked, verdict: verdict)
         }
         .onChange(of: editing) { _, now in if now { selected = nil } }
         .onChange(of: team.map(\.uuid)) { _, ids in
@@ -186,18 +192,18 @@ struct PartyScreen: View {
 
     // MARK: Grid
 
-    private func grid(_ cells: [TeamSlotItem]) -> some View {
+    private func grid(_ cells: [TeamSlotItem], verdict: RotationVerdict) -> some View {
         HStack(alignment: .top, spacing: 6) {
-            column(cells.enumerated().filter { $0.offset % 2 == 0 }.map(\.element))
-            column(cells.enumerated().filter { $0.offset % 2 == 1 }.map(\.element))
+            column(cells.enumerated().filter { $0.offset % 2 == 0 }.map(\.element), verdict: verdict)
+            column(cells.enumerated().filter { $0.offset % 2 == 1 }.map(\.element), verdict: verdict)
                 .offset(y: Self.stagger)
         }
     }
 
-    private func column(_ cells: [TeamSlotItem]) -> some View {
+    private func column(_ cells: [TeamSlotItem], verdict: RotationVerdict) -> some View {
         VStack(spacing: Self.rowSpacing) {
             ForEach(cells) { cell in
-                cellView(cell)
+                cellView(cell, verdict: verdict)
                     .frame(height: Self.cardHeight)
             }
         }
@@ -205,12 +211,13 @@ struct PartyScreen: View {
     }
 
     @ViewBuilder
-    private func cellView(_ cell: TeamSlotItem) -> some View {
+    private func cellView(_ cell: TeamSlotItem, verdict: RotationVerdict) -> some View {
         switch cell.kind {
         case .member(let mon):
             let isPicked = selected == mon.uuid
             let card = PartyCard(
-                info: PartyCardInfo(mon: mon, maxHP: game.partyMaxHP(mon), isLegendary: game.isLegendary(mon)),
+                info: PartyCardInfo(mon: mon, maxHP: game.partyMaxHP(mon), isLegendary: game.isLegendary(mon))
+                    .rotated(verdict.modifier(mon.uuid.uuidString)),
                 selected: isPicked,
                 editing: editing,
                 canRemove: !mon.isActive && mon.expeditionID == nil,
@@ -259,9 +266,9 @@ struct PartyScreen: View {
 
     // MARK: Text box + commands
 
-    private func commandBar(picked: OwnedPokemon?) -> some View {
+    private func commandBar(picked: OwnedPokemon?, verdict: RotationVerdict) -> some View {
         HStack(spacing: 6) {
-            PartyMessageBox(text: message(picked))
+            PartyMessageBox(text: message(picked, verdict: verdict))
             if editing {
                 Button("Done") { editing = false }
                     .buttonStyle(.game(PokeGameColors.run, compact: true))
@@ -296,6 +303,9 @@ struct PartyScreen: View {
                 Button("Cancel") { selected = nil }
                     .buttonStyle(.gameSecondary(PokeGameColors.run, compact: true))
             } else {
+                Button("Rotation") { onRotation() }
+                    .buttonStyle(.game(PokeGameColors.bag, compact: true))
+                    .help("This rotation's rules: who fights stronger or weaker in trainer battles")
                 Button("Manage") { editing = true }
                     .buttonStyle(.game(PokeGameColors.run, compact: true))
                     .help("Add, remove and reorder your party")
@@ -304,10 +314,12 @@ struct PartyScreen: View {
         .frame(height: 30)
     }
 
-    private func message(_ picked: OwnedPokemon?) -> String {
+    private func message(_ picked: OwnedPokemon?, verdict: RotationVerdict) -> String {
         if editing { return "Drag to reorder (the first one goes out first). × sends it to the PC." }
         guard let mon = picked else {
-            return game.leagueCareer == nil ? "Choose a Pokémon." : "Your party defends your gym. Choose a Pokémon."
+            // The rotation in force, always in sight.
+            guard !verdict.modifiers.isEmpty else { return "\(verdict.rotation.name) rotation. Choose a Pokémon." }
+            return "\(verdict.rotation.name) rotation: your party \(RotationRules.signed(verdict.average))."
         }
         if mon.isActive { return "\(mon.displayName) is your partner!" }
         return "Do what with \(mon.displayName)?"
@@ -337,6 +349,8 @@ struct PartyCardInfo {
     var isShiny = false
     var isLegendary = false
     var prestige = 0
+    /// What the rotation does to it (+0.08 stronger, −0.15 weaker; 0 = no tag).
+    var rotation = 0.0
     /// 0…1.
     var hp: Double = 1
     /// "258/ 258".
@@ -350,6 +364,13 @@ struct PartyCardInfo {
         self.spritePath = spritePath
         self.hp = hp
         self.hpText = hpText
+    }
+
+    /// The same card with the rotation's change on it.
+    func rotated(_ modifier: Double) -> PartyCardInfo {
+        var copy = self
+        copy.rotation = modifier
+        return copy
     }
 
     init(mon: OwnedPokemon, maxHP: Int?, isLegendary: Bool) {
@@ -452,6 +473,11 @@ struct PartyCard: View {
                 .foregroundStyle(.white)
                 .shadow(color: PartyColors.cardOutline, radius: 0, x: 1, y: 1)
                 .position(x: 30, y: h - 8)
+
+                if info.rotation != 0 {
+                    RotationTag(modifier: info.rotation)
+                        .position(x: 84, y: h - 8)
+                }
 
                 Text(info.hpText)
                     .font(.poke(10.5).monospacedDigit())
