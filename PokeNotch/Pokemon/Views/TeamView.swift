@@ -20,6 +20,8 @@ struct TeamView: View {
     @State private var movesFor: UUID?
     /// The member whose Summary is open (replaces the party screen meanwhile).
     @State private var summaryFor: UUID?
+    /// The Summary's page, kept while ▲ ▼ steps through the team.
+    @State private var summaryPage: PokemonSummaryView.Page = .info
 
     var body: some View {
         if let id = movesFor, let mon = game.teamMembers().first(where: { $0.uuid == id }) {
@@ -30,7 +32,8 @@ struct TeamView: View {
         } else if let id = summaryFor {
             let team = game.teamMembers()
             if let index = team.firstIndex(where: { $0.uuid == id }) {
-                PokemonSummaryView(mon: team[index], onBack: { summaryFor = nil }) { step in
+                PokemonSummaryView(mon: team[index], page: $summaryPage,
+                                   onBack: { summaryFor = nil; summaryPage = .info }) { step in
                     summaryFor = team[(index + step + team.count) % team.count].uuid
                 }
                 .id(id)

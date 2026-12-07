@@ -23,6 +23,8 @@ struct BoxView: View {
     @State private var confirmTransfer = false
     /// The Pokémon whose Summary is open (replaces the box meanwhile).
     @State private var summaryFor: UUID?
+    /// The Summary's page, kept while ▲ ▼ steps through the Box.
+    @State private var summaryPage: PokemonSummaryView.Page = .info
 
     var body: some View {
         let all = game.ownedInDexOrder()
@@ -35,7 +37,8 @@ struct BoxView: View {
         Group {
             if let id = summaryFor, let index = filtered.firstIndex(where: { $0.uuid == id }) {
                 // ▲ ▼ step through the Box in its order (search included).
-                PokemonSummaryView(mon: filtered[index], onBack: { summaryFor = nil }) { step in
+                PokemonSummaryView(mon: filtered[index], page: $summaryPage,
+                                   onBack: { summaryFor = nil; summaryPage = .info }) { step in
                     let next = filtered[(index + step + filtered.count) % filtered.count]
                     summaryFor = next.uuid
                     selectedID = next.uuid

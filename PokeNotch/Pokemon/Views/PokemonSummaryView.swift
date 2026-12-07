@@ -6,6 +6,7 @@
 //  or the PC Box): its portrait window on the left (▲ ▼ step to the next one)
 //  and three pages on the right, flipped with ◀ ▶ — POKÉMON INFO, POKÉMON
 //  SKILLS and BATTLE MOVES. "Change" on the moves page opens the move picker.
+//  The screen that opens it keeps the page, so ▲ ▼ stays on it (comparing stats).
 //
 
 import SwiftUI
@@ -29,18 +30,20 @@ struct PokemonSummaryView: View {
         }
     }
 
-    @State private var page: Page
+    /// Kept by the screen that opens the Summary: each Pokémon gets a new view
+    /// (`.id`), and the page must stay when ▲ ▼ steps to the next one.
+    @Binding var page: Page
     @State private var editingMoves = false
     @State private var base: BaseStats?
     @State private var moves: [BattleMove] = []
 
     private let levels = LevelService()
 
-    init(mon: OwnedPokemon, page: Page = .info, onBack: @escaping () -> Void, onStep: ((Int) -> Void)? = nil) {
+    init(mon: OwnedPokemon, page: Binding<Page>, onBack: @escaping () -> Void, onStep: ((Int) -> Void)? = nil) {
         self.mon = mon
         self.onBack = onBack
         self.onStep = onStep
-        _page = State(initialValue: page)
+        _page = page
     }
 
     var body: some View {
