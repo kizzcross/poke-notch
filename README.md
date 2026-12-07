@@ -50,6 +50,8 @@
 - **Wild Pokémon grow with you.** Every wild Pokémon has a level that follows your team. On day one you meet a Bagon, never a Salamence, and legendaries wait until you've earned eight badges.
 - **A real game underneath.** Raids, Gyms, the Elite Four and Champion, a Battle Tower, trainers who challenge you on the road, Mega Evolution, eggs, a PC Box, and a regional Pokédex with rewards.
 - **Battles that look like the DS games.** Real battle backgrounds, your Pokémon seen from behind, the light HP boxes, the white text box and the HGSS party screen.
+- **A new cup every two weeks, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
+- **The whole party grows together.** Your partner earns the most EXP, but the rest of the party gets half of it. A Pokémon that's far behind catches up fast: a level 1 in a level 50 party reaches its 20s after a single gym battle.
 - **Your own gym after the League.** Beat a region's League and found a gym there. Challengers arrive while you work, and you climb from Gym Leader to the Elite Four and Champion.
 - **A fighter's career.** Every League fight goes on your record, like a UFC fighter's. Win to get famous, from Rookie to World Star to Legend, and climb a world ranking with every Gym Leader, Elite Four member and Champion from all eight regions.
 - **Rivals who remember you.** Eight people keep crossing your path. Each one has their own team, their own story and their own lines, over 200 in all. They visit your gym, talk about your last fight and grow up with you.
@@ -78,7 +80,7 @@ Hover the notch to open it. The menu under the camera has **League** (once you'v
   </tr>
   <tr>
     <td align="center"><b>Partner:</b> level, EXP, friendship, today's commits and keys, and candy to feed it.</td>
-    <td align="center"><b>Party:</b> the HGSS party screen. Pick a Pokémon to see its <b>Summary</b> (info, stats, moves), make it your partner, feed it or choose its moves.</td>
+    <td align="center"><b>Party:</b> the HGSS party screen. Pick a Pokémon to see its <b>Summary</b> (info, stats, moves), make it your partner, feed it or choose its moves. The tags show what this rotation does to each one.</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/notch-box.png" alt="PC Box"></td>
@@ -113,6 +115,12 @@ Evolutions use real PokéAPI rules: level, friendship, time of day and branches 
 **No stones, no trading, and every evolution is still yours to get.** Pokémon that need a stone or a trade in the games evolve by level here. For example, Pikachu becomes Raichu at level 30, with no Thunder Stone needed. See [every evolution that works differently](docs/EVOLUTIONS.md).
 
 > 🇧🇷 **Em português:** veja [todas as evoluções que mudaram](docs/EVOLUCOES-pt-BR.md).
+
+### The whole party grows together
+
+Your partner gets the EXP from your work, and every other Pokémon in your party gets half of it. Type pairs that share EXP, such as two Water types, raise that share.
+
+Nobody gets left behind. A Pokémon below your party's level (the others' average, or your partner's level if that's higher) gets up to three times its share of work EXP. In battles it gets boosted EXP on top of what everyone gets, closing a quarter of the gap with each win, just like the games say it: "Riolu gained a boosted 5080 Exp. Points!" Bring a level 1 to a gym with your level 50 party and it comes back in its 20s. A few more wins and it has caught up.
 
 ### Wild Pokémon at the right level
 
@@ -180,8 +188,29 @@ Battles look like the DS games: a real battle background, your Pokémon seen fro
 - **Trainers on the road:** while you type, a trainer may challenge you. Win for EXP, items such as X Attack, X Speed and Lucky Egg, and Eggs.
 - **The Bag:** pick a Key Item, pick a Pokémon and click **Use**. Separate them any time, and the one inside comes back exactly as it was. See [every Key Item and where to find it](docs/KEY_ITEMS.md). (🇧🇷 [em português](docs/ITENS-CHAVE-pt-BR.md))
 - **Special raids:** once you're a Champion, Kyurem comes for a 5-star raid when Zekrom or Reshiram is on your side. Necrozma and Calyrex have theirs too.
-- **Your team:** carry six Pokémon from day one. No slots to unlock.
+- **Your team:** carry six Pokémon from day one. No slots to unlock. Bring as many legendaries as you like: the rotation decides how many fight at full power.
 - **Moves:** pick the four moves each Pokémon battles with from the Party: the ones it learned and the ones Gym Leaders gave you. They're used in every battle.
+
+### Rotations: a new cup every two weeks
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/notch-rotation.png" alt="The Legends Cup rotation in the Party tab"></td>
+    <td width="50%">
+      <b>No bans, ever. Every team can battle, but every two weeks the rules change who fights best.</b> Each rotation is a cup with its own rules, like the VGC's rule sets: how many legendaries fight at full power, how many mythicals (they count apart), how many starters, and which two types are featured.
+      <br><br>
+      Past a limit, a Pokémon still battles, but 10% to 20% weaker. A bonus makes it 8% to 12% stronger, and a featured type adds 10%. In the Grassroots Cup a team of legendaries is weaker than a team without them, and in the Legends Cup it's the other way round.
+      <br><br>
+      Open <b>Party ▸ Rotation</b> to see every rule, what it does to your party, how many days are left and which cup comes next.
+    </td>
+  </tr>
+</table>
+
+- **Ten cups:** Classic (one legendary, one mythical, two starters), Starter Cup (every starter +12%), Grassroots (no legendaries or mythicals: everyone +10%), Union (three of a type: +12%), Legends Cup (bring them all: +8% each), Rising Star (Pokémon that can still evolve: +12%), Mythic Cup, Rainbow (five types or more: +8%), Twin Legends (two legendaries at full power) and Open Cup (no limits).
+- **Party order counts.** Under a limit, the first ones in your party fight at full power.
+- **Featured types change every rotation,** so every type gets its turn in nine rotations.
+- **Same for everyone.** A new rotation starts every other Monday. Against a friend, the rules apply to both teams.
+- **Where it counts:** gyms, the League, the Battle Tower, trainers on the road, your gym's challengers, the World Championship and friends. Raids are about your work, so they don't use it.
 
 ### Mega Evolution, powered by your work
 
