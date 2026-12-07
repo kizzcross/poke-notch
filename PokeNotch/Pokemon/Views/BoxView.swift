@@ -187,36 +187,50 @@ struct BoxView: View {
 struct BoxOrderButton: View {
     let order: BoxOrder
     @Binding var isOpen: Bool
+    /// Just the icon (the order is in the tooltip and, gold, in the list).
+    var compact = false
 
     var body: some View {
         Button { isOpen.toggle() } label: {
-            Label(order.label, systemImage: "arrow.up.arrow.down")
-                .labelStyle(CompactIconLabelStyle())
+            if compact {
+                Image(systemName: "arrow.up.arrow.down").imageScale(.small)
+            } else {
+                Label(order.label, systemImage: "arrow.up.arrow.down")
+                    .labelStyle(CompactIconLabelStyle())
+            }
         }
         .buttonStyle(PokeMiniButtonStyle())
-        .help("Order: \(order.detail)")
+        .help("Order: \(order.label), \(order.detail)")
     }
 }
 
-/// The orders, in a game menu; the current one in gold.
+/// The orders, in a game menu of two columns (ten in one column ran past the
+/// Box); the current one in gold, and the last line says what the one under the
+/// pointer does.
 struct BoxOrderMenu: View {
     let order: BoxOrder
     /// The orders offered (the party's "Add from Box" list has no use for Party).
     var options: [BoxOrder] = BoxOrder.allCases
     let onPick: (BoxOrder) -> Void
+    @State private var pointed: BoxOrder?
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(options) { option in
-                Button { onPick(option) } label: {
-                    HStack(spacing: 6) {
-                        Text(option.label)
-                        Spacer(minLength: 8)
-                        Text(option.detail).font(.poke(8.5)).foregroundStyle(PokeUI.dim)
-                    }
+        let detail = (pointed ?? order).detail
+        VStack(alignment: .leading, spacing: 3) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 2), GridItem(.flexible(), spacing: 2)], spacing: 0) {
+                ForEach(options) { option in
+                    Button(option.label) { onPick(option) }
+                        .buttonStyle(PokeMenuItemStyle(size: 10.5, color: option == order ? PokeUI.gold : PokeUI.text))
+                        .onHover { inside in
+                            if inside { pointed = option } else if pointed == option { pointed = nil }
+                        }
                 }
-                .buttonStyle(PokeMenuItemStyle(size: 10.5, color: option == order ? PokeUI.gold : PokeUI.text))
             }
+            Rectangle().fill(PokeUI.frame.opacity(0.15)).frame(height: 1)
+            Text(detail.prefix(1).uppercased() + detail.dropFirst())
+                .font(.poke(8.5)).foregroundStyle(PokeUI.dim)
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .padding(.horizontal, 5)
         }
         .padding(.horizontal, 6).padding(.vertical, 5)
         .frame(width: 214)

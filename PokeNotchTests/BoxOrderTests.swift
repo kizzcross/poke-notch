@@ -72,6 +72,24 @@ struct BoxOrderTests {
         #expect(names(BoxOrder.favorites.apply(mons)) == ["Charmander 30", "Pikachu 3", "Bulbasaur 12", "Aqua 12", "Pikachu 5"])
     }
 
+    /// Charizard, Pikachu, Eevee, Mewtwo and Mew, in Dex order.
+    private func rarities() -> [OwnedPokemon] {
+        let context = ModelContext(container)
+        let mons = [(6, "Charizard"), (25, "Pikachu"), (133, "Eevee"), (150, "Mewtwo"), (151, "Mew")].map {
+            OwnedPokemon(pokemonID: $0.0, speciesID: $0.0, name: $0.1, level: 50)
+        }
+        mons.forEach(context.insert)
+        return mons
+    }
+
+    @Test func legendariesMythicalsOrStartersComeFirst() {
+        let mons = rarities()
+        #expect(names(BoxOrder.legendary.apply(mons)) == ["Mewtwo 50", "Charizard 50", "Pikachu 50", "Eevee 50", "Mew 50"])
+        #expect(names(BoxOrder.mythical.apply(mons)) == ["Mew 50", "Charizard 50", "Pikachu 50", "Eevee 50", "Mewtwo 50"])
+        // A starter's evolutions count as starters (Charizard).
+        #expect(names(BoxOrder.starter.apply(mons)) == ["Charizard 50", "Pikachu 50", "Eevee 50", "Mewtwo 50", "Mew 50"])
+    }
+
     @Test func theButtonStepsThroughEveryOrder() {
         var order = BoxOrder.dex
         var seen: [BoxOrder] = []

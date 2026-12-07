@@ -3,14 +3,15 @@
 //  PokeNotch
 //
 //  The orders the PC Box can be in: the National Dex (the games' order), your
-//  party first, and a few that help find one Pokémon in a big Box. Ties keep the
-//  Dex order.
+//  party first, and a few that help find one Pokémon in a big Box (legendaries,
+//  mythicals or starters first, as the rotations count them). Ties keep the Dex
+//  order.
 //
 
 import Foundation
 
 enum BoxOrder: String, CaseIterable, Identifiable {
-    case dex, party, level, newest, name, type, favorites
+    case dex, party, level, newest, name, type, favorites, legendary, mythical, starter
 
     var id: String { rawValue }
 
@@ -24,6 +25,9 @@ enum BoxOrder: String, CaseIterable, Identifiable {
         case .name: "Name"
         case .type: "Type"
         case .favorites: "Favorites"
+        case .legendary: "Legends"
+        case .mythical: "Mythicals"
+        case .starter: "Starters"
         }
     }
 
@@ -37,6 +41,9 @@ enum BoxOrder: String, CaseIterable, Identifiable {
         case .name: "name, A to Z"
         case .type: "by type, Normal to Fairy"
         case .favorites: "favorites first"
+        case .legendary: "legendaries first"
+        case .mythical: "mythicals first"
+        case .starter: "starters and their evolutions first"
         }
     }
 
@@ -82,7 +89,19 @@ enum BoxOrder: String, CaseIterable, Identifiable {
                                 Self.typeRank(b.types.dropFirst().first, missing: -1))
         case .favorites:
             return Self.compare(b.favorite ? 1 : 0, a.favorite ? 1 : 0)
+        case .legendary:
+            return Self.first(a, b, in: .legendary)
+        case .mythical:
+            return Self.first(a, b, in: .mythical)
+        case .starter:
+            return Self.first(a, b, in: .starter)
         }
+    }
+
+    /// The group's Pokémon before the rest (the same groups the rotations count).
+    private static func first(_ a: OwnedPokemon, _ b: OwnedPokemon, in group: RotationGroup) -> ComparisonResult {
+        compare(RotationRules.belongs(a.speciesID, to: group) ? 0 : 1,
+                RotationRules.belongs(b.speciesID, to: group) ? 0 : 1)
     }
 
     private static func compare<T: Comparable>(_ x: T, _ y: T) -> ComparisonResult {
