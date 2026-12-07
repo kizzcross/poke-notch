@@ -3,10 +3,11 @@
 //  PokeNotch
 //
 //  The PC Box, laid out like the games: on the left the selected Pokémon (name,
-//  level, No., sprite, types) with a command menu (Make Partner, Give Candy,
-//  Transfer); on the right the box itself — the "◀ BOX 1 ▶" plate over a
-//  wallpaper and 30 slots (6×5) of the games' small icons, in National Dex order
-//  or another one you pick (BoxOrder: level, newest, name, type, favorites).
+//  level, No., sprite, types) with a command menu (Withdraw or Deposit, Make
+//  Partner, Give Candy, Transfer); on the right the box itself — the "◀ BOX 1 ▶"
+//  plate over a wallpaper and 30 slots (6×5) of the games' small icons, in National
+//  Dex order or another one you pick (BoxOrder: party first, level, newest, name,
+//  type, favorites). Withdrawing into a full party asks who goes to the Box.
 //
 
 import SwiftUI
@@ -31,9 +32,12 @@ struct BoxView: View {
     private var order: BoxOrder { BoxOrder(rawValue: orderRaw) ?? .dex }
     /// The order list under the order button is open.
     @State private var showOrders = false
+    /// A Pokémon being withdrawn into a full party: the party opens to pick who
+    /// goes to the Box in its place.
+    @State private var swapping: UUID?
 
     var body: some View {
-        let all = order.apply(game.ownedInDexOrder())
+        let all = order.apply(game.ownedInDexOrder(), party: game.teamMembers().map(\.uuid))
         let filtered = TeamRosterFilter.apply(all, query: query)
         let boxCount = max(1, Int((Double(filtered.count) / Double(Self.perBox)).rounded(.up)))
         let box = min(boxIndex, boxCount - 1)
@@ -53,7 +57,7 @@ struct BoxView: View {
                 .id(id)
             } else {
                 HStack(alignment: .top, spacing: 6) {
-                    BoxPreviewPanel(mon: selected) { summaryFor = $0.uuid }
+                    BoxPreviewPanel(mon: selected, onSummary: { summaryFor = $0.uuid }, onWithdraw: withdraw)
                         .frame(width: 184)
                     boxWindow(slice, selected: selected, box: box, boxCount: boxCount)
                 }
@@ -64,7 +68,8 @@ struct BoxView: View {
         .onChange(of: query) { _, _ in boxIndex = 0 }
         // A new order keeps the selected Pokémon in sight: open the box it moved to.
         .onChange(of: orderRaw) { _, _ in
-            let filtered = TeamRosterFilter.apply(order.apply(game.ownedInDexOrder()), query: query)
+            let filtered = TeamRosterFilter.apply(order.apply(game.ownedInDexOrder(), party: game.teamMembers().map(\.uuid)),
+                                                  query: query)
             boxIndex = (filtered.firstIndex { $0.uuid == selectedID } ?? 0) / Self.perBox
         }
         .confirmationDialog(transferTitle, isPresented: $confirmTransfer) {
@@ -72,6 +77,16 @@ struct BoxView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Your best copy of each species, team members, favorites and shinies are kept.")
+        }
+    }
+
+    /// Box → party. A full party opens so you pick who goes to the Box instead.
+    private func withdraw(_ mon: OwnedPokemon) {
+        showOrders = false
+        if game.isTeamFull {
+            swapping = mon.uuid
+        } else {
+            game.setInTeam(mon, true)
         }
     }
 
@@ -92,9 +107,11 @@ struct BoxView: View {
                               onPrevious: { boxIndex = (box - 1 + boxCount) % boxCount; showOrders = false },
                               onNext: { boxIndex = (box + 1) % boxCount; showOrders = false })
                 Spacer(minLength: 4)
-                orderButton
+                BoxOrderButton(order: order, isOpen: $showOrders)
+                // The search gives up some width when the Dupes button is there.
                 SearchField(text: $query, prompt: "Name or #")
-                    .frame(width: 96)
+                    .frame(minWidth: 60, maxWidth: 96)
+                    .layoutPriority(1)
                 if dupes > 0 {
                     Button("Dupes \(dupes)") { confirmTransfer = true }
                         .buttonStyle(PokeMiniButtonStyle())
@@ -122,7 +139,7 @@ struct BoxView: View {
                                 // One tap only: a double-tap gesture made every click wait.
                                 // Everything you can do with it is in the panel on the left
                                 // (no right-click menu).
-                                .onTapGesture { selectedID = mon.uuid; showOrders = false }
+                                .onTapGesture { selectedID = mon.uuid; showOrders = false; swapping = nil }
                         } else {
                             Color.clear.frame(height: rowHeight)
                         }
@@ -143,31 +160,55 @@ struct BoxView: View {
         // The order list drops under the header, over the slots.
         .overlay(alignment: .topTrailing) {
             if showOrders {
-                orderMenu
-                    .padding(.top, 30).padding(.trailing, 6)
+                BoxOrderMenu(order: order) {
+                    orderRaw = $0.rawValue
+                    showOrders = false
+                }
+                .padding(.top, 30).padding(.trailing, 6)
+            }
+        }
+        // Withdrawing into a full party: the party, to pick who goes to the Box.
+        .overlay(alignment: .top) {
+            if let id = swapping, let incoming = game.allOwned().first(where: { $0.uuid == id }), !incoming.inTeam {
+                PartySwapPanel(incoming: incoming, party: game.teamMembers()) { outgoing in
+                    game.swapPartyMember(outgoing, for: incoming)
+                    swapping = nil
+                } onCancel: {
+                    swapping = nil
+                }
+                .padding(.top, 32)
             }
         }
     }
+}
 
-    /// The Box's order. A click opens the list of orders (no right-click menus in
-    /// the Box).
-    private var orderButton: some View {
-        Button { showOrders.toggle() } label: {
+/// The Box's order. A click opens the list of orders (BoxOrderMenu); there are no
+/// right-click menus in the Box. Also on the party's "Add from Box" list.
+struct BoxOrderButton: View {
+    let order: BoxOrder
+    @Binding var isOpen: Bool
+
+    var body: some View {
+        Button { isOpen.toggle() } label: {
             Label(order.label, systemImage: "arrow.up.arrow.down")
                 .labelStyle(CompactIconLabelStyle())
         }
         .buttonStyle(PokeMiniButtonStyle())
         .help("Order: \(order.detail)")
     }
+}
 
-    /// The orders, in a game menu under the Box's header; the current one in gold.
-    private var orderMenu: some View {
+/// The orders, in a game menu; the current one in gold.
+struct BoxOrderMenu: View {
+    let order: BoxOrder
+    /// The orders offered (the party's "Add from Box" list has no use for Party).
+    var options: [BoxOrder] = BoxOrder.allCases
+    let onPick: (BoxOrder) -> Void
+
+    var body: some View {
         VStack(spacing: 0) {
-            ForEach(BoxOrder.allCases) { option in
-                Button {
-                    orderRaw = option.rawValue
-                    showOrders = false
-                } label: {
+            ForEach(options) { option in
+                Button { onPick(option) } label: {
                     HStack(spacing: 6) {
                         Text(option.label)
                         Spacer(minLength: 8)
@@ -181,6 +222,82 @@ struct BoxView: View {
         .frame(width: 214)
         .pokeWindow()
         .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
+    }
+}
+
+/// Withdrawing into a full party, like the games: your party, to pick who goes to
+/// the Box. The newcomer takes that place. The partner stays (and so does anyone
+/// away on an expedition).
+private struct PartySwapPanel: View {
+    let incoming: OwnedPokemon
+    let party: [OwnedPokemon]
+    let onPick: (OwnedPokemon) -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .top, spacing: 6) {
+                Text("Your party is full. Who goes to the Box so \(incoming.displayName) can join?")
+                    .font(.poke(9.5)).foregroundStyle(PokeUI.text).pokeTextShadow()
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button("Cancel", action: onCancel)
+                    .buttonStyle(PokeMiniButtonStyle())
+                    .keyboardShortcut(.cancelAction)
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
+                ForEach(party, id: \.uuid) { mon in
+                    let stays = mon.isActive || mon.expeditionID != nil
+                    Button { onPick(mon) } label: {
+                        HStack(spacing: 2) {
+                            PokemonIcon(pokemonID: mon.pokemonID, spritePath: mon.spriteLocalPath, scale: 0.75)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(mon.displayName).font(.poke(8.5)).foregroundStyle(PokeUI.text)
+                                    .lineLimit(1).minimumScaleFactor(0.7)
+                                Text(mon.isActive ? "Partner" : "Lv \(mon.level)").font(.poke(8))
+                                    .foregroundStyle(mon.isActive ? PokeUI.gold : PokeUI.dim)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                    }
+                    .buttonStyle(SwapSlotStyle())
+                    .disabled(stays)
+                    .help(mon.isActive ? "Your partner stays in the party"
+                          : mon.expeditionID != nil ? "Away on an expedition"
+                          : "\(mon.displayName) goes to the Box, \(incoming.displayName) takes its place")
+                }
+            }
+        }
+        .padding(8)
+        .frame(width: 300)
+        .pokeWindow()
+        .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
+    }
+}
+
+/// A party slot in the swap panel: lights up with the ▶ cursor on hover.
+private struct SwapSlotStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Slot(configuration: configuration)
+    }
+
+    private struct Slot: View {
+        @Environment(\.isEnabled) private var isEnabled
+        let configuration: ButtonStyleConfiguration
+        @State private var hovering = false
+
+        var body: some View {
+            let active = (hovering || configuration.isPressed) && isEnabled
+            configuration.label
+                .padding(.horizontal, 4)
+                .frame(height: 32)
+                .background(RoundedRectangle(cornerRadius: 4).fill(active ? PokeUI.red.opacity(0.35) : PokeUI.panelAlt))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(PokeUI.frame.opacity(active ? 1 : 0.3), lineWidth: 1))
+                .overlay(alignment: .leading) { if active { PokeArrow(size: 6).offset(x: -5) } }
+                .opacity(isEnabled ? 1 : 0.4)
+                .contentShape(Rectangle())
+                .onHover { hovering = $0 }
+        }
     }
 }
 
@@ -270,6 +387,8 @@ private struct BoxPreviewPanel: View {
     @EnvironmentObject var game: GameStore
     let mon: OwnedPokemon?
     let onSummary: (OwnedPokemon) -> Void
+    /// Box → party (BoxView asks who goes to the Box when the party is full).
+    let onWithdraw: (OwnedPokemon) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -344,13 +463,20 @@ private struct BoxPreviewPanel: View {
                     Spacer()
                 }
                 .padding(.leading, 6).frame(height: 18)
-            } else {
-                // The partner joins the team, so it needs a free place (six at most).
-                let blocked = game.partnerBlockReason(mon)
+            } else if mon.inTeam {
+                // In the party: it can become the partner, or go back to the Box.
                 Button("Make Partner") { game.setActive(mon) }
                     .buttonStyle(PokeMenuItemStyle())
-                    .disabled(blocked != nil)
-                    .help(blocked ?? "Make it the Pokémon that lives in your notch")
+                    .help("Make it the Pokémon that lives in your notch")
+                Button("Deposit") { game.setInTeam(mon, false) }
+                    .buttonStyle(PokeMenuItemStyle())
+                    .disabled(mon.expeditionID != nil)
+                    .help(mon.expeditionID != nil ? "It's away on an expedition" : "Send it from your party to the Box")
+            } else {
+                Button("Withdraw") { onWithdraw(mon) }
+                    .buttonStyle(PokeMenuItemStyle())
+                    .help(game.isTeamFull ? "Your party is full: pick who goes to the Box in its place"
+                                          : "Add it to your party")
             }
             if mon.level < LevelService().maxLevel {
                 Button { game.feedCandy(mon) } label: {

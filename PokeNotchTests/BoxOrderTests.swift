@@ -83,3 +83,57 @@ struct BoxOrderTests {
         #expect(Set(seen).count == BoxOrder.allCases.count)
     }
 }
+
+/// Managing the party from the PC Box, like the games: withdraw, deposit, swap.
+@MainActor
+struct BoxPartyTests {
+    /// A partner and five more: a full party, plus one in the Box.
+    private func fullParty() throws -> (GameStore, [OwnedPokemon], OwnedPokemon) {
+        let (store, ctx) = try makeStore()
+        let partner = addMon(ctx, level: 20, speciesID: 25)
+        store.setActive(partner)
+        var party = [partner]
+        for i in 0..<5 {
+            let mon = addMon(ctx, level: 10, speciesID: 1 + i)
+            store.setInTeam(mon, true)
+            party.append(mon)
+        }
+        return (store, party, addMon(ctx, level: 5, speciesID: 150))
+    }
+
+    @Test func theNewcomerTakesThePlaceOfTheOneThatGoesToTheBox() throws {
+        let (store, party, mewtwo) = try fullParty()
+        #expect(store.isTeamFull)
+        let order = store.teamMembers().map(\.uuid)
+        let outgoing = party[3]
+        let place = try #require(order.firstIndex(of: outgoing.uuid))
+        #expect(store.swapPartyMember(outgoing, for: mewtwo))
+        #expect(mewtwo.inTeam && !outgoing.inTeam)
+        #expect(store.teamCount == 6)
+        #expect(store.teamMembers()[place].uuid == mewtwo.uuid)
+    }
+
+    @Test func thePartnerStaysInTheParty() throws {
+        let (store, party, mewtwo) = try fullParty()
+        #expect(!store.swapPartyMember(party[0], for: mewtwo))
+        #expect(party[0].inTeam && !mewtwo.inTeam)
+        // Nor can someone already in the party come "from the Box".
+        #expect(!store.swapPartyMember(party[1], for: party[2]))
+    }
+
+    @Test func depositThenWithdraw() throws {
+        let (store, party, mewtwo) = try fullParty()
+        #expect(!store.setInTeam(mewtwo, true))   // full
+        #expect(store.setInTeam(party[5], false)) // deposit
+        #expect(store.setInTeam(mewtwo, true))    // withdraw
+        #expect(store.teamMembers().contains { $0.uuid == mewtwo.uuid })
+    }
+
+    @Test func partyOrderPutsYourPartyFirstInPartyOrder() throws {
+        let (store, party, mewtwo) = try fullParty()
+        let ordered = BoxOrder.party.apply(store.ownedInDexOrder(), party: store.teamMembers().map(\.uuid))
+        #expect(ordered.prefix(6).map(\.uuid) == store.teamMembers().map(\.uuid))
+        #expect(ordered.last?.uuid == mewtwo.uuid)
+        #expect(Set(ordered.prefix(6).map(\.uuid)) == Set(party.map(\.uuid)))
+    }
+}

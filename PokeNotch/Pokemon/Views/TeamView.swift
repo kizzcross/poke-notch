@@ -119,13 +119,17 @@ private struct BenchPicker: View {
     static let pageSize = 24
     @State private var query = ""
     @State private var visibleCount = pageSize
+    /// The same order as the PC Box (one setting for both).
+    @AppStorage("box.order") private var orderRaw = BoxOrder.dex.rawValue
+    private var order: BoxOrder { BoxOrder(rawValue: orderRaw) ?? .dex }
+    @State private var showOrders = false
 
     var body: some View {
         let team = game.teamMembers()
         // Computed ONCE per render — per-cell calls used to refetch the whole store
         // for every benched Pokémon, which is what made this tab stutter.
         let teamFull = team.count >= GameStore.maxPartySize
-        let benched = game.ownedInDexOrder().filter { !$0.inTeam }
+        let benched = order.apply(game.ownedInDexOrder()).filter { !$0.inTeam }
         let filtered = TeamRosterFilter.apply(benched, query: query)
         let visible = filtered.prefix(visibleCount)
 
@@ -134,10 +138,12 @@ private struct BenchPicker: View {
                 SectionLabel(text: teamFull ? "Team full — remove one to swap" : "Add from Box",
                              icon: "tray.full.fill", color: .secondary)
                 Spacer()
+                BoxOrderButton(order: order, isOpen: $showOrders)
                 SearchField(text: $query, prompt: "Filter by name or #")
                     .frame(maxWidth: 180)
             }
             .onChange(of: query) { _, _ in visibleCount = Self.pageSize }
+            .onChange(of: orderRaw) { _, _ in visibleCount = Self.pageSize }
 
             if filtered.isEmpty {
                 Text(benched.isEmpty ? "Every Pokémon you own is on the team." : "No Pokémon match “\(query)”")
@@ -173,6 +179,16 @@ private struct BenchPicker: View {
         }
         .padding(10)
         .gameTile(tint: PokeColors.primary)
+        // The orders drop under the header, over the list.
+        .overlay(alignment: .topTrailing) {
+            if showOrders {
+                BoxOrderMenu(order: order, options: BoxOrder.allCases.filter { $0 != .party }) {
+                    orderRaw = $0.rawValue
+                    showOrders = false
+                }
+                .padding(.top, 30).padding(.trailing, 10)
+            }
+        }
     }
 }
 

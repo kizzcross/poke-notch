@@ -889,6 +889,23 @@ final class GameStore: ObservableObject {
         return true
     }
 
+    /// The PC's swap, like the games: `incoming` leaves the Box and takes
+    /// `outgoing`'s place in the party, and `outgoing` goes to the Box. The partner
+    /// stays (make another one first), and so does a Pokémon away on an expedition.
+    @discardableResult
+    func swapPartyMember(_ outgoing: OwnedPokemon, for incoming: OwnedPokemon) -> Bool {
+        guard outgoing.inTeam, !outgoing.isActive, outgoing.expeditionID == nil, !incoming.inTeam else { return false }
+        var ids = teamMembers().map(\.uuid)
+        guard let place = ids.firstIndex(of: outgoing.uuid) else { return false }
+        ids[place] = incoming.uuid
+        outgoing.inTeam = false
+        incoming.inTeam = true
+        extras.update { $0.teamOrder = ids }
+        save()
+        objectWillChange.send()
+        return true
+    }
+
     // MARK: - Expeditions
 
     /// The single in-flight expedition, if any (PokeNotch runs one at a time).

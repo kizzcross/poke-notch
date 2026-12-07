@@ -2,14 +2,15 @@
 //  BoxOrder.swift
 //  PokeNotch
 //
-//  The orders the PC Box can be in: the National Dex (the games' order) and a few
-//  that help find one Pokémon in a big Box. Ties keep the Dex order.
+//  The orders the PC Box can be in: the National Dex (the games' order), your
+//  party first, and a few that help find one Pokémon in a big Box. Ties keep the
+//  Dex order.
 //
 
 import Foundation
 
 enum BoxOrder: String, CaseIterable, Identifiable {
-    case dex, level, newest, name, type, favorites
+    case dex, party, level, newest, name, type, favorites
 
     var id: String { rawValue }
 
@@ -17,6 +18,7 @@ enum BoxOrder: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .dex: "No."
+        case .party: "Party"
         case .level: "Level"
         case .newest: "Newest"
         case .name: "Name"
@@ -29,6 +31,7 @@ enum BoxOrder: String, CaseIterable, Identifiable {
     var detail: String {
         switch self {
         case .dex: "National Dex number"
+        case .party: "your party first"
         case .level: "highest level first"
         case .newest: "last caught first"
         case .name: "name, A to Z"
@@ -44,12 +47,13 @@ enum BoxOrder: String, CaseIterable, Identifiable {
     }
 
     /// `mons` in this order. They should come in Dex order (`ownedInDexOrder`),
-    /// which then settles every tie.
-    func apply(_ mons: [OwnedPokemon]) -> [OwnedPokemon] {
+    /// which then settles every tie. `party`: your party's ids in party order.
+    func apply(_ mons: [OwnedPokemon], party: [UUID] = []) -> [OwnedPokemon] {
         guard self != .dex else { return mons }
+        let place = Dictionary(party.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
         return mons.enumerated()
             .sorted { a, b in
-                switch compare(a.element, b.element) {
+                switch compare(a.element, b.element, place: place) {
                 case .orderedAscending: true
                 case .orderedDescending: false
                 case .orderedSame: a.offset < b.offset
@@ -58,10 +62,12 @@ enum BoxOrder: String, CaseIterable, Identifiable {
             .map(\.element)
     }
 
-    private func compare(_ a: OwnedPokemon, _ b: OwnedPokemon) -> ComparisonResult {
+    private func compare(_ a: OwnedPokemon, _ b: OwnedPokemon, place: [UUID: Int]) -> ComparisonResult {
         switch self {
         case .dex:
             return .orderedSame
+        case .party:
+            return Self.compare(place[a.uuid] ?? Int.max, place[b.uuid] ?? Int.max)
         case .level:
             return Self.compare(b.level, a.level)
         case .newest:

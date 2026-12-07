@@ -83,11 +83,11 @@ Hover the notch to open it. The menu under the camera has **League** (once you'v
     <td align="center"><b>Party:</b> the HGSS party screen. Pick a Pokémon to see its <b>Summary</b> (info, stats, moves), make it your partner, feed it or choose its moves. The tags show what this rotation does to each one.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/notch-box.png" alt="PC Box"></td>
+    <td width="50%"><img src="docs/screenshots/notch-box.png" alt="PC Box: Charmander joins a full party, and you pick who goes to the Box"></td>
     <td width="50%"><img src="docs/screenshots/notch-trainer.png" alt="Trainer Card"></td>
   </tr>
   <tr>
-    <td align="center"><b>PC Box:</b> every catch in Pokédex order, or by level, newest, name, type or favorites. With search, a Summary for each and transfers for candy.</td>
+    <td align="center"><b>PC Box:</b> withdraw and deposit like the games. When your party is full, you pick who goes to the Box. Sort it by Pokédex number, your party, level, newest, name, type or favorites.</td>
     <td align="center"><b>Trainer Card:</b> drawn like the DS card. It changes colour with your stars and saves as an image.</td>
   </tr>
   <tr>
@@ -189,6 +189,7 @@ Battles look like the DS games: a real battle background, your Pokémon seen fro
 - **The Bag:** pick a Key Item, pick a Pokémon and click **Use**. Separate them any time, and the one inside comes back exactly as it was. See [every Key Item and where to find it](docs/KEY_ITEMS.md). (🇧🇷 [em português](docs/ITENS-CHAVE-pt-BR.md))
 - **Special raids:** once you're a Champion, Kyurem comes for a 5-star raid when Zekrom or Reshiram is on your side. Necrozma and Calyrex have theirs too.
 - **Your team:** carry six Pokémon from day one. No slots to unlock. Bring as many legendaries as you like: the rotation decides how many fight at full power.
+- **The PC Box works like the games:** **Withdraw** a Pokémon into your party and **Deposit** one back. When your party is full, Withdraw shows your party so you can pick who goes to the Box, and the newcomer takes its place. The Box and the party's "Add from Box" list share one order: Pokédex number, your party first, level, newest, name, type or favorites.
 - **Moves:** pick the four moves each Pokémon battles with from the Party: the ones it learned and the ones Gym Leaders gave you. They're used in every battle.
 
 ### Rotations: a new cup every two weeks
