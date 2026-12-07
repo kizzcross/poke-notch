@@ -17,7 +17,7 @@ struct EncounterFlavorTests {
     }
 
     @Test func seasonalEventsFollowTheCalendar() {
-        #expect(SeasonalEvents.active(on: date(2026, 12, 10)).contains { $0.name == "Winter Festival" })
+        #expect(SeasonalEvents.active(on: date(2026, 12, 18)).contains { $0.name == "Winter Festival" })
         #expect(SeasonalEvents.active(on: date(2026, 10, 31)).contains { $0.name == "Halloween" })
         #expect(SeasonalEvents.active(on: date(2027, 2, 14)).contains { $0.name == "Lovely Week" })
         // Saturday 2026-11-21: Community Day.

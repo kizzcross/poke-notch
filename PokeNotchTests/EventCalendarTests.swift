@@ -41,13 +41,33 @@ struct EventCalendarTests {
     // MARK: Dates
 
     @Test func festivalsStartAndEndOnTheirDays() {
-        #expect(!names(2026, 11, 30).contains("Winter Festival"))
-        #expect(names(2026, 12, 1).contains("Winter Festival"))
-        #expect(names(2026, 12, 31).isSuperset(of: ["Winter Festival", "New Year Fireworks"]))
+        #expect(!names(2026, 12, 15).contains("Winter Festival"))
+        #expect(names(2026, 12, 16).contains("Winter Festival"))
+        #expect(names(2026, 12, 22).contains("Winter Festival"))
+        #expect(!names(2026, 12, 23).contains("Winter Festival"))
+        #expect(names(2026, 12, 31).contains("New Year Fireworks"))
         #expect(names(2027, 1, 2).contains("New Year Fireworks"))
         #expect(!names(2027, 1, 3).contains("New Year Fireworks"))
         #expect(names(2028, 2, 29).contains("Leap Day"))
         #expect(!names(2027, 2, 28).contains("Leap Day") && !names(2027, 3, 1).contains("Leap Day"))
+    }
+
+    @Test func noFestivalLastsMoreThanAWeek() {
+        var runs: [String: Int] = [:], longest: [String: Int] = [:]
+        for offset in 0..<(366 * 2 + 20) {
+            let day = Calendar.current.date(byAdding: .day, value: offset, to: date(2026, 12, 20))!
+            let on = Set(SeasonalEvents.active(on: day).map(\.name))
+            for name in Set(runs.keys).union(on) {
+                runs[name] = on.contains(name) ? (runs[name] ?? 0) + 1 : 0
+                longest[name] = max(longest[name] ?? 0, runs[name] ?? 0)
+            }
+        }
+        let daily: Set<String> = ["Outbreak", "Monday Blues", "Bug Hunt", "Hump Day", "Deploy Friday",
+                                  "Community Day", "Night Owl", "Early Bird"]
+        for (name, days) in longest where !daily.contains(name) {
+            #expect(days <= SeasonalEvents.longestFestivalDays, "\(name): \(days) days")
+        }
+        #expect(longest["Winter Festival"] == 7 && longest["Lunar New Year"] == 7)
     }
 
     @Test func swarmsLastThreeDays() {
@@ -79,8 +99,8 @@ struct EventCalendarTests {
     @Test func lunarNewYearBringsItsAnimal() {
         // February 6, 2027 starts the Year of the Goat; January 26, 2028, the Monkey.
         #expect(SeasonalEvents.lunarNewYear(on: date(2027, 2, 6))?.detail.contains("Goat") == true)
-        #expect(SeasonalEvents.lunarNewYear(on: date(2027, 2, 20)) != nil)
-        #expect(SeasonalEvents.lunarNewYear(on: date(2027, 2, 21)) == nil)
+        #expect(SeasonalEvents.lunarNewYear(on: date(2027, 2, 12)) != nil)
+        #expect(SeasonalEvents.lunarNewYear(on: date(2027, 2, 13)) == nil)
         #expect(SeasonalEvents.lunarNewYear(on: date(2028, 1, 27))?.detail.contains("Monkey") == true)
         #expect(SeasonalEvents.lunarNewYear(on: date(2026, 12, 2)) == nil)
     }
@@ -135,7 +155,7 @@ struct EventCalendarTests {
     }
 
     @Test func oneEventAloneKeepsItsOwnChance() {
-        let winter = SeasonalEvents.active(on: date(2026, 12, 15)).filter { $0.name == "Winter Festival" }
+        let winter = SeasonalEvents.active(on: date(2026, 12, 18)).filter { $0.name == "Winter Festival" }
         let ctx = EncounterContext(timeOfDay: .day, events: winter)
         #expect(EncounterBias.flavor(ctx, roll: 0.17, pickRoll: 0) == .species(225, note: "Winter Festival", shinyBoost: 4))
         #expect(EncounterBias.flavor(ctx, roll: 0.34, pickRoll: 0) == .type("ice", note: "Winter Festival"))
@@ -152,7 +172,7 @@ struct EventCalendarTests {
     }
 
     @Test func scytherIsAroundAllYearOnBugHuntDays() {
-        let o = odds(SeasonalEvents.active(on: date(2027, 1, 19)))   // a Tuesday, Beach Week
+        let o = odds(SeasonalEvents.active(on: date(2027, 1, 12)))   // a Tuesday, Beach Week
         print("EVENTS a Tuesday: Scyther \(o[123] ?? 0)")
         #expect((o[123] ?? 0) >= 0.05)
     }
