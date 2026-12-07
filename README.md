@@ -131,6 +131,7 @@ Evolutions use real PokéAPI rules: level, friendship, time of day and branches 
 
 - **Some show up already evolved.** Once you're past a Pokémon's evolution level, it may come evolved. A Caterpie met at level 40 can already be a Butterfree.
 - **Legendaries start showing up after your first eight badges,** at level 50 or more. Until then, the legendary milestones and the surprise legendaries wait for you. A Champion's prize comes at the level of the Champion you beat.
+- **Legendaries stay rare.** After one shows up, the others rest for a week. The next sure one comes after 20,000 EXP of work, from typing, commits and pull requests. EXP from battles doesn't count. Any wild Pokémon has a small chance of being a legendary too.
 - **Your save carries over.** The Pokémon you already caught keep their levels, and a wild Pokémon still waiting in the notch gets a fair level when it shows up.
 
 ### Battles
