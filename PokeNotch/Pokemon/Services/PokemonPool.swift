@@ -32,6 +32,13 @@ nonisolated struct PokemonPool: Sendable {
         1020, 1021, 1022, 1023, 1024, 1025,                          // Gen IX
     ]
 
+    /// The mythical ones among them (the games' "Mythical Pokémon"): Mew, Celebi,
+    /// Jirachi… Rotations count them apart from legendaries.
+    static let mythicalIDs: Set<Int> = [
+        151, 251, 385, 386, 489, 490, 491, 492, 493, 494, 647, 648, 649,
+        719, 720, 721, 801, 802, 807, 808, 809, 893, 1025,
+    ]
+
     let maxGeneration: Int
     let allowed: [Int]
     let legendary: [Int]

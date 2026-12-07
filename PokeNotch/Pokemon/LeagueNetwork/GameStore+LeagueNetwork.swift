@@ -335,12 +335,15 @@ extension GameStore {
 
     /// Your team's strength, with your gym's type bonus.
     func strength(of team: [OwnedPokemon], gymType: String?, floor: Int) async -> [StrengthMon] {
+        // The rotation counts here too: your party defends with it.
+        let verdict = rotationVerdict()
         var out: [StrengthMon] = []
         for mon in team {
             let base = await baseStats(pokemonID: mon.pokemonID)
             let plain = StrengthMon(name: mon.displayName, level: mon.level, types: mon.types,
                                     stats: BattleStats.compute(base: base, level: mon.level, prestige: mon.prestige))
-            out.append(LeagueTypeBonus.strength(plain, gymType: gymType, floor: floor))
+            let rotated = RotationRules.boosted(plain, modifier: verdict.modifier(mon.uuid.uuidString))
+            out.append(LeagueTypeBonus.strength(rotated, gymType: gymType, floor: floor))
         }
         return out
     }
@@ -639,6 +642,8 @@ extension GameStore {
         case .rival: rivalIntro(foe, region: region) + [you, bonusLine]
         default: ["\(foe.fullName) came to challenge \(gym.name)!", you, bonusLine]
         }
+        // The rotation: some of your party fight stronger or weaker (RotationRules).
+        players = withRotation(players)
         let session = BattleSession(gym: arena, player: players, opponent: opponents,
                                     seed: UInt64(Date().timeIntervalSince1970 * 1000),
                                     opponentVariety: isSeat ? 0.05 : max(0.05, 0.3 - 0.05 * Double(foe.stars)),

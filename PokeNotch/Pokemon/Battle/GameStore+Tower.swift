@@ -79,6 +79,8 @@ extension GameStore {
             ? ["The elevator doors open on the Tower's top floor…",
                "Palmer: So you're the one on a \(tower.streak)-win streak! I'm the Tower Tycoon. Show me your bond!"]
             : ["Battle \(tower.streak % TowerRules.battlesPerSet + 1) of \(TowerRules.battlesPerSet) — Lv. \(level) flat rules."]
+        // The rotation: some of your party fight stronger or weaker (RotationRules).
+        players = withRotation(players)
         let session = BattleSession(gym: gym, player: players, opponent: opponents,
                                     seed: UInt64(Date().timeIntervalSince1970 * 1000),
                                     opponentVariety: opponent.variety, intro: intro)

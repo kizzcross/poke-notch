@@ -360,6 +360,7 @@ extension GameStore {
                                        spritePath: resolved?.spriteLocalPath, moves: moves))
         }
         guard !players.isEmpty else { return }
+        players = withRotation(players)
         extras.update { $0.battleEnergy = max(0, $0.battleEnergy - 1) }
         let session = BattleSession(gym: gym, player: players, opponent: opponents,
                                     seed: UInt64(Date().timeIntervalSince1970 * 1000))

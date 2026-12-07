@@ -65,7 +65,7 @@ extension GameStore {
 
         var party: [Combatant] = []
         for mon in leagueParty(region) { party.append(await combatant(for: mon)) }
-        let players = LeagueRules.applyCarriedHP(party, carried: run.carriedHP)
+        let players = LeagueRules.applyCarriedHP(withRotation(party), carried: run.carriedHP)
         guard !players.isEmpty else {
             extras.update { $0.leagueRun = nil }
             objectWillChange.send()

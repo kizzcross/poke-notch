@@ -154,6 +154,8 @@ extension GameStore {
         }
         intro.append("\(leagueSpeaker(gym)): \(gym.intro)")
         intro.append("You're on neutral ground: no gym bonus here.")
+        // The rotation: some of your party fight stronger or weaker (RotationRules).
+        players = withRotation(players)
         let session = BattleSession(gym: arena, player: players, opponent: opponents,
                                     seed: UInt64(Date().timeIntervalSince1970 * 1000), opponentVariety: 0.05, intro: intro)
         let fighters = players.map(\.id)

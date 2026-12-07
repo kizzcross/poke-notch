@@ -1,0 +1,187 @@
+//
+//  RotationTests.swift
+//  PokeNotchTests
+//
+//  Two-week rotations: no bans, only stronger or weaker Pokémon.
+//
+
+import Foundation
+import Testing
+@testable import PokeNotch
+
+struct RotationTests {
+    private var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "America/Sao_Paulo")!
+        return c
+    }
+
+    private func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: y, month: m, day: d, hour: h))!
+    }
+
+    private func member(_ name: String, _ species: Int, _ types: [String]) -> RotationMember {
+        RotationMember(id: name, name: name, speciesID: species, types: types)
+    }
+
+    private func rotation(_ id: String, featured: [String] = ["ice", "flying"]) -> Rotation {
+        let set = RotationCalendar.ruleSets.first { $0.id == id }!
+        return Rotation(number: 0, start: Date(), end: Date(), ruleSet: set, featured: featured)
+    }
+
+    // MARK: Calendar
+
+    @Test func everyRotationLastsTwoWeeksFromAMonday() {
+        let r = RotationCalendar.current(at: date(2026, 12, 7), calendar: calendar)
+        #expect(calendar.component(.weekday, from: r.start) == 2)   // Monday
+        #expect(calendar.dateComponents([.day], from: r.start, to: r.end).day == 14)
+        // The whole fortnight is the same rotation; the Monday after is the next one.
+        #expect(RotationCalendar.number(at: date(2026, 12, 20, 23), calendar: calendar) == r.number)
+        #expect(RotationCalendar.number(at: date(2026, 12, 21, 0), calendar: calendar) == r.number + 1)
+        #expect(RotationCalendar.daysLeft(r, at: date(2026, 12, 20), calendar: calendar) == 1)
+        #expect(RotationCalendar.daysLeft(r, at: r.start, calendar: calendar) == 14)
+    }
+
+    @Test func rotationsChangeRulesAndFeaturedTypes() {
+        let a = RotationCalendar.rotation(number: 24, calendar: calendar)
+        let b = RotationCalendar.rotation(number: 25, calendar: calendar)
+        #expect(a.ruleSet != b.ruleSet)
+        #expect(a.featured != b.featured)
+        // Every type is featured once in nine rotations.
+        #expect(Set(RotationCalendar.featuredPairs.flatMap { $0 }).count == 18)
+    }
+
+    @Test func everyRuleSetCountsLegendariesMythicalsAndStarters() {
+        for set in RotationCalendar.ruleSets {
+            for group in RotationGroup.allCases {
+                let counted = set.clauses.contains {
+                    switch $0 {
+                    case let .limit(g, _, _), let .boost(g, _): return g == group
+                    default: return false
+                    }
+                }
+                #expect(counted, "\(set.name) says nothing about \(group.plural)")
+            }
+        }
+    }
+
+    // MARK: Who is what
+
+    @Test func mythicalsAreNotLegendaries() {
+        #expect(RotationRules.isMythical(151))      // Mew
+        #expect(!RotationRules.isLegendary(151))
+        #expect(RotationRules.isLegendary(150))     // Mewtwo
+        #expect(!RotationRules.isMythical(150))
+        #expect(!RotationRules.isLegendary(25) && !RotationRules.isMythical(25))
+    }
+
+    @Test func startersIncludeTheirEvolutions() {
+        #expect(RotationRules.isStarter(4))         // Charmander
+        #expect(RotationRules.isStarter(6))         // Charizard
+        #expect(RotationRules.isStarter(908))       // Meowscarada
+        #expect(!RotationRules.isStarter(25))       // Pikachu is a partner, not a starter
+        #expect(!RotationRules.isStarter(149))
+    }
+
+    // MARK: Verdicts
+
+    @Test func noBansOnlyWeakerPokemonPastTheLimit() {
+        let party = [member("Mewtwo", 150, ["psychic"]), member("Lugia", 249, ["psychic", "flying"]),
+                     member("Mew", 151, ["psychic"]), member("Snorlax", 143, ["normal"])]
+        let v = RotationRules.judge(party, under: rotation("classic", featured: ["fire", "water"]))
+        // Everyone is still in the party; the second legendary is weaker.
+        #expect(v.modifiers.count == 4)
+        #expect(v.modifier("Mewtwo") == 0)
+        #expect(v.modifier("Lugia") < 0)
+        // Mew is a mythical: its own limit (one), so it's at full power.
+        #expect(v.modifier("Mew") == 0)
+        #expect(v.modifier("Snorlax") == 0)
+    }
+
+    @Test func partyOrderDecidesWhoFightsAtFullPower() {
+        let party = [member("Lugia", 249, ["psychic", "flying"]), member("Mewtwo", 150, ["psychic"])]
+        let v = RotationRules.judge(party, under: rotation("classic", featured: ["fire", "water"]))
+        #expect(v.modifier("Lugia") == 0)
+        #expect(v.modifier("Mewtwo") < 0)
+    }
+
+    @Test func inGrassrootsALegendaryPartyIsWorseThanOneWithout() {
+        let r = rotation("grassroots", featured: ["fire", "water"])
+        let legends = RotationRules.judge([member("Mewtwo", 150, ["psychic"]), member("Celebi", 251, ["psychic", "grass"]),
+                                           member("Snorlax", 143, ["normal"])], under: r)
+        let plain = RotationRules.judge([member("Alakazam", 65, ["psychic"]), member("Espeon", 196, ["psychic"]),
+                                         member("Snorlax", 143, ["normal"])], under: r)
+        #expect(legends.modifier("Mewtwo") <= -0.2)
+        #expect(legends.modifier("Celebi") <= -0.2)
+        #expect(legends.modifier("Snorlax") == 0)   // no bonus while legends are in
+        #expect(plain.average > 0.09)
+        #expect(plain.average > legends.average)
+    }
+
+    @Test func legendsCupFavorsLegendaries() {
+        let v = RotationRules.judge([member("Mewtwo", 150, ["psychic"]), member("Lugia", 249, ["psychic", "flying"])],
+                                    under: rotation("legends", featured: ["fire", "water"]))
+        #expect(v.modifier("Mewtwo") > 0)
+        #expect(v.modifier("Lugia") > 0)
+    }
+
+    @Test func starterCountMatters() {
+        let party = [member("Charizard", 6, ["fire", "flying"]), member("Blastoise", 9, ["water"]),
+                     member("Venusaur", 3, ["grass", "poison"])]
+        let classic = RotationRules.judge(party, under: rotation("classic", featured: ["dragon", "fairy"]))
+        #expect(classic.modifier("Charizard") == 0)
+        #expect(classic.modifier("Blastoise") == 0)
+        #expect(classic.modifier("Venusaur") < 0)    // the third starter
+        let cup = RotationRules.judge(party, under: rotation("starter", featured: ["dragon", "fairy"]))
+        #expect(party.allSatisfy { cup.modifier($0.id) > 0 })
+    }
+
+    @Test func featuredTypesAndCompositionBonuses() {
+        let party = [member("Lapras", 131, ["water", "ice"]), member("Vaporeon", 134, ["water"]),
+                     member("Gyarados", 130, ["water", "flying"]), member("Pikachu", 25, ["electric"])]
+        let union = RotationRules.judge(party, under: rotation("union", featured: ["ice", "flying"]))
+        #expect(union.modifier("Vaporeon") > 0)                                 // water ×3
+        #expect(union.modifier("Lapras") > union.modifier("Vaporeon"))          // + featured Ice
+        #expect(union.modifier("Pikachu") == 0)
+        let rainbow = RotationRules.judge(party, under: rotation("rainbow", featured: ["fire", "water"]))
+        // water, ice, flying, electric = 4 types: not enough for Variety.
+        #expect(rainbow.effects.contains { $0.status == .missed })
+    }
+
+    @Test func changesAreCapped() {
+        // Starter Cup + featured Fire & Water + nothing else: Charizard +12% +10%.
+        let v = RotationRules.judge([member("Charizard", 6, ["fire", "flying"])], under: rotation("starter", featured: ["fire", "flying"]))
+        #expect(v.modifier("Charizard") <= RotationBalance.maxBonus)
+        #expect(v.modifier("Charizard") > 0.2)
+    }
+
+    @Test func risingStarsAreThoseThatCanStillEvolve() {
+        let v = RotationRules.judge([member("Charmeleon", 5, ["fire"]), member("Charizard", 6, ["fire", "flying"])],
+                                    under: rotation("rising", featured: ["dragon", "fairy"]))
+        #expect(v.modifier("Charmeleon") > 0)
+        #expect(v.modifier("Charizard") == 0)
+    }
+
+    // MARK: In battle
+
+    @Test func theChangeScalesEveryStatAndTheMegaForm() {
+        let stats = BattleStats(maxHP: 100, attack: 100, defense: 100, spAttack: 100, spDefense: 100, speed: 100)
+        let c = Combatant(id: "a", name: "A", types: ["fire"], level: 50, stats: stats, spritePath: nil,
+                          mega: MegaTransform(name: "Mega A", types: ["fire"], stats: stats, spritePath: nil))
+        let up = RotationRules.boosted(c, modifier: 0.10)
+        #expect(up.stats.attack == 110 && up.stats.maxHP == 110 && up.hp == 110)
+        #expect(up.mega?.stats.speed == 110)
+        let down = RotationRules.boosted(c, modifier: -0.15)
+        #expect(down.stats.defense == 85)
+        #expect(RotationRules.boosted(c, modifier: 0) == c)
+    }
+
+    @Test func wordsReadWell() {
+        #expect(RotationRules.signed(0.1) == "+10%")
+        #expect(RotationRules.signed(-0.15) == "−15%")
+        #expect(RotationRules.listed(["A", "B", "C"]) == "A, B and C")
+        #expect(RotationRules.title(.limit(.legendary, fullPower: 1, penalty: 0.15)) == "Legendaries: 1")
+        #expect(RotationRules.title(.limit(.starter, fullPower: RotationBalance.noLimit, penalty: 0.1)) == "Starters: any")
+        #expect(RotationRules.rule(.limit(.mythical, fullPower: 0, penalty: 0.15)).contains("−15%"))
+    }
+}

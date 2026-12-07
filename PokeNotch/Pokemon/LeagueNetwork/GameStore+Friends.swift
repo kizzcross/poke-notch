@@ -110,6 +110,12 @@ extension GameStore {
         if !pass.intro.isEmpty { intro.append("\(pass.speaker): \(pass.intro)") }
         if let gym = regionLeague(region).gym { intro.append("\(leagueSpeaker(gym)): \(gym.intro)") }
         intro.append(even.map { "It's an even match: everyone battles at level \($0)." } ?? "It's a friendly battle: both teams fight exactly as they are.")
+        // The rotation is the same for everyone: it applies to both teams.
+        let rotation = currentRotation()
+        players = withRotation(players)
+        let theirs = RotationRules.judge(await friendRotationMembers(pass.team), under: rotation)
+        opponents = opponents.map { RotationRules.boosted($0, modifier: theirs.modifier($0.id)) }
+        intro.append("\(rotation.name) rules apply to both teams.")
         let session = BattleSession(gym: arena, player: players, opponent: opponents,
                                     seed: UInt64(Date().timeIntervalSince1970 * 1000), opponentVariety: 0.1, intro: intro)
         let fighters = players.map(\.id)
@@ -118,6 +124,18 @@ extension GameStore {
         }
         battle = session
         session.start()
+    }
+
+    /// A friend's team as the rotation sees it (ids match their fighters').
+    private func friendRotationMembers(_ team: [FriendMon]) async -> [RotationMember] {
+        var out: [RotationMember] = []
+        for (i, m) in team.enumerated() {
+            let resolved = try? await repository.resolve(idOrName: String(m.id), shiny: m.shiny)
+            out.append(RotationMember(id: "friend-\(i)", name: m.nickname.isEmpty ? (resolved?.name ?? "#\(m.id)") : m.nickname,
+                                      speciesID: resolved?.speciesID ?? m.id,
+                                      types: resolved?.types ?? LeaguePool.types(of: m.id) ?? ["normal"]))
+        }
+        return out
     }
 
     /// One of yours, at its own level or at everyone's.
