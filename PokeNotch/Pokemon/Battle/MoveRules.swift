@@ -294,6 +294,11 @@ nonisolated enum MoveRules {
         "dark-void": m.acc(50).puts(.sleep),
 
         // Normal
+        "fake-out": m.prio(3).flinch(100).special(.firstTurnOnly),
+        "tri-attack": m.burn(7).par(7).frz(6), // 20%: one of the three
+        "thrash": m.special(.rampage),
+        "super-fang": m.acc(90).special(.halfHP),
+        "double-hit": m.acc(90).hits(2...2),
         "quick-attack": m.prio(1),
         "rapid-spin": m.selfRaise(.speed),
         "cut": m.acc(95),
@@ -314,6 +319,10 @@ nonisolated enum MoveRules {
         "giga-impact": m.acc(90).special(.recharge),
 
         // Fire
+        "torch-song": m.raise(.spAttack),
+        "pyro-ball": m.acc(90).burn(10).thaws(),
+        "bitter-blade": m.drain(0.5),
+        "armor-cannon": m.selfDrop((.defense, 1), (.spDefense, 1)),
         "ember": m.burn(10),
         "fire-spin": m.acc(85).special(.binding),
         "flame-charge": m.selfRaise(.speed),
@@ -332,6 +341,10 @@ nonisolated enum MoveRules {
         "overheat": m.acc(90).selfDrop((.spAttack, 2)),
 
         // Water
+        "flip-turn": m.special(.uTurn),
+        "wave-crash": m.recoil(1.0 / 3),
+        "snipe-shot": m.highCrit(),
+        "water-spout": m.power(.hpScaled),
         "bubble": m.lower(.speed, 1, 10),
         "aqua-jet": m.prio(1),
         "water-pulse": m.confuse(20),
@@ -349,6 +362,8 @@ nonisolated enum MoveRules {
         "hydro-cannon": m.acc(90).special(.recharge),
 
         // Electric
+        "zing-zap": m.flinch(30),
+        "electroweb": m.acc(95).lower(.speed),
         "nuzzle": m.par(100),
         "thunder-shock": m.par(10),
         "charge-beam": m.acc(90).raise(.spAttack, 1, 70),
@@ -366,6 +381,8 @@ nonisolated enum MoveRules {
         "zap-cannon": m.acc(50).par(100),
 
         // Grass
+        "flower-trick": m.acc(nil).alwaysCrits(),
+        "drum-beating": m.lower(.speed),
         "absorb": m.drain(0.5),
         "bullet-seed": m.hits(multi),
         "mega-drain": m.drain(0.5),
@@ -385,6 +402,8 @@ nonisolated enum MoveRules {
         "leaf-storm": m.acc(90).selfDrop((.spAttack, 2)),
 
         // Ice
+        "ice-hammer": m.acc(90).selfDrop((.speed, 1)),
+        "mountain-gale": m.acc(85).flinch(30),
         "icicle-spear": m.hits(multi),
         "powder-snow": m.frz(10),
         "ice-shard": m.prio(1),
@@ -400,6 +419,10 @@ nonisolated enum MoveRules {
         "blizzard": m.acc(70).frz(10),
 
         // Fighting
+        "seismic-toss": m.special(.levelDamage),
+        "axe-kick": m.acc(90).confuse(30).special(.crashOnMiss),
+        "double-kick": m.hits(2...2),
+        "triple-arrows": m.highCrit().lower(.defense, 1, 50).flinch(30),
         "rock-smash": m.lower(.defense, 1, 50),
         "mach-punch": m.prio(1),
         "vacuum-wave": m.prio(1),
@@ -422,6 +445,9 @@ nonisolated enum MoveRules {
         "high-jump-kick": m.acc(90).special(.crashOnMiss),
 
         // Poison
+        "poison-sting": m.psn(30),
+        "barb-barrage": m.power(.venoshock).psn(50),
+        "dire-claw": m.highCrit().psn(20).par(20).fx(19, .status(.sleep)), // 50%: one of the three
         "smog": m.acc(70).psn(40),
         "acid": m.lower(.spDefense, 1, 10),
         "poison-fang": m.fx(50, .status(.badPoison)),
@@ -436,6 +462,7 @@ nonisolated enum MoveRules {
         "gunk-shot": m.acc(80).psn(30),
 
         // Ground
+        "bone-rush": m.acc(90).hits(2...5),
         "mud-slap": m.lower(.accuracy),
         "sand-tomb": m.acc(85).special(.binding),
         "bonemerang": m.acc(90).hits(2...2),
@@ -469,6 +496,8 @@ nonisolated enum MoveRules {
         "sky-attack": m.acc(90).highCrit().flinch(30).special(.charge(semiInvulnerable: false, boost: nil)),
 
         // Psychic
+        "psyshield-bash": m.acc(90).raise(.defense),
+        "dream-eater": m.drain(0.5).special(.onlyAsleep),
         "confusion": m.confuse(10),
         "psybeam": m.confuse(10),
         "psycho-cut": m.highCrit(),
@@ -479,6 +508,7 @@ nonisolated enum MoveRules {
         "psystrike": m.targetDefense(),
 
         // Bug
+        "infestation": m.special(.binding),
         "pin-missile": m.acc(95).hits(multi),
         "twineedle": m.hits(2...2).psn(20),
         "fury-cutter": m.acc(95).special(.furyCutter),
@@ -510,6 +540,7 @@ nonisolated enum MoveRules {
         "rock-wrecker": m.acc(90).special(.recharge),
 
         // Ghost
+        "night-shade": m.special(.levelDamage),
         "lick": m.par(30),
         "astonish": m.flinch(30),
         "shadow-sneak": m.prio(1),
@@ -542,6 +573,8 @@ nonisolated enum MoveRules {
         "dragon-energy": m.power(.hpScaled),
 
         // Dark
+        "kowtow-cleave": m.acc(nil),
+        "false-surrender": m.acc(nil),
         "payback": m.power(.payback),
         "snarl": m.acc(95).lower(.spAttack),
         "bite": m.flinch(30),
@@ -559,6 +592,8 @@ nonisolated enum MoveRules {
         "foul-play": m.targetAttack(),
 
         // Steel
+        "make-it-rain": m.selfDrop((.spAttack, 1)),
+        "spin-out": m.selfDrop((.speed, 2)),
         "bullet-punch": m.prio(1),
         "metal-claw": m.acc(95).raise(.attack, 1, 10),
         "magnet-bomb": m.acc(nil),
