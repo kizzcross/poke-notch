@@ -582,6 +582,8 @@ nonisolated struct BattleEngine: Sendable {
         if rules.special == .firstTurnOnly, user.volatile.turnsOut > 0 { return 0 }
         guard Self.effectiveness(move, against: foe) > 0 else { return 0 }
         if rules.special == .halfHP { return Double(max(1, foe.hp / 2)) * Double(rules.accuracy ?? 100) / 100 }
+        if rules.special == .levelDamage { return Double(min(foe.hp, user.level)) * Double(rules.accuracy ?? 100) / 100 }
+        if rules.special == .onlyAsleep, foe.status != .sleep { return 0 }
         let movePower = power(of: move, side: side, user: user, foe: foe)
         var score = Double(Self.damage(attacker: user, defender: foe, move: move, power: movePower, critical: false, roll: 93))
         score *= Double(rules.accuracy ?? 100) / 100
@@ -701,6 +703,7 @@ nonisolated struct BattleEngine: Sendable {
         switch rules.special {
         case .firstTurnOnly: failed = team(side)[i].volatile.turnsOut > 0
         case .suckerPunch: failed = acted.contains(foeSide) || target.volatile.mustRecharge
+        case .onlyAsleep: failed = target.isFainted || target.status != .sleep
         default: failed = target.isFainted
         }
         if failed { return events + [.failed] + missed(move, side: side, user: i) }
@@ -739,9 +742,10 @@ nonisolated struct BattleEngine: Sendable {
         let count = hitCount(rules.hits)
         var landed = 0, total = 0
         while landed < count, !team(foeSide)[t].isFainted {
-            if rules.special == .halfHP {
-                // Half its HP, whatever its stats and types (no critical hits).
-                let dealt = hurt(foeSide, t, max(1, team(foeSide)[t].hp / 2))
+            if rules.fixedDamage {
+                // Half its HP, or the user's level, whatever its stats and types (no critical hits).
+                let amount = rules.special == .halfHP ? max(1, team(foeSide)[t].hp / 2) : team(side)[i].level
+                let dealt = hurt(foeSide, t, amount)
                 hitByFoe.insert(foeSide)
                 total += dealt
                 landed += 1
@@ -760,7 +764,7 @@ nonisolated struct BattleEngine: Sendable {
                                   effectiveness: effectiveness, critical: critical, hp: team(foeSide)[t].hpFraction))
         }
         if count > 1 { events.append(.multiHit(count: landed)) }
-        if effectiveness != 1, rules.special != .halfHP { events.append(.effective(effectiveness)) }
+        if effectiveness != 1, !rules.fixedDamage { events.append(.effective(effectiveness)) }
         mutate(side) {
             $0[i].volatile.lastMoveFailed = false
             $0[i].volatile.furyCutterChain = rules.special == .furyCutter ? min(2, $0[i].volatile.furyCutterChain + 1) : 0

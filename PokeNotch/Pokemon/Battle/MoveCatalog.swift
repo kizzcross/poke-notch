@@ -197,9 +197,13 @@ nonisolated enum MoveCatalog {
     static let maxStatus = 2
 
     /// How strong a move counts when choosing the automatic four: its power, or a
-    /// fair stand-in for the moves that take half the target's HP.
+    /// fair stand-in for the moves that take half the target's HP or the user's level.
     static func rankPower(_ move: BattleMove) -> Int {
-        move.rules.special == .halfHP ? 90 : move.power
+        switch move.rules.special {
+        case .halfHP: 90
+        case .levelDamage: 65
+        default: move.power
+        }
     }
 
     static func move(_ id: String) -> BattleMove? { all[id] }
@@ -219,7 +223,9 @@ nonisolated enum MoveCatalog {
         let learned = learnable(learnset: learnset, level: level).map(adapt)
         var picked: [BattleMove] = []
         var perType: [String: Int] = [:]
-        for move in learned where !move.isStatus && picked.count < 4 && perType[move.type, default: 0] < maxPerType {
+        // Dream Eater only when you pick it: on its own it rarely has a sleeping target.
+        for move in learned where !move.isStatus && move.rules.special != .onlyAsleep
+            && picked.count < 4 && perType[move.type, default: 0] < maxPerType {
             picked.append(move)
             perType[move.type, default: 0] += 1
         }

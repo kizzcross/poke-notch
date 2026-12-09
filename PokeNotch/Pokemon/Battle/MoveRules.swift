@@ -119,6 +119,10 @@ nonisolated enum MoveSpecial: Sendable, Equatable {
     case stealBoosts
     /// Nature's Madness, Ruination: takes half the target's HP, whatever its stats.
     case halfHP
+    /// Seismic Toss, Night Shade: as much damage as the user's level.
+    case levelDamage
+    /// Dream Eater: only works on a sleeping target.
+    case onlyAsleep
 }
 
 /// Moves whose power depends on the situation.
@@ -168,6 +172,10 @@ nonisolated struct MoveData: Sendable, Equatable {
     var hitsSemiInvulnerable: [String: Double] = [:]
     /// A status move aimed at the foe: the condition it gives (Dark Void: sleep).
     var inflicts: MajorStatus?
+
+    /// Damage that ignores stats and types (Super Fang, Seismic Toss…): no critical
+    /// hits, no "super effective" (immunities still count).
+    var fixedDamage: Bool { special == .halfHP || special == .levelDamage }
 
     /// Can it drive a battle on its own with no drawback (for fallback movesets)?
     var isPlain: Bool {
@@ -583,7 +591,7 @@ extension BattleMove {
     nonisolated var categoryTag: String { isStatus ? "STA" : (physical ? "PHY" : "SPE") }
 
     /// Its power as the games list it ("—" when it has none of its own).
-    nonisolated var powerText: String { isStatus || rules.special == .halfHP ? "—" : "\(power)" }
+    nonisolated var powerText: String { isStatus || rules.fixedDamage ? "—" : "\(power)" }
 
     /// What a status move does: "Attack +2", "Attack +1, Speed +1", "Foe sleeps"… (nil for attacks).
     nonisolated var statusSummary: String? {
