@@ -177,7 +177,7 @@ extension GameStore {
         return Combatant(id: id, name: resolved?.name ?? "#\(m.species)", types: types, level: m.level,
                          stats: BattleStats.compute(base: base, level: m.level, training: training),
                          spritePath: resolved?.spriteLocalPath,
-                         moves: await moveset(pokemonID: pokemonID, level: m.level, types: types), pokemonID: pokemonID)
+                         moves: await moveset(pokemonID: pokemonID, level: m.level, types: types, trainer: true), pokemonID: pokemonID)
     }
 
     /// Pays out a hand-fought battle and returns the closing dialog pages.

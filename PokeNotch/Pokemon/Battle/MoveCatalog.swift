@@ -19,8 +19,11 @@ nonisolated struct BattleMove: Codable, Sendable, Equatable, Hashable {
 
     /// "thunder-punch" → "Thunder Punch".
     var displayName: String {
-        id.split(separator: "-").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
+        MoveCatalog.names[id] ?? id.split(separator: "-").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
     }
+
+    /// Swords Dance & co.: no power, it only raises the user's stats.
+    var isStatus: Bool { power == 0 }
 }
 
 /// A level-up move entry from a Pokémon's learnset.
@@ -126,25 +129,48 @@ nonisolated enum MoveCatalog {
 
     /// Moves only certain Pokémon learn (a fusion's, a form's). Kept apart so a Pokémon
     /// whose learnset couldn't be read never gets them from `fallback`.
+    /// Legendary and Mythical Pokémon's own moves are here too (see SignatureMoves).
+    /// Nature's Madness and Ruination take half the target's HP: their power (1) is
+    /// only a placeholder.
     private static let signature: [String: [(String, Int, Bool)]] = [
         "normal": [("judgment", 100, false), ("multi-attack", 120, true), ("techno-blast", 120, false),
-                   ("revelation-dance", 90, false)],
-        "fire": [("fusion-flare", 100, false)],
-        "electric": [("fusion-bolt", 100, true), ("wildbolt-storm", 100, false)],
+                   ("revelation-dance", 90, false), ("crush-grip", 120, true), ("tera-starstorm", 120, false)],
+        "fire": [("fusion-flare", 100, false), ("sacred-fire", 100, true), ("blue-flare", 130, false),
+                 ("magma-storm", 100, false), ("v-create", 180, true)],
+        "water": [("origin-pulse", 110, false), ("steam-eruption", 110, false), ("surging-strikes", 25, true)],
+        "electric": [("fusion-bolt", 100, true), ("wildbolt-storm", 100, false), ("bolt-strike", 130, true),
+                     ("plasma-fists", 100, true), ("thunder-cage", 80, false), ("electro-drift", 100, false)],
         "grass": [("seed-flare", 120, false), ("ivy-cudgel", 100, true)],
         "ice": [("freeze-shock", 140, true), ("ice-burn", 140, false), ("glaciate", 65, false),
                 ("glacial-lance", 120, true)],
-        "fighting": [("sacred-sword", 90, true)],
+        "fighting": [("sacred-sword", 90, true), ("secret-sword", 85, false), ("collision-course", 100, true),
+                     ("thunderous-kick", 90, true)],
+        "poison": [("malignant-chain", 100, false)],
         "ground": [("thousand-arrows", 90, true), ("thousand-waves", 90, true), ("lands-wrath", 90, true),
-                   ("sandsear-storm", 100, false)],
+                   ("sandsear-storm", 100, false), ("precipice-blades", 120, true)],
         "flying": [("bleakwind-storm", 100, false)],
         "psychic": [("photon-geyser", 100, false), ("prismatic-laser", 160, false), ("psycho-boost", 140, false),
-                    ("hyperspace-hole", 80, false)],
-        "ghost": [("moongeist-beam", 100, false), ("astral-barrage", 120, false)],
-        "dark": [("hyperspace-fury", 100, true)],
-        "steel": [("behemoth-blade", 100, true), ("behemoth-bash", 100, true)],
-        "fairy": [("springtide-storm", 100, false)],
+                    ("hyperspace-hole", 80, false), ("mist-ball", 95, false), ("luster-purge", 95, false),
+                    ("freezing-glare", 90, false)],
+        "rock": [("diamond-storm", 100, true)],
+        "ghost": [("moongeist-beam", 100, false), ("astral-barrage", 120, false), ("spectral-thief", 90, true)],
+        "dragon": [("dynamax-cannon", 100, false)],
+        "dark": [("hyperspace-fury", 100, true), ("wicked-blow", 75, true), ("ruination", 1, false)],
+        "steel": [("behemoth-blade", 100, true), ("behemoth-bash", 100, true), ("double-iron-bash", 60, true)],
+        "fairy": [("springtide-storm", 100, false), ("natures-madness", 1, false)],
     ]
+
+    /// Moves that only raise the user's stats: just the famous ones. Your Pokémon use
+    /// one when you pick it; trainers' Pokémon carry one when it suits their attacks
+    /// (`setupMove`). The engine decides when it's worth a turn (BattleEngine).
+    static let statusMoves: [(id: String, type: String)] = [
+        ("swords-dance", "normal"), ("dragon-dance", "dragon"), ("nasty-plot", "dark"), ("calm-mind", "psychic"),
+        ("bulk-up", "fighting"), ("quiver-dance", "bug"), ("shell-smash", "normal"), ("agility", "psychic"),
+        ("geomancy", "fairy"),
+    ]
+
+    /// Names the slug doesn't spell right.
+    static let names: [String: String] = ["v-create": "V-create", "natures-madness": "Nature's Madness"]
 
     static let all: [String: BattleMove] = {
         var out: [String: BattleMove] = [:]
@@ -153,8 +179,24 @@ nonisolated enum MoveCatalog {
                 out[id] = BattleMove(id: id, type: type, power: power, physical: physical)
             }
         }
+        for (id, type) in statusMoves {
+            out[id] = BattleMove(id: id, type: type, power: 0, physical: false)
+        }
         return out
     }()
+
+    /// Bumped whenever moves are added, so saved learnsets (which keep only moves
+    /// listed here) are read again (GameStore.learnset).
+    static let version = 2
+
+    /// At most this many status moves among a Pokémon's four (it still has to attack).
+    static let maxStatus = 2
+
+    /// How strong a move counts when choosing the automatic four: its power, or a
+    /// fair stand-in for the moves that take half the target's HP.
+    static func rankPower(_ move: BattleMove) -> Int {
+        move.rules.special == .halfHP ? 90 : move.power
+    }
 
     static func move(_ id: String) -> BattleMove? { all[id] }
 
@@ -165,27 +207,27 @@ nonisolated enum MoveCatalog {
     /// (at most two per type, for coverage). Falls back to type-matched moves when
     /// the learnset yields nothing.
     /// `adapt`: what a move is like for this Pokémon (see FormMoves).
-    static func moveset(learnset: [LearnEntry], level: Int, types: [String],
+    /// `setup`: a trainer's Pokémon also carries one status move it has learned, when
+    /// that move suits its attacks (`setupMove`); yours only use the ones you pick.
+    static func moveset(learnset: [LearnEntry], level: Int, types: [String], setup: Bool = false,
                         adapt: (BattleMove) -> BattleMove = { $0 }) -> [BattleMove] {
-        var seen = Set<String>()
-        let learned = learnset
-            .filter { $0.level <= max(1, level) }
-            .compactMap { entry -> BattleMove? in
-                guard let move = all[entry.move], seen.insert(move.id).inserted else { return nil }
-                return adapt(move)
-            }
-            .sorted { $0.power != $1.power ? $0.power > $1.power : $0.id < $1.id }
+        let learned = learnable(learnset: learnset, level: level).map(adapt)
         var picked: [BattleMove] = []
         var perType: [String: Int] = [:]
-        for move in learned where picked.count < 4 && perType[move.type, default: 0] < maxPerType {
+        for move in learned where !move.isStatus && picked.count < 4 && perType[move.type, default: 0] < maxPerType {
             picked.append(move)
             perType[move.type, default: 0] += 1
         }
-        return picked.isEmpty ? fallback(types: types, level: level) : picked
+        if picked.isEmpty { return fallback(types: types, level: level) }
+        if setup, let boost = setupMove(among: learned, attacks: picked) {
+            if picked.count == 4 { picked.removeLast() }
+            picked.append(boost)
+        }
+        return picked
     }
 
     /// Every battle move the Pokémon has learned by `level`, strongest first
-    /// (what you can pick from when choosing its four moves).
+    /// (what you can pick from when choosing its four moves); status moves last.
     static func learnable(learnset: [LearnEntry], level: Int) -> [BattleMove] {
         var seen = Set<String>()
         return learnset
@@ -194,25 +236,49 @@ nonisolated enum MoveCatalog {
                 guard let move = all[entry.move], seen.insert(move.id).inserted else { return nil }
                 return move
             }
-            .sorted { $0.power != $1.power ? $0.power > $1.power : $0.id < $1.id }
+            .sorted { rankPower($0) != rankPower($1) ? rankPower($0) > rankPower($1) : $0.id < $1.id }
     }
 
-    /// The moves you picked (those it still knows, at most four, in your order);
-    /// any slot left open is filled with the automatic pick. Nothing picked = automatic.
+    /// The status move a trainer's Pokémon brings along: the first of these it has
+    /// learned that raises the stat its attacks use. Needs at least two attacks.
+    static func setupMove(among learned: [BattleMove], attacks: [BattleMove]) -> BattleMove? {
+        let damaging = attacks.filter { !$0.isStatus }
+        guard damaging.count >= 2 else { return nil }
+        let physical = damaging.filter(\.physical).count, special = damaging.count - physical
+        let known = Set(learned.filter(\.isStatus).map(\.id))
+        for id in setupPreference where known.contains(id) {
+            let raised = Set(MoveRules.data(for: id).selfChanges.filter { $0.stages > 0 }.map(\.stat))
+            let suits = (raised.contains(.attack) && physical > 0 && physical >= special)
+                || (raised.contains(.spAttack) && special > 0 && special >= physical)
+                || raised == [.speed]
+            if suits { return learned.first { $0.id == id } }
+        }
+        return nil
+    }
+
+    /// Strongest first; Agility only when nothing else suits.
+    private static let setupPreference = ["shell-smash", "quiver-dance", "dragon-dance", "geomancy", "swords-dance",
+                                          "nasty-plot", "calm-mind", "bulk-up", "agility"]
+
+    /// The moves you picked (those it still knows, at most four, in your order, at
+    /// most `maxStatus` status moves); any slot left open is filled with the automatic
+    /// pick. Nothing picked = automatic.
     /// `taught`: moves it knows besides its level-up ones (Gym Leaders' moves); they're
     /// only ever used when picked.
     static func moveset(learnset: [LearnEntry], level: Int, types: [String], chosen: [String],
-                        taught: [BattleMove] = [],
+                        taught: [BattleMove] = [], setup: Bool = false,
                         adapt: (BattleMove) -> BattleMove = { $0 }) -> [BattleMove] {
-        let auto = moveset(learnset: learnset, level: level, types: types, adapt: adapt)
+        let auto = moveset(learnset: learnset, level: level, types: types, setup: setup, adapt: adapt)
         let known = Dictionary((learnable(learnset: learnset, level: level).map(adapt) + taught).map { ($0.id, $0) },
                                uniquingKeysWith: { a, _ in a })
         var picked: [BattleMove] = []
         for id in chosen where picked.count < 4 {
-            if let move = known[id], !picked.contains(move) { picked.append(move) }
+            guard let move = known[id], !picked.contains(move) else { continue }
+            if move.isStatus, picked.filter(\.isStatus).count >= maxStatus { continue }
+            picked.append(move)
         }
         guard !picked.isEmpty else { return auto }
-        for move in auto where picked.count < 4 && !picked.contains(move) { picked.append(move) }
+        for move in auto where picked.count < 4 && !picked.contains(move) && !move.isStatus { picked.append(move) }
         return picked
     }
 

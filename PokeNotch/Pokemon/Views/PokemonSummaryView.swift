@@ -321,8 +321,8 @@ struct PokemonSummaryView: View {
                         TypeIcon(type: move.type, size: 12)
                         Text(move.displayName).font(.poke(11)).lineLimit(1).minimumScaleFactor(0.7)
                         Spacer(minLength: 2)
-                        Text(move.physical ? "PHY" : "SPE").font(.poke(8)).foregroundStyle(PokeUI.dim)
-                        Text("\(move.power)").font(.poke(10).monospacedDigit()).frame(width: 24, alignment: .trailing)
+                        Text(move.categoryTag).font(.poke(8)).foregroundStyle(PokeUI.dim)
+                        Text(move.powerText).font(.poke(10).monospacedDigit()).frame(width: 24, alignment: .trailing)
                     } else {
                         Text("—").font(.poke(11)).foregroundStyle(PokeUI.dim)
                         Spacer(minLength: 0)

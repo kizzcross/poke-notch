@@ -111,6 +111,10 @@ nonisolated enum MoveSpecial: Sendable, Equatable {
     case firstTurnOnly
     /// Sucker Punch: fails if the target already moved this turn or isn't attacking.
     case suckerPunch
+    /// Spectral Thief: takes the target's raised stats before it hits.
+    case stealBoosts
+    /// Nature's Madness, Ruination: takes half the target's HP, whatever its stats.
+    case halfHP
 }
 
 /// Moves whose power depends on the situation.
@@ -127,6 +131,8 @@ nonisolated enum PowerRule: Sendable, Equatable {
     case lashOut         // ×2 if the user's stats were lowered this turn
     case stompingTantrum // ×2 if the user's last move failed
     case hpScaled        // power × HP left (Dragon Energy)
+    case targetHPScaled  // power × the target's HP left (Crush Grip)
+    case superEffectiveBoost // ×4/3 when it's super effective (Collision Course, Electro Drift)
 }
 
 nonisolated struct MoveData: Sendable, Equatable {
@@ -231,6 +237,44 @@ nonisolated enum MoveRules {
         "wildbolt-storm": m.acc(80).par(20),
         "sandsear-storm": m.acc(80).burn(20),
         "springtide-storm": m.acc(80).lower(.attack, 1, 30),
+        "sacred-fire": m.acc(95).burn(50).thaws(),
+        "origin-pulse": m.acc(85),
+        "precipice-blades": m.acc(85),
+        "blue-flare": m.acc(85).burn(20),
+        "bolt-strike": m.acc(85).par(20),
+        "magma-storm": m.acc(75).special(.binding),
+        "crush-grip": m.power(.targetHPScaled),
+        "mist-ball": m.lower(.spAttack, 1, 50),
+        "luster-purge": m.lower(.spDefense, 1, 50),
+        "v-create": m.acc(95).selfDrop((.defense, 1), (.spDefense, 1), (.speed, 1)),
+        "secret-sword": m.targetDefense(),
+        "diamond-storm": m.acc(95).raise(.defense, 2, 50),
+        "steam-eruption": m.acc(95).burn(30).thaws(),
+        "spectral-thief": m.special(.stealBoosts),
+        "double-iron-bash": m.hits(2...2).flinch(30),
+        "wicked-blow": m.alwaysCrits(),
+        "surging-strikes": m.hits(3...3).alwaysCrits(),
+        "thunder-cage": m.acc(90).special(.binding),
+        "collision-course": m.power(.superEffectiveBoost),
+        "electro-drift": m.power(.superEffectiveBoost),
+        "malignant-chain": m.fx(50, .status(.badPoison)),
+        "natures-madness": m.acc(90).special(.halfHP),
+        "ruination": m.acc(90).special(.halfHP),
+        "freezing-glare": m.frz(10),
+        "thunderous-kick": m.lower(.defense),
+
+        // Status moves: they never miss and only raise the user's stats.
+        "swords-dance": m.acc(nil).selfRaise(.attack, 2),
+        "dragon-dance": m.acc(nil).selfRaise(.attack).selfRaise(.speed),
+        "nasty-plot": m.acc(nil).selfRaise(.spAttack, 2),
+        "calm-mind": m.acc(nil).selfRaise(.spAttack).selfRaise(.spDefense),
+        "bulk-up": m.acc(nil).selfRaise(.attack).selfRaise(.defense),
+        "quiver-dance": m.acc(nil).selfRaise(.spAttack).selfRaise(.spDefense).selfRaise(.speed),
+        "shell-smash": m.acc(nil).selfDrop((.defense, 1), (.spDefense, 1))
+            .selfRaise(.attack, 2).selfRaise(.spAttack, 2).selfRaise(.speed, 2),
+        "agility": m.acc(nil).selfRaise(.speed, 2),
+        "geomancy": m.acc(nil).special(.charge(semiInvulnerable: false, boost: nil))
+            .selfRaise(.spAttack, 2).selfRaise(.spDefense, 2).selfRaise(.speed, 2),
 
         // Normal
         "quick-attack": m.prio(1),
@@ -525,6 +569,20 @@ nonisolated enum MoveRules {
 extension BattleMove {
     /// How this move behaves in battle.
     nonisolated var rules: MoveData { MoveRules.data(for: id) }
+
+    /// The games' category tag: PHY, SPE or STA (status).
+    nonisolated var categoryTag: String { isStatus ? "STA" : (physical ? "PHY" : "SPE") }
+
+    /// Its power as the games list it ("—" when it has none of its own).
+    nonisolated var powerText: String { isStatus || rules.special == .halfHP ? "—" : "\(power)" }
+
+    /// What a status move does: "Attack +2", "Attack +1, Speed +1"… (nil for attacks).
+    nonisolated var statusSummary: String? {
+        guard isStatus else { return nil }
+        return rules.selfChanges
+            .map { "\($0.stat.displayName) \($0.stages > 0 ? "+" : "−")\(abs($0.stages))" }
+            .joined(separator: ", ")
+    }
 
     /// What a Pokémon uses when it has nothing else.
     nonisolated static let struggle = BattleMove(id: "struggle", type: "normal", power: 50, physical: true)

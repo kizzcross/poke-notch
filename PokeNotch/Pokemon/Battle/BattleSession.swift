@@ -500,6 +500,12 @@ final class BattleSession: ObservableObject, Identifiable {
             }
             await say("\(who(side, index))'s \(stat.displayName) \(change)")
 
+        case let .statLimit(side, index, stat, up):
+            await say("\(who(side, index))'s \(stat.displayName) won't go any \(up ? "higher" : "lower")!", 1100)
+
+        case let .boostsStolen(side, index):
+            await say("\(who(side, index)) stole the target's boosted stats!", 1100)
+
         case let .statsReset(side, index):
             await say("\(who(side, index))'s stat changes were removed!")
 
@@ -550,6 +556,7 @@ final class BattleSession: ObservableObject, Identifiable {
             case "meteor-beam": "\(name) is overflowing with space power!"
             case "freeze-shock": "\(name) became cloaked in a freezing light!"
             case "ice-burn": "\(name) became cloaked in freezing air!"
+            case "geomancy": "\(name) is absorbing power!"
             default: "\(name) is charging up!"
             }
             if case .charge(true, _) = move.rules.special {
@@ -558,8 +565,12 @@ final class BattleSession: ObservableObject, Identifiable {
             await say(text, 1150)
 
         case let .bound(side, index, move):
-            await say(move.id == "fire-spin" ? "\(who(side, index)) was trapped in the vortex!"
-                                             : "\(who(side, index)) was trapped by \(move.displayName)!")
+            let text = switch move.id {
+            case "fire-spin": "\(who(side, index)) was trapped in the vortex!"
+            case "magma-storm": "\(who(side, index)) became trapped by swirling magma!"
+            default: "\(who(side, index)) was trapped by \(move.displayName)!"
+            }
+            await say(text)
 
         case let .boundDamage(side, index, move, hp):
             message = "\(who(side, index)) is hurt by \(move.displayName)!"

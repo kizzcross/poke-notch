@@ -118,7 +118,7 @@ struct MovePicker: View {
                                         leader: showLessons ? leader(of: move) : nil)
                             }
                             .buttonStyle(.plain)
-                            .disabled(index == nil && selection.count >= 4)
+                            .disabled(index == nil && (selection.count >= 4 || statusFull(move)))
                             .help(help(for: move, picked: index != nil))
                         }
                     }
@@ -151,14 +151,24 @@ struct MovePicker: View {
     private func help(for move: BattleMove, picked: Bool) -> String {
         if picked { return "Take \(move.displayName) out" }
         if selection.count >= 4 { return "Take a move out first" }
+        if statusFull(move) { return "Two moves like this at most: \(mon.displayName) still has to attack" }
+        if let stats = move.statusSummary {
+            return "Use \(move.displayName) (\(stats)). It's used when it's safe, before attacking."
+        }
         return leader(of: move).map { "Teach \(move.displayName), from \($0.leader), to \(mon.displayName)" } ?? "Use \(move.displayName)"
+    }
+
+    /// Picking this status move would go past MoveCatalog.maxStatus.
+    private func statusFull(_ move: BattleMove) -> Bool {
+        move.isStatus && !selection.contains(move.id)
+            && selection.compactMap(MoveCatalog.move).filter(\.isStatus).count >= MoveCatalog.maxStatus
     }
 
     private func toggle(_ move: BattleMove) {
         if let i = selection.firstIndex(of: move.id) {
             selection.remove(at: i)
             learnedLine = nil
-        } else if selection.count < 4 {
+        } else if selection.count < 4, !statusFull(move) {
             selection.append(move.id)
             if lessons.contains(move) { learnedLine = "\(mon.displayName) learned \(move.displayName)!" }
         } else {
@@ -195,8 +205,8 @@ private struct MoveRow: View {
             Text(move.displayName).font(.poke(9)).foregroundStyle(PokeUI.text).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 2)
             if let leader { BadgeIcon(gym: leader, earned: true, size: 12) }
-            Text(move.physical ? "PHY" : "SPE").font(.poke(7.5)).foregroundStyle(PokeUI.dim)
-            Text("\(move.power)").font(.poke(8.5).monospacedDigit()).foregroundStyle(PokeUI.dim)
+            Text(move.categoryTag).font(.poke(7.5)).foregroundStyle(move.isStatus ? PokeUI.gold.opacity(0.8) : PokeUI.dim)
+            Text(move.powerText).font(.poke(8.5).monospacedDigit()).foregroundStyle(PokeUI.dim)
                 .frame(width: 22, alignment: .trailing)
             if let mark {
                 Text("\(mark)").font(.poke(8)).foregroundStyle(PokeUI.ink)

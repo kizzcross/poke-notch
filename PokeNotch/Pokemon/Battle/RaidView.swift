@@ -453,7 +453,9 @@ private struct RaidArena: View {
     /// The attacker's move vs the boss: its best one, alternating with the runner-up
     /// so the fight doesn't repeat the same attack every time.
     private func raidMove(for mon: OwnedPokemon?) -> BattleMove {
-        let moves = mon.flatMap { movesets[$0.uuid] } ?? MoveCatalog.fallback(types: mon?.types ?? [], level: mon?.level ?? 1)
+        // Raid hits are attacks: Swords Dance & co. sit these out.
+        let moves = (mon.flatMap { movesets[$0.uuid] } ?? MoveCatalog.fallback(types: mon?.types ?? [], level: mon?.level ?? 1))
+            .filter { !$0.isStatus }
         let ranked = MoveCatalog.ranked(moves, attackerTypes: mon?.types ?? [], attack: 1, spAttack: 1,
                                         defenderTypes: raid.bossTypes, defense: 1, spDefense: 1)
         guard let best = ranked.first else { return BattleMove(id: "struggle", type: "normal", power: 50, physical: true) }

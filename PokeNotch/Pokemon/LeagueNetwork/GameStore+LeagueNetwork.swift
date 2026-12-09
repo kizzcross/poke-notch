@@ -620,7 +620,7 @@ extension GameStore {
             let pokemonID = resolved?.pokemonID ?? m.species
             let types = resolved?.types ?? LeaguePool.types(of: m.species) ?? ["normal"]
             let base = await baseStats(pokemonID: pokemonID)
-            let moves = await moveset(pokemonID: pokemonID, level: m.level, types: types)
+            let moves = await moveset(pokemonID: pokemonID, level: m.level, types: types, trainer: true)
             opponents.append(Combatant(id: "net-\(challenge.id)-\(i)", name: resolved?.name ?? "#\(m.species)", types: types,
                                        level: m.level, stats: BattleStats.compute(base: base, level: m.level, training: foe.training),
                                        spritePath: resolved?.spriteLocalPath, moves: moves, pokemonID: pokemonID))

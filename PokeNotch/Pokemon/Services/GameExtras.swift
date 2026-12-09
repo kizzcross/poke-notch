@@ -36,6 +36,10 @@ nonisolated struct GameExtrasState: Codable, Sendable {
     /// Level-up learnsets keyed by PokéAPI pokemon id (battle moves, offline).
     /// (Renamed from `learnsets`, whose entries used the wrong game's levels.)
     var learnsetCache: [Int: [LearnEntry]] = [:]
+    /// The MoveCatalog.version the saved learnsets are up to, and the ones saved
+    /// before it got new moves, still to be read again (GameStore.learnset).
+    var learnsetCatalog = MoveCatalog.version
+    var learnsetStale: Set<Int> = []
     /// A defeated raid boss waiting to be caught, and the Premier Balls earned.
     var raidCatchSpeciesID: Int?
     var raidCatchBalls = 0
@@ -112,6 +116,9 @@ nonisolated struct GameExtrasState: Codable, Sendable {
         energyCommitMark = try c.decodeIfPresent(Int.self, forKey: .energyCommitMark)
         baseStats = (try? c.decodeIfPresent([Int: BaseStats].self, forKey: .baseStats)) ?? [:]
         learnsetCache = (try? c.decodeIfPresent([Int: [LearnEntry]].self, forKey: .learnsetCache)) ?? [:]
+        // Saves from before the field kept learnsets of the first catalog.
+        learnsetCatalog = c.value(.learnsetCatalog, or: 1)
+        learnsetStale = c.value(.learnsetStale, or: [])
         raidCatchSpeciesID = try c.decodeIfPresent(Int.self, forKey: .raidCatchSpeciesID)
         raidCatchBalls = try c.decodeIfPresent(Int.self, forKey: .raidCatchBalls) ?? 0
         teamOrder = (try? c.decodeIfPresent([UUID].self, forKey: .teamOrder)) ?? []

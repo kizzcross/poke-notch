@@ -33,6 +33,7 @@ extension GameStore {
         migrateLegacyBadges()
         refillBattleEnergy()
         checkRaidTimeout()
+        refreshLearnsetsForNewMoves()
     }
 
     /// The first gym catalog keyed badges by type; convert them to official gym ids.
@@ -101,11 +102,27 @@ extension GameStore {
     }
 
     /// Level-up learnset (cached; fetched once from PokéAPI). Empty offline.
+    /// A saved one from before the catalog got new moves is read again once (the
+    /// saved one still serves while offline).
     func learnset(pokemonID: Int) async -> [LearnEntry] {
-        if let cached = extras.state.learnsetCache[pokemonID] { return cached }
-        guard let fetched = await repository.learnset(pokemonID: pokemonID) else { return [] }
-        extras.update { $0.learnsetCache[pokemonID] = fetched }
+        let cached = extras.state.learnsetCache[pokemonID]
+        if let cached, !extras.state.learnsetStale.contains(pokemonID) { return cached }
+        guard let fetched = await repository.learnset(pokemonID: pokemonID) else { return cached ?? [] }
+        extras.update {
+            $0.learnsetCache[pokemonID] = fetched
+            $0.learnsetStale.remove(pokemonID)
+        }
         return fetched
+    }
+
+    /// New moves in the catalog (Swords Dance, the legendaries' own moves…): every
+    /// learnset saved until now gets read again the next time it's needed.
+    func refreshLearnsetsForNewMoves() {
+        guard extras.state.learnsetCatalog < MoveCatalog.version else { return }
+        extras.update {
+            $0.learnsetStale.formUnion($0.learnsetCache.keys)
+            $0.learnsetCatalog = MoveCatalog.version
+        }
     }
 
     /// Gym Leaders' moves it can learn in the games (cached; looked up once). Empty offline.
@@ -119,9 +136,10 @@ extension GameStore {
     /// The Pokémon's real moveset at `level`: its four strongest learned moves, or
     /// the ones you picked (`chosen`). A Gym Leader's move works when it's picked and
     /// the Pokémon can learn it; `badges` says whose moves you've earned (nil = don't
-    /// check, for a friend's team).
+    /// check, for a friend's team). `trainer`: an opponent's Pokémon, which also
+    /// carries a status move that suits it (MoveCatalog.setupMove).
     func moveset(pokemonID: Int, level: Int, types: [String], chosen: [String] = [],
-                 badges: Set<String>? = nil, form: ItemForm? = nil) async -> [BattleMove] {
+                 badges: Set<String>? = nil, form: ItemForm? = nil, trainer: Bool = false) async -> [BattleMove] {
         let learnset = await learnset(pokemonID: pokemonID)
         let learned = Set(MoveCatalog.learnable(learnset: learnset, level: level).map(\.id))
         // Only looked up when a leader's move was picked: most Pokémon never need it.
@@ -132,7 +150,7 @@ extension GameStore {
             lessons = lessons.filter(can.contains)
         }
         return MoveCatalog.moveset(learnset: learnset, level: level, types: types, chosen: chosen,
-                                   taught: lessons.compactMap(MoveCatalog.move),
+                                   taught: lessons.compactMap(MoveCatalog.move), setup: trainer,
                                    adapt: { FormMoves.adapt($0, pokemonID: pokemonID, types: types, form: form) })
     }
 
@@ -352,7 +370,7 @@ extension GameStore {
             let pokemonID = resolved?.pokemonID ?? speciesID
             let types = resolved?.types ?? [gym.type]
             let base = await baseStats(pokemonID: pokemonID)
-            let moves = await moveset(pokemonID: pokemonID, level: gym.level, types: types)
+            let moves = await moveset(pokemonID: pokemonID, level: gym.level, types: types, trainer: true)
             opponents.append(Combatant(id: "gym-\(gym.id)-\(i)", name: resolved?.name ?? "#\(speciesID)",
                                        types: types, level: gym.level,
                                        stats: BattleStats.compute(base: base, level: gym.level),

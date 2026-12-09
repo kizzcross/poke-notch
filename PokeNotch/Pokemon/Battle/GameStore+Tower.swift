@@ -58,7 +58,7 @@ extension GameStore {
             let types = resolved?.types ?? ["normal"]
             let name = resolved?.name ?? "#\(speciesID)"
             let base = await baseStats(pokemonID: pokemonID)
-            let moves = await moveset(pokemonID: pokemonID, level: level, types: types)
+            let moves = await moveset(pokemonID: pokemonID, level: level, types: types, trainer: true)
             let mega = opponent.megaIndex == i
                 ? await opponentMegaTransform(speciesID: speciesID, name: name, level: level, training: opponent.training)
                 : nil

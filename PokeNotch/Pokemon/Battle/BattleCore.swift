@@ -251,6 +251,10 @@ nonisolated enum BattleEvent: Sendable, Equatable {
     /// Burn / poison damage at the end of the turn.
     case statusDamage(side: BattleSide, index: Int, status: MajorStatus, hp: Double)
     case stat(side: BattleSide, index: Int, stat: BattleStat, stages: Int)
+    /// A status move couldn't change it: "Scyther's Attack won't go any higher!"
+    case statLimit(side: BattleSide, index: Int, stat: BattleStat, up: Bool)
+    /// Spectral Thief: "Marshadow stole the target's boosted stats!" (the rises follow).
+    case boostsStolen(side: BattleSide, index: Int)
     case statsReset(side: BattleSide, index: Int)
     case recoil(side: BattleSide, index: Int, hp: Double)
     /// The user healed by draining `target` (the Pokémon on the other side).
@@ -503,25 +507,69 @@ nonisolated struct BattleEngine: Sendable {
 
     // MARK: Choosing
 
-    /// The trainer's pick: the move with the best expected damage, sometimes the
-    /// runner-up (seeded) for variety. Locked/charging moves continue.
+    /// The trainer's pick: a status move when it's worth a turn (`setupMove`), else the
+    /// move with the best expected damage, sometimes the runner-up (seeded) for
+    /// variety. Locked/charging moves continue.
     private mutating func chooseMove(_ side: BattleSide) -> BattleMove {
         let me = active(side), foe = active(side.other)
         if let forced = me.volatile.charging ?? me.volatile.locked { return forced }
         if me.volatile.mustRecharge { return chosen[side] ?? me.moves.first ?? .struggle }
-        let ranked = me.moves
+        let ranked = me.moves.filter { !$0.isStatus }
             .map { (move: $0, score: expectedDamage($0, side: side, user: me, foe: foe)) }
             .sorted { $0.score != $1.score ? $0.score > $1.score : $0.move.id < $1.move.id }
-        guard let best = ranked.first else { return .struggle }
+        if let setup = setupMove(side, best: ranked.first?.score ?? 0) { return setup }
+        guard let best = ranked.first else { return me.moves.first ?? .struggle }
         let variety = side == .player ? Self.secondChoiceChance : opponentVariety
         if ranked.count > 1, ranked[1].score > 0, random() < variety { return ranked[1].move }
         return best.move
     }
 
+    /// How high a status move takes the stat that matters before the Pokémon attacks
+    /// (Swords Dance once, Dragon Dance twice), like a careful trainer.
+    static let setupGoal = 2
+
+    /// A status move worth a turn now, if any. Like the DS games' trainers, a Pokémon
+    /// sets up only when it pays: it can't knock the foe out already, it's healthy
+    /// (half its HP or more, not badly poisoned, not confused), the foe can't take it
+    /// down in two hits (three, for a second boost or a two-turn move), and the move
+    /// raises what its attacks use and isn't maxed out yet (`setupGoal`): Attack for
+    /// physical moves, Sp. Atk for special ones, Speed when the foe is faster.
+    private func setupMove(_ side: BattleSide, best: Double) -> BattleMove? {
+        let me = active(side), foe = active(side.other)
+        let options = me.moves.filter(\.isStatus)
+        guard !options.isEmpty, me.hpFraction >= 0.5, me.status != .badPoison, me.volatile.confusion == 0,
+              best < Double(foe.hp) else { return nil }
+        let attacks = me.moves.filter { !$0.isStatus && expectedDamage($0, side: side, user: me, foe: foe) > 0 }
+        let physical = attacks.contains(where: \.physical) && me.status != .burn
+        let special = attacks.contains { !$0.physical }
+        let threat = foe.moves.filter { !$0.isStatus }
+            .map { expectedDamage($0, side: side.other, user: foe, foe: me) }.max() ?? 0
+        let foeFaster = foe.effectiveSpeed >= me.effectiveSpeed
+        for move in options {
+            let changes = move.rules.selfChanges
+            let raised = Set(changes.filter { $0.stages > 0 }.map(\.stat))
+            let below = { (stat: BattleStat) in me.volatile.stage(stat) < Self.setupGoal }
+            let pays = (raised.contains(.attack) && physical && below(.attack))
+                || (raised.contains(.spAttack) && special && below(.spAttack))
+                || (raised == [.speed] && foeFaster && below(.speed) && !attacks.isEmpty)
+            guard pays else { continue }
+            let again = raised.contains { me.volatile.stage($0) > 0 }
+            if again, changes.contains(where: { $0.stages < 0 }) { continue } // Shell Smash once
+            let twoTurns = if case .charge = move.rules.special { true } else { false }
+            // Lowered defenses (Shell Smash) make the foe's hits half again as hard.
+            let exposed = changes.contains { $0.stages < 0 } ? 1.5 : 1
+            let hits: Double = again || twoTurns ? 3 : 2
+            if threat * exposed * hits < Double(me.hp) { return move }
+        }
+        return nil
+    }
+
     private func expectedDamage(_ move: BattleMove, side: BattleSide, user: Combatant, foe: Combatant) -> Double {
         let rules = move.rules
+        if move.isStatus { return 0 }
         if rules.special == .firstTurnOnly, user.volatile.turnsOut > 0 { return 0 }
         guard Self.effectiveness(move, against: foe) > 0 else { return 0 }
+        if rules.special == .halfHP { return Double(max(1, foe.hp / 2)) * Double(rules.accuracy ?? 100) / 100 }
         let movePower = power(of: move, side: side, user: user, foe: foe)
         var score = Double(Self.damage(attacker: user, defender: foe, move: move, power: movePower, critical: false, roll: 93))
         score *= Double(rules.accuracy ?? 100) / 100
@@ -607,6 +655,22 @@ nonisolated struct BattleEngine: Sendable {
             $0[i].volatile.semiInvulnerable = nil
         }
 
+        // Status moves only work on the user: they never miss and still work when
+        // the foe is gone. A stat at its limit says so instead.
+        if move.isStatus {
+            var changed = false
+            for change in rules.selfChanges {
+                let result = changeStat(side, i, change)
+                changed = changed || !result.isEmpty
+                events += result.isEmpty ? [.statLimit(side: side, index: i, stat: change.stat, up: change.stages > 0)] : result
+            }
+            mutate(side) {
+                $0[i].volatile.lastMoveFailed = !changed
+                $0[i].volatile.furyCutterChain = 0
+            }
+            return events
+        }
+
         let target = team(foeSide)[t]
         let failed: Bool
         switch rules.special {
@@ -635,11 +699,31 @@ nonisolated struct BattleEngine: Sendable {
             }
         }
 
+        // Spectral Thief takes the target's raised stats first.
+        if rules.special == .stealBoosts {
+            let raised = target.volatile.stages.filter { $0.value > 0 }.sorted { $0.key.rawValue < $1.key.rawValue }
+            if !raised.isEmpty {
+                mutate(foeSide) { for (stat, _) in raised { $0[t].volatile.stages[stat] = 0 } }
+                events.append(.boostsStolen(side: side, index: i))
+                for (stat, stages) in raised { events += changeStat(side, i, StatChange(stat: stat, stages: stages)) }
+            }
+        }
+
         // The hit(s).
         let movePower = power(of: move, side: side, user: team(side)[i], foe: target)
         let count = hitCount(rules.hits)
         var landed = 0, total = 0
         while landed < count, !team(foeSide)[t].isFainted {
+            if rules.special == .halfHP {
+                // Half its HP, whatever its stats and types (no critical hits).
+                let dealt = hurt(foeSide, t, max(1, team(foeSide)[t].hp / 2))
+                hitByFoe.insert(foeSide)
+                total += dealt
+                landed += 1
+                events.append(.attack(side: side, attacker: i, target: t, move: move, damage: dealt,
+                                      effectiveness: 1, critical: false, hp: team(foeSide)[t].hpFraction))
+                continue
+            }
             let critical = rules.alwaysCrit || random() < Self.critChance(stage: rules.critStage)
             let damage = Self.damage(attacker: team(side)[i], defender: team(foeSide)[t], move: move, power: movePower,
                                      critical: critical, roll: roll())
@@ -651,7 +735,7 @@ nonisolated struct BattleEngine: Sendable {
                                   effectiveness: effectiveness, critical: critical, hp: team(foeSide)[t].hpFraction))
         }
         if count > 1 { events.append(.multiHit(count: landed)) }
-        if effectiveness != 1 { events.append(.effective(effectiveness)) }
+        if effectiveness != 1, rules.special != .halfHP { events.append(.effective(effectiveness)) }
         mutate(side) {
             $0[i].volatile.lastMoveFailed = false
             $0[i].volatile.furyCutterChain = rules.special == .furyCutter ? min(2, $0[i].volatile.furyCutterChain + 1) : 0
@@ -936,7 +1020,7 @@ nonisolated struct BattleEngine: Sendable {
     }
 
     /// The move's power right now (Brine, Hex, Facade, Fury Cutter, Rollout…).
-    private func power(of move: BattleMove, side: BattleSide, user: Combatant, foe: Combatant) -> Int {
+    func power(of move: BattleMove, side: BattleSide, user: Combatant, foe: Combatant) -> Int {
         let base = move.power
         switch move.rules.special {
         case .furyCutter: return min(160, base << user.volatile.furyCutterChain)
@@ -957,6 +1041,9 @@ nonisolated struct BattleEngine: Sendable {
         case .lashOut: doubled = statsLowered.contains(side)
         case .stompingTantrum: doubled = user.volatile.lastMoveFailed
         case .hpScaled: return max(1, base * user.hp / max(1, user.stats.maxHP))
+        case .targetHPScaled: return max(1, base * foe.hp / max(1, foe.stats.maxHP))
+        case .superEffectiveBoost:
+            return Self.effectiveness(move, against: foe) > 1 ? base * 4 / 3 : base
         }
         return doubled ? base * 2 : base
     }

@@ -80,7 +80,7 @@ extension GameStore {
             let pokemonID = resolved?.pokemonID ?? speciesID
             let types = resolved?.types ?? [opponentGym.type]
             let base = await baseStats(pokemonID: pokemonID)
-            let moves = await moveset(pokemonID: pokemonID, level: opponentGym.level, types: types)
+            let moves = await moveset(pokemonID: pokemonID, level: opponentGym.level, types: types, trainer: true)
             let training = LeagueRules.training(isChampion: isChampion)
             // Diantha's Gardevoir Mega Evolves, as in Pokémon X & Y.
             let mega = (region == .kalos && isChampion && speciesID == 282)
