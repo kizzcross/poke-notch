@@ -274,3 +274,46 @@ struct BattleRuleTests {
         #expect(session.engine.partnerID == store.battlePartnerID)
     }
 }
+
+// MARK: - League trainers' own special moves, and promotion battles
+
+struct LeagueSignatureTests {
+    @Test func eachTrainerBringsTheirOwn() {
+        // Galar: Dynamax.
+        #expect(DynamaxRules.signature(region: .galar, type: "fire", team: [681, 887, 612, 537, 866, 6]).mechanic == .dynamax)
+        // A Pokémon of their type that can Mega Evolve does (the last one).
+        #expect(DynamaxRules.signature(region: .kanto, type: "psychic", team: [64, 122, 65]) == (.mega, 2))
+        #expect(DynamaxRules.signature(region: .kalos, type: "fairy", team: [701, 697, 699, 711, 706, 282]) == (.mega, 5))
+        #expect(DynamaxRules.signature(region: .hoenn, type: "dragon", team: [372, 334, 230, 330, 373]) == (.mega, 4))
+        #expect(DynamaxRules.signature(region: .kanto, type: "normal", team: [18, 65, 112, 59, 103, 9]) == (.mega, 0))
+        // Not one of another type: Lance's Gyarados and Aerodactyl stay as they are,
+        // his Dragonite unleashes a Z-Move.
+        #expect(DynamaxRules.signature(region: .kanto, type: "dragon", team: [130, 148, 142, 149]) == (.zMove, nil))
+        #expect(DynamaxRules.signature(region: .kanto, type: "rock", team: [74, 95]) == (.zMove, nil))
+    }
+
+    @Test func aTrainersMegaStoneKeepsTheRest() {
+        let stats = BattleStats(maxHP: 100, attack: 50, defense: 50, spAttack: 50, spDefense: 50, speed: 50)
+        let mega = MegaTransform(name: "Mega Alakazam", types: ["psychic"], stats: stats, spritePath: nil)
+        let plain = Combatant(id: "a", name: "Alakazam", types: ["psychic"], level: 40, stats: stats, spritePath: "/a.png",
+                              moves: [MoveCatalog.move("psychic")!], pokemonID: 65)
+        let ready = plain.withMega(mega)
+        #expect(ready.mega == mega)
+        #expect(ready.id == "a" && ready.pokemonID == 65 && ready.moves == plain.moves && ready.stats == stats)
+    }
+
+    @Test func aPromotionBattleIsEven() throws {
+        let npc = try #require(LeagueHierarchy.npcs(.kalos).first { $0.rank == .champion })
+        #expect(npc.roster.count == 6)
+        let foe = LeagueChallengers.promotionFoe(npc, teamLevel: 47, teamSize: 3, teamBoost: 1.1)
+        // Your level, as many as you, their ace still last.
+        #expect(foe.team.map(\.level) == [47, 47, 47])
+        #expect(foe.team.map(\.species) == [npc.roster[0], npc.roster[1], npc.roster[5]])
+        // As strong as your party, with a defender's small edge.
+        #expect(abs(foe.training - (0.1 + LeagueBalance.promotionEdge(.champion))) < 0.0001)
+        #expect(foe.npcID == npc.id)
+        let full = LeagueChallengers.promotionFoe(npc, teamLevel: 200, teamSize: 6, teamBoost: 0.9)
+        #expect(full.team.count == 6 && full.level == 100)
+        #expect(full.training == LeagueBalance.promotionEdge(.champion))
+    }
+}
