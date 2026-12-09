@@ -52,7 +52,7 @@ A Mega Evolução só responde a um Pokémon que confia de verdade em você. Iss
 A amizade cresce aos poucos:
 
 - **Faça carinho no seu parceiro.** Clique nele no notch. Os cinco primeiros carinhos de cada dia contam.
-- **Deixe ele como parceiro enquanto você trabalha.** Cada dez minutos de trabalho deixam vocês um pouco mais próximos, até o equivalente a duas horas por dia.
+- **Deixe ele como parceiro enquanto você trabalha.** Cada dez minutos de trabalho deixam vocês um pouco mais próximos, sem limite por dia: quanto mais vocês trabalham juntos, mais próximos ficam.
 - **Subam de nível juntos.** Cada nível ajuda, e dar Candy para ele também.
 - **Vença batalhas.** Todo Pokémon que lutou do lado vencedor fica mais próximo de você.
 - **Choque ovos** com ele como parceiro.
@@ -102,7 +102,7 @@ As batalhas funcionam como nos jogos. A barra não importa aqui: você só preci
 
 Nas batalhas contra treinadores vale uma mecânica especial por batalha: Mega Evolução, Dynamax ou Golpe Z. Escolha Mega Evolução no botão da tela da Party (ela já vem escolhida). Quem Mega Evolui é o seu parceiro, no começo do primeiro turno dele, antes de qualquer um atacar. Ele mantém a proporção de HP e as mudanças de atributo, e ganha os tipos e os atributos da forma Mega. Isso vale nos ginásios, na Liga, na Battle Tower, contra treinadores no caminho e nas batalhas com os seus amigos. Quando um amigo enfrenta o seu time, a sua Mega vai junto.
 
-Os adversários também podem. O Palmer, o Tycoon da Tower, tem um Pokémon que Mega Evolui. Todo Líder de Ginásio, membro da Elite Four e Campeão fora de Galar que tem um Pokémon do próprio tipo capaz de Mega Evoluir também, como o Alakazam da Sabrina, o Salamence do Drake e a Gardevoir da Diantha. Contra o Leon, vale tudo.
+Os adversários também podem. O Palmer, o Tycoon da Tower, tem um Pokémon que Mega Evolui. Na primeira vez que você enfrenta um Líder de Ginásio, a Elite Four ou um Campeão, eles trazem o time do jogo deles, e só a Gardevoir da Diantha Mega Evolui, como no X & Y. Depois que você vence, nas revanches e na Liga Network eles voltam com o time da Liga: seis Pokémon do tipo deles e, fora de Galar, um ás que Mega Evolui, incluindo as Megas do Legends: Z-A. O Falkner traz o Mega Pidgeot, o Lance o Mega Dragonite e a Cynthia o Mega Garchomp. Contra o Leon, vale tudo.
 
 ## Por que ele não Mega Evolui?
 

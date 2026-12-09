@@ -52,7 +52,7 @@ Mega Evolution only answers a Pokémon that truly trusts you. That means a frien
 Friendship grows a little at a time:
 
 - **Pet your partner.** Click it in the notch. The first five pets each day count.
-- **Keep it as your partner while you work.** Every ten minutes of work bring it a little closer, up to two hours' worth a day.
+- **Keep it as your partner while you work.** Every ten minutes of work bring it a little closer, with no daily limit: the more you work together, the closer you get.
 - **Level up together.** Every level helps, and so does feeding it Candy.
 - **Win battles.** Every Pokémon that fought on the winning side gets closer to you.
 - **Hatch Eggs** with it as your partner.
@@ -102,7 +102,7 @@ Battles work like the games. The gauge doesn't matter here: you only need the Me
 
 Trainer battles allow one special move per battle: Mega Evolution, Dynamax or a Z-Move. Pick Mega Evolution with the button on the Party screen (it's the one picked at first). Your partner is the one that Mega Evolves, at the start of its first turn, before anyone moves. It keeps its share of HP and its stat changes, and it gets its Mega form's types and stats. This works in Gyms, the League, the Battle Tower, against trainers on the road and in battles with your friends. When a friend battles your team, your Mega comes along.
 
-Your opponents can do it too. Palmer, the Tower Tycoon, has a Pokémon that Mega Evolves. So does every Gym Leader, Elite Four member and Champion outside Galar with a Pokémon of their own type that can, like Sabrina's Alakazam, Drake's Salamence and Diantha's Gardevoir. Against Leon, everything is allowed.
+Your opponents can do it too. Palmer, the Tower Tycoon, has a Pokémon that Mega Evolves. The first time you face a Gym Leader, the Elite Four or a Champion, they bring the team from their own game, and only Diantha's Gardevoir Mega Evolves, as in X & Y. Beat them, and in rematches and in the League Network they come back with their League team: six Pokémon of their type, and outside Galar an ace that Mega Evolves, the Legends: Z-A Megas included. Falkner brings Mega Pidgeot, Lance Mega Dragonite and Cynthia Mega Garchomp. Against Leon, everything is allowed.
 
 ## Why won't it Mega Evolve?
 

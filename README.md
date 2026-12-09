@@ -242,12 +242,12 @@ Some Pokémon only show their strongest form to a trainer they trust completely.
 
 - [ ] 🏅 Win eight Gym Badges, and the **Mega Ring** is yours.
 - [ ] 💎 Find your Pokémon's **Mega Stone**. Mega Raid bosses drop their own, Battle Tower streaks bring one every seven wins, Korrina gives you her Lucario with its Lucarionite, and a Pokémon at the very top of friendship may find its own. Rayquaza needs no stone: as in the games, it Mega Evolves when it knows Dragon Ascent.
-- [ ] ❤️ Grow your bond to **four hearts**. Pet your partner, keep it by your side while you work and win battles together.
+- [ ] ❤️ Grow your bond to **four hearts**. Pet your partner, keep it by your side while you work (there's no daily limit on that) and win battles together.
 - [ ] ⚡ Fill the **Mega Gauge** by typing, committing and merging pull requests, then press **Mega Evolve**.
 
 Your partner Mega Evolves right there in the notch, on the Partner screen or in your own gym, where it walks around in its Mega form. For the next half hour you earn 25% more EXP, your raid hits do half again as much damage (the raid screen marks it MEGA), and wild Pokémon of its types come looking for you. Every surge raises its Mega Level, until one surge lasts a whole hour.
 
-In battle you don't need the gauge. When Mega Evolution is your battle rule, your partner Mega Evolves once per battle if it holds its stone and your bond is strong, just like in the games. Be careful, because Gym Leaders, Diantha and the Tower Tycoon can do it too.
+In battle you don't need the gauge. When Mega Evolution is your battle rule, your partner Mega Evolves once per battle if it holds its stone and your bond is strong, just like in the games. Be careful, because Diantha, the Tower Tycoon and every League trainer you've already beaten can do it too.
 
 See [the full Mega Evolution guide](docs/MEGA_EVOLUTION.md), with every way to find a stone. (🇧🇷 [em português](docs/MEGA-EVOLUCAO-pt-BR.md))
 
@@ -268,7 +268,8 @@ Trainer battles follow the rule of the World Coronation Series: each side brings
 - **Dynamax:** your partner grows giant for three turns, with twice its HP. It can't flinch or be forced out, and its moves become Max Moves that never miss and leave something behind: harsh sunlight, rain, a sandstorm, a terrain, or a stat drop on the foe. While a giant is out, red clouds roll over the battle.
 - **Gigantamax:** the 34 Pokémon with a Gigantamax form take it, with their own look and their own G-Max Move. Gigantamax Charizard's G-Max Wildfire keeps burning the other side for four turns. Giants are drawn to scale too, so Gigantamax Centiskorch towers over Gigantamax Pikachu.
 - **Z-Move:** once per battle your partner unleashes its full-force Z-Move, like Inferno Overdrive or All-Out Pummeling. It never misses, and you don't need any Z-Crystals.
-- **Every League trainer brings their own.** Galar's Gym Leaders, Elite Four and Champion Dynamax their ace. Elsewhere, a trainer with a Pokémon of their own type that can Mega Evolve brings its stone, like Sabrina's Alakazam, Drake's Salamence and Diantha's Gardevoir. The others unleash a Z-Move with their ace.
+- **The first battle is the one from their game.** The first time you face a Gym Leader, the Elite Four or a Champion, they bring their original team and only what they had there: Galar's trainers Dynamax, and Diantha's Gardevoir Mega Evolves, as in X & Y.
+- **Then they come back with their League team.** Beat them, and in rematches and in the League Network they bring six Pokémon of their type, fully evolved. Outside Galar their ace Mega Evolves, Legends: Z-A's Megas included: Falkner brings Mega Pidgeot, Lance Mega Dragonite, Malva Mega Chandelure and Cynthia Mega Garchomp. Galar's trainers Dynamax their ace.
 - **Against Leon, all three are allowed,** for him and for you. His Charizard Gigantamaxes.
 
 ### The League Network: from Gym Leader to World Star
