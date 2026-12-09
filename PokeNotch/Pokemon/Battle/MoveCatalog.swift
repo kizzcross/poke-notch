@@ -169,6 +169,10 @@ nonisolated enum MoveCatalog {
         ("geomancy", "fairy"),
     ]
 
+    /// Status moves aimed at the foe: only Darkrai's Dark Void (sleep). Picked like
+    /// the others; trainers' Pokémon that know it carry it.
+    static let foeStatusMoves: [(id: String, type: String)] = [("dark-void", "dark")]
+
     /// Names the slug doesn't spell right.
     static let names: [String: String] = ["v-create": "V-create", "natures-madness": "Nature's Madness"]
 
@@ -179,7 +183,7 @@ nonisolated enum MoveCatalog {
                 out[id] = BattleMove(id: id, type: type, power: power, physical: physical)
             }
         }
-        for (id, type) in statusMoves {
+        for (id, type) in statusMoves + foeStatusMoves {
             out[id] = BattleMove(id: id, type: type, power: 0, physical: false)
         }
         return out
@@ -187,7 +191,7 @@ nonisolated enum MoveCatalog {
 
     /// Bumped whenever moves are added, so saved learnsets (which keep only moves
     /// listed here) are read again (GameStore.learnset).
-    static let version = 2
+    static let version = 3
 
     /// At most this many status moves among a Pokémon's four (it still has to attack).
     static let maxStatus = 2
@@ -207,8 +211,9 @@ nonisolated enum MoveCatalog {
     /// (at most two per type, for coverage). Falls back to type-matched moves when
     /// the learnset yields nothing.
     /// `adapt`: what a move is like for this Pokémon (see FormMoves).
-    /// `setup`: a trainer's Pokémon also carries one status move it has learned, when
-    /// that move suits its attacks (`setupMove`); yours only use the ones you pick.
+    /// `setup`: a trainer's Pokémon also carries Dark Void if it knows it, and one
+    /// status move it has learned that suits its attacks (`setupMove`), keeping two
+    /// attacks at least; yours only use the ones you pick.
     static func moveset(learnset: [LearnEntry], level: Int, types: [String], setup: Bool = false,
                         adapt: (BattleMove) -> BattleMove = { $0 }) -> [BattleMove] {
         let learned = learnable(learnset: learnset, level: level).map(adapt)
@@ -219,9 +224,16 @@ nonisolated enum MoveCatalog {
             perType[move.type, default: 0] += 1
         }
         if picked.isEmpty { return fallback(types: types, level: level) }
-        if setup, let boost = setupMove(among: learned, attacks: picked) {
-            if picked.count == 4 { picked.removeLast() }
-            picked.append(boost)
+        if setup {
+            let attacks = picked
+            let extras = [learned.first { $0.rules.inflicts != nil }, setupMove(among: learned, attacks: attacks)].compactMap { $0 }
+            for extra in extras where picked.filter({ !$0.isStatus }).count >= 2 {
+                if picked.count == 4 {
+                    guard picked.filter({ !$0.isStatus }).count > 2, let last = picked.lastIndex(where: { !$0.isStatus }) else { break }
+                    picked.remove(at: last)
+                }
+                picked.append(extra)
+            }
         }
         return picked
     }

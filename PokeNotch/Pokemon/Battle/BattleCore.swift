@@ -161,6 +161,8 @@ nonisolated struct Combatant: Sendable, Equatable, Identifiable {
     var hp: Int
     /// Burn, paralysis… (stays when it switches out, like the games).
     var status: MajorStatus?
+    /// Asleep: how many more turns it can't move (stays when it switches out).
+    var sleepTurns = 0
     var volatile = VolatileState()
     /// Its Mega form, if it holds the stone (one Mega Evolution per side per battle).
     let mega: MegaTransform?
@@ -214,7 +216,7 @@ nonisolated struct Combatant: Sendable, Equatable, Identifiable {
 }
 
 nonisolated enum CantMoveReason: Sendable, Equatable {
-    case paralysis, frozen, flinch, recharge
+    case paralysis, frozen, flinch, recharge, asleep
 }
 
 /// Why the player's Pokémon can't be switched out right now.
@@ -247,6 +249,7 @@ nonisolated enum BattleEvent: Sendable, Equatable {
     case failed
     case cantMove(side: BattleSide, index: Int, reason: CantMoveReason)
     case thawed(side: BattleSide, index: Int)
+    case wokeUp(side: BattleSide, index: Int)
     case status(side: BattleSide, index: Int, status: MajorStatus)
     /// Burn / poison damage at the end of the turn.
     case statusDamage(side: BattleSide, index: Int, status: MajorStatus, hp: Double)
@@ -429,7 +432,7 @@ nonisolated struct BattleEngine: Sendable {
             let i = activeIndex(side)
             guard !team(side)[i].isFainted else { continue }
             let maxHP = team(side)[i].stats.maxHP
-            if let status = team(side)[i].status, status != .paralysis, status != .freeze {
+            if let status = team(side)[i].status, [.burn, .poison, .badPoison].contains(status) {
                 var damage = max(1, maxHP / 8)
                 if status == .badPoison {
                     mutate(side) { $0[i].volatile.toxicCounter += 1 }
@@ -517,6 +520,7 @@ nonisolated struct BattleEngine: Sendable {
         let ranked = me.moves.filter { !$0.isStatus }
             .map { (move: $0, score: expectedDamage($0, side: side, user: me, foe: foe)) }
             .sorted { $0.score != $1.score ? $0.score > $1.score : $0.move.id < $1.move.id }
+        if let sleep = sleepMove(side, best: ranked.first?.score ?? 0) { return sleep }
         if let setup = setupMove(side, best: ranked.first?.score ?? 0) { return setup }
         guard let best = ranked.first else { return me.moves.first ?? .struggle }
         let variety = side == .player ? Self.secondChoiceChance : opponentVariety
@@ -564,6 +568,14 @@ nonisolated struct BattleEngine: Sendable {
         return nil
     }
 
+    /// Dark Void when it's worth a turn: the foe has no status condition yet, isn't
+    /// out of reach, and can't be knocked out with one hit now.
+    private func sleepMove(_ side: BattleSide, best: Double) -> BattleMove? {
+        let foe = active(side.other)
+        guard foe.status == nil, !foe.isFainted, foe.volatile.semiInvulnerable == nil, best < Double(foe.hp) else { return nil }
+        return active(side).moves.first { $0.rules.inflicts != nil }
+    }
+
     private func expectedDamage(_ move: BattleMove, side: BattleSide, user: Combatant, foe: Combatant) -> Double {
         let rules = move.rules
         if move.isStatus { return 0 }
@@ -597,6 +609,15 @@ nonisolated struct BattleEngine: Sendable {
         if team(side)[i].volatile.mustRecharge {
             mutate(side) { $0[i].volatile.mustRecharge = false }
             return [.cantMove(side: side, index: i, reason: .recharge)]
+        }
+        if team(side)[i].status == .sleep {
+            if team(side)[i].sleepTurns > 0 {
+                mutate(side) { $0[i].sleepTurns -= 1 }
+                interrupt(side, i)
+                return [.cantMove(side: side, index: i, reason: .asleep)]
+            }
+            mutate(side) { $0[i].status = nil }
+            events.append(.wokeUp(side: side, index: i))
         }
         if team(side)[i].status == .freeze {
             if move.rules.thawsUser || chance(0.2) {
@@ -653,6 +674,10 @@ nonisolated struct BattleEngine: Sendable {
         mutate(side) {
             $0[i].volatile.charging = nil
             $0[i].volatile.semiInvulnerable = nil
+        }
+
+        if move.isStatus, let status = rules.inflicts {
+            return events + inflictByMove(move, status, side: side, user: i)
         }
 
         // Status moves only work on the user: they never miss and still work when
@@ -889,6 +914,28 @@ nonisolated struct BattleEngine: Sendable {
         return [.selfDamage(side: side, index: i, hp: team(side)[i].hpFraction)]
     }
 
+    /// Dark Void: fails on a foe that's gone or already has a condition, can't reach
+    /// one that's flying or underground, and can miss.
+    private mutating func inflictByMove(_ move: BattleMove, _ status: MajorStatus, side: BattleSide, user i: Int) -> [BattleEvent] {
+        let foeSide = side.other, t = activeIndex(foeSide)
+        let target = team(foeSide)[t]
+        mutate(side) { $0[i].volatile.furyCutterChain = 0 }
+        if target.isFainted || target.status != nil { return [.failed] + missed(move, side: side, user: i) }
+        if target.volatile.semiInvulnerable != nil {
+            return [.avoided(side: foeSide, index: t)] + missed(move, side: side, user: i)
+        }
+        if let accuracy = move.rules.accuracy {
+            let stage = max(-6, min(6, team(side)[i].volatile.stage(.accuracy) - target.volatile.stage(.evasion)))
+            if random() * 100 >= Double(accuracy) * Self.accuracyMultiplier(stage) {
+                return [.miss(side: side, index: i)] + missed(move, side: side, user: i)
+            }
+        }
+        let result = inflict(status, on: foeSide, t)
+        if result.isEmpty { return [.failed] + missed(move, side: side, user: i) }
+        mutate(side) { $0[i].volatile.lastMoveFailed = false }
+        return result
+    }
+
     private mutating func inflict(_ status: MajorStatus, on side: BattleSide, _ i: Int) -> [BattleEvent] {
         let c = team(side)[i]
         guard c.status == nil, !c.isFainted else { return [] }
@@ -897,10 +944,13 @@ nonisolated struct BattleEngine: Sendable {
         case .burn: if types.contains("fire") { return [] }
         case .poison, .badPoison: if types.contains("poison") || types.contains("steel") { return [] }
         case .freeze: if types.contains("ice") { return [] }
-        case .paralysis: break
+        case .paralysis, .sleep: break
         }
+        // Asleep for 1–3 turns (Gen 5 on).
+        let nap = status == .sleep ? 1 + Int(rng.next() % 3) : 0
         mutate(side) {
             $0[i].status = status
+            $0[i].sleepTurns = nap
             $0[i].volatile.toxicCounter = 0
         }
         return [.status(side: side, index: i, status: status)]
@@ -1033,7 +1083,7 @@ nonisolated struct BattleEngine: Sendable {
         case .brine: doubled = foe.hp * 2 <= foe.stats.maxHP
         case .hex: doubled = foe.status != nil
         case .venoshock: doubled = foe.status == .poison || foe.status == .badPoison
-        case .facade: doubled = user.status != nil && user.status != .freeze
+        case .facade: doubled = user.status != nil && user.status != .freeze && user.status != .sleep
         case .acrobatics: doubled = true // no held items in these battles
         case .payback: doubled = acted.contains(side.other)
         case .revenge: doubled = hitByFoe.contains(side)

@@ -476,8 +476,13 @@ final class BattleSession: ObservableObject, Identifiable {
             case .frozen: "\(name) is frozen solid!"
             case .flinch: "\(name) flinched and couldn't move!"
             case .recharge: "\(name) must recharge!"
+            case .asleep: "\(name) is fast asleep."
             }
             await say(text, 1150)
+
+        case let .wokeUp(side, index):
+            setStatus(side, index, nil)
+            await say("\(who(side, index)) woke up!")
 
         case let .thawed(side, index):
             setStatus(side, index, nil)
@@ -495,6 +500,7 @@ final class BattleSession: ObservableObject, Identifiable {
             case .poison: "\(name) was poisoned!"
             case .badPoison: "\(name) was badly poisoned!"
             case .freeze: "\(name) was frozen solid!"
+            case .sleep: "\(name) fell asleep!"
             }
             await say(text, 1250)
 

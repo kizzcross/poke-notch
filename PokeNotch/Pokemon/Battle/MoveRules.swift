@@ -5,7 +5,7 @@
 //  How each move in MoveCatalog behaves in battle, like the mainline games:
 //  accuracy, priority, critical-hit ratio, multi-hit, recoil, draining, recharge,
 //  two-turn moves, lock-in moves, binding/trapping and secondary effects (status,
-//  flinch, confusion, stat changes). Mechanics follow the DS games (Gen 4/5);
+//  flinch, confusion, stat changes), and status moves (stat boosts, Dark Void's sleep). Mechanics follow the DS games (Gen 4/5);
 //  move numbers follow the newest games. Pure data; the engine applies it.
 //
 
@@ -16,6 +16,8 @@ import Foundation
 /// A major status condition (only one at a time; it stays when the Pokémon switches out).
 nonisolated enum MajorStatus: String, Sendable, Equatable {
     case burn, paralysis, poison, badPoison, freeze
+    /// Can't move for 1–3 turns, then wakes up (as from Gen 5).
+    case sleep
 
     /// The tag on the HP box, as in the games.
     var tag: String {
@@ -24,6 +26,7 @@ nonisolated enum MajorStatus: String, Sendable, Equatable {
         case .paralysis: "PAR"
         case .poison, .badPoison: "PSN"
         case .freeze: "FRZ"
+        case .sleep: "SLP"
         }
     }
 
@@ -34,6 +37,7 @@ nonisolated enum MajorStatus: String, Sendable, Equatable {
         case .paralysis: "electric"
         case .poison, .badPoison: "poison"
         case .freeze: "ice"
+        case .sleep: "normal"
         }
     }
 }
@@ -162,6 +166,8 @@ nonisolated struct MoveData: Sendable, Equatable {
     var superEffectiveOnWater = false
     /// Moves that can hit a target that's flying/underground, with their multiplier.
     var hitsSemiInvulnerable: [String: Double] = [:]
+    /// A status move aimed at the foe: the condition it gives (Dark Void: sleep).
+    var inflicts: MajorStatus?
 
     /// Can it drive a battle on its own with no drawback (for fallback movesets)?
     var isPlain: Bool {
@@ -183,6 +189,7 @@ nonisolated struct MoveData: Sendable, Equatable {
     func par(_ chance: Int) -> MoveData { fx(chance, .status(.paralysis)) }
     func psn(_ chance: Int) -> MoveData { fx(chance, .status(.poison)) }
     func frz(_ chance: Int) -> MoveData { fx(chance, .status(.freeze)) }
+    func puts(_ status: MajorStatus) -> MoveData { var m = self; m.inflicts = status; return m }
     func flinch(_ chance: Int) -> MoveData { fx(chance, .flinch) }
     func confuse(_ chance: Int) -> MoveData { fx(chance, .confuse) }
     func lower(_ stat: BattleStat, _ stages: Int = 1, _ chance: Int = 100) -> MoveData { fx(chance, .lower(stat, stages)) }
@@ -275,6 +282,8 @@ nonisolated enum MoveRules {
         "agility": m.acc(nil).selfRaise(.speed, 2),
         "geomancy": m.acc(nil).special(.charge(semiInvulnerable: false, boost: nil))
             .selfRaise(.spAttack, 2).selfRaise(.spDefense, 2).selfRaise(.speed, 2),
+        // Aimed at the foe: it can miss (50%, as in the newest games).
+        "dark-void": m.acc(50).puts(.sleep),
 
         // Normal
         "quick-attack": m.prio(1),
@@ -576,9 +585,10 @@ extension BattleMove {
     /// Its power as the games list it ("—" when it has none of its own).
     nonisolated var powerText: String { isStatus || rules.special == .halfHP ? "—" : "\(power)" }
 
-    /// What a status move does: "Attack +2", "Attack +1, Speed +1"… (nil for attacks).
+    /// What a status move does: "Attack +2", "Attack +1, Speed +1", "Foe sleeps"… (nil for attacks).
     nonisolated var statusSummary: String? {
         guard isStatus else { return nil }
+        if rules.inflicts == .sleep { return "Foe sleeps" }
         return rules.selfChanges
             .map { "\($0.stat.displayName) \($0.stages > 0 ? "+" : "−")\(abs($0.stages))" }
             .joined(separator: ", ")
