@@ -142,6 +142,8 @@ struct PartyScreen: View {
     /// The bubble the picked member answers with.
     @State private var greeting: PartnerReaction?
     @State private var greetingFor: UUID?
+    /// What the battle-rule button says after you switch it.
+    @State private var ruleNote: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Opens the picked member's move picker (the Party is also your League team).
     let onMoves: (OwnedPokemon) -> Void
@@ -184,7 +186,8 @@ struct PartyScreen: View {
 
             commandBar(picked: picked, verdict: verdict)
         }
-        .onChange(of: editing) { _, now in if now { selected = nil } }
+        .onChange(of: editing) { _, now in if now { selected = nil; ruleNote = nil } }
+        .onChange(of: selected) { _, _ in ruleNote = nil }
         .onChange(of: team.map(\.uuid)) { _, ids in
             if let selected, !ids.contains(selected) { self.selected = nil }
         }
@@ -303,6 +306,15 @@ struct PartyScreen: View {
                 Button("Cancel") { selected = nil }
                     .buttonStyle(.gameSecondary(PokeGameColors.run, compact: true))
             } else {
+                // The one special mechanic of trainer battles (World Coronation rules).
+                let rule = game.battleMechanic
+                Button(rule.short) {
+                    game.setBattleMechanic(rule.next)
+                    ruleNote = rule.next.partyLine
+                }
+                .buttonStyle(.game(PokeGameColors.fight, compact: true))
+                .help("In trainer battles your partner uses one special move: \(rule.name) now. Click for \(rule.next.name).")
+                .accessibilityLabel("Battle rule: \(rule.name)")
                 Button("Rotation") { onRotation() }
                     .buttonStyle(.game(PokeGameColors.bag, compact: true))
                     .help("This rotation's rules: who fights stronger or weaker in trainer battles")
@@ -317,6 +329,7 @@ struct PartyScreen: View {
     private func message(_ picked: OwnedPokemon?, verdict: RotationVerdict) -> String {
         if editing { return "Drag to reorder (the first one goes out first). × sends it to the PC." }
         guard let mon = picked else {
+            if let ruleNote { return ruleNote }
             // The rotation in force, always in sight.
             guard !verdict.modifiers.isEmpty else { return "\(verdict.rotation.name) rotation. Choose a Pokémon." }
             return "\(verdict.rotation.name) rotation: your party \(RotationRules.signed(verdict.average))."
