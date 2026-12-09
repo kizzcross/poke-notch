@@ -286,9 +286,10 @@ struct LeagueSignatureTests {
         #expect(DynamaxRules.signature(region: .kalos, type: "fairy", team: [701, 697, 699, 711, 706, 282]) == (.mega, 5))
         #expect(DynamaxRules.signature(region: .hoenn, type: "dragon", team: [372, 334, 230, 330, 373]) == (.mega, 4))
         #expect(DynamaxRules.signature(region: .kanto, type: "normal", team: [18, 65, 112, 59, 103, 9]) == (.mega, 0))
-        // Not one of another type: Lance's Gyarados and Aerodactyl stay as they are,
-        // his Dragonite unleashes a Z-Move.
-        #expect(DynamaxRules.signature(region: .kanto, type: "dragon", team: [130, 148, 142, 149]) == (.zMove, nil))
+        // Not one of another type: Lance's Gyarados and Aerodactyl stay as they are;
+        // his Dragonite Mega Evolves (Legends: Z-A).
+        #expect(DynamaxRules.signature(region: .kanto, type: "dragon", team: [130, 148, 142, 149]) == (.mega, 3))
+        #expect(DynamaxRules.signature(region: .kanto, type: "water", team: [120, 121]) == (.mega, 1))
         #expect(DynamaxRules.signature(region: .kanto, type: "rock", team: [74, 95]) == (.zMove, nil))
     }
 
