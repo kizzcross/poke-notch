@@ -24,6 +24,9 @@ nonisolated struct GameEvent: Sendable, Equatable, Identifiable {
     let biasChance: Double
     /// Shiny odds are divided by this for featured species.
     let shinyBoost: Int
+    /// Featured species that may also come in their regional form, as often as in
+    /// the wild (the Zorua outbreak brings Hisuian Zorua too). The rest come as listed.
+    var regionalForms: Set<Int> = []
 
     /// The event without species past the player's newest generation (nil when
     /// that leaves nothing to find).
@@ -386,6 +389,9 @@ nonisolated enum SeasonalEvents {
         (443, "Gible"), (935, "Charcadet"), (957, "Tinkatink"), (971, "Greavard"),
     ]
 
+    /// Outbreaks that bring the species' regional form too, and its name for the line.
+    static let outbreakForms: [Int: String] = [570: "Hisuian"]
+
     /// `level`: only species that can be met there break out (the outbreak on the
     /// Partner screen is always one you can catch).
     static func outbreak(on date: Date, calendar: Calendar = .current, level: Int = 100) -> GameEvent {
@@ -393,10 +399,12 @@ nonisolated enum SeasonalEvents {
         let fitting = outbreakSpecies.filter { WildLevels.fits($0.id, level: level) }
         let list = fitting.isEmpty ? outbreakSpecies : fitting
         let mon = list[cycle(day, list.count)]
+        let form = outbreakForms[mon.id]
+        let who = form.map { "\(mon.name), \($0) ones too," } ?? mon.name
         return GameEvent(id: "outbreak-\(day)", name: "Outbreak",
-                         detail: "\(mon.name) outbreak! Lots of \(mon.name) are appearing, but only today.",
+                         detail: "\(mon.name) outbreak! Lots of \(who) are appearing, but only today.",
                          icon: "exclamationmark.bubble.fill", boostedTypes: [], featuredSpecies: [mon.id],
-                         biasChance: 0.12, shinyBoost: 3)
+                         biasChance: 0.12, shinyBoost: 3, regionalForms: form == nil ? [] : [mon.id])
     }
 
     // MARK: Lunar New Year

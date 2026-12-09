@@ -29,7 +29,7 @@ struct EventCalendarTests {
         let n = 1_000, picks = 60
         for roll in 0..<n {
             for pick in 0..<picks {
-                if case let .species(id, _, _) = EncounterBias.flavor(ctx, roll: (Double(roll) + 0.5) / Double(n),
+                if case let .species(id, _, _, _) = EncounterBias.flavor(ctx, roll: (Double(roll) + 0.5) / Double(n),
                                                                       pickRoll: (Double(pick) + 0.5) / Double(picks)) {
                     odds[id, default: 0] += 1 / Double(n * picks)
                 }

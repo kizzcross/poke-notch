@@ -88,13 +88,14 @@ nonisolated struct EncounterContext: Sendable, Equatable {
 
 nonisolated enum EncounterFlavor: Sendable, Equatable {
     case none
-    case species(Int, note: String, shinyBoost: Int)
+    /// `regional`: it may come in its regional form (GameEvent.regionalForms).
+    case species(Int, note: String, shinyBoost: Int, regional: Bool = false)
     case type(String, note: String)
 
     var note: String? {
         switch self {
         case .none: nil
-        case .species(_, let note, _), .type(_, let note): note
+        case .species(_, let note, _, _), .type(_, let note): note
         }
     }
 }
@@ -120,7 +121,8 @@ nonisolated enum EncounterBias {
                 threshold += share
                 if roll < threshold {
                     let species = event.featuredSpecies[index(pickRoll, event.featuredSpecies.count)]
-                    return .species(species, note: event.name, shinyBoost: event.shinyBoost)
+                    return .species(species, note: event.name, shinyBoost: event.shinyBoost,
+                                    regional: event.regionalForms.contains(species))
                 }
             }
             if !event.boostedTypes.isEmpty {

@@ -155,12 +155,13 @@ final class EncounterService {
         } else {
             let fitted = ctx.fitted(level: level, lastSpeciesID: pool.lastSpeciesID)
             switch EncounterBias.flavor(fitted, roll: Double.random(in: 0..<1), pickRoll: Double.random(in: 0..<1)) {
-            case let .species(id, label, boost) where id <= pool.lastSpeciesID:
+            case let .species(id, label, boost, regional) where id <= pool.lastSpeciesID:
                 speciesID = id
                 note = label
                 if odds > 0 { odds = max(1, odds / max(1, boost)) }
-                // Featured species are hand-picked for their event: keep them as listed.
-                formFilter = .keepDefault
+                // Featured species are hand-picked for their event: keep them as listed,
+                // unless the event brings their regional form too (Hisuian Zorua).
+                formFilter = regional ? .any : .keepDefault
                 evolvesWithin = nil
             case let .type(type, label):
                 if let list = await repository.typeSpecies(type),
