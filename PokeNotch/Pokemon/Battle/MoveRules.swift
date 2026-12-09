@@ -172,6 +172,8 @@ nonisolated struct MoveData: Sendable, Equatable {
     var hitsSemiInvulnerable: [String: Double] = [:]
     /// A status move aimed at the foe: the condition it gives (Dark Void: sleep).
     var inflicts: MajorStatus?
+    /// A Max or G-Max Move's effect (Dynamax.swift).
+    var maxEffect: MaxEffect?
 
     /// Damage that ignores stats and types (Super Fang, Seismic Toss…): no critical
     /// hits, no "super effective" (immunities still count).
@@ -230,7 +232,7 @@ nonisolated enum MoveRules {
     private static let multi = 2...5
     private static let airborne: [String: Double] = ["fly": 1, "bounce": 1]
 
-    static func data(for id: String) -> MoveData { table[id] ?? m }
+    static func data(for id: String) -> MoveData { table[id] ?? DynamaxRules.rules(for: id) ?? m }
 
     /// Only moves that differ from "100% accurate, no effect" are listed.
     private static let table: [String: MoveData] = [

@@ -145,6 +145,10 @@ nonisolated struct VolatileState: Sendable, Equatable {
     var turnsOut = 0
     var lastMoveFailed = false
     var toxicCounter = 0
+    /// G-Max Chi Strike: extra critical-hit stages.
+    var critBoost = 0
+    /// G-Max Snooze: falls asleep when this reaches 0 (counts down each turn's end).
+    var drowsy = 0
 
     func stage(_ stat: BattleStat) -> Int { stages[stat] ?? 0 }
 }
@@ -172,6 +176,13 @@ nonisolated struct Combatant: Sendable, Equatable, Identifiable {
     private(set) var hasMegaEvolved = false
     /// How it looked before Mega Evolving (the screen keeps it until the burst).
     private(set) var preMega: PreMegaLook?
+    /// Its Gigantamax form, in a battle with Dynamax (DynamaxRules).
+    private(set) var gigantamax: GigantamaxForm?
+    /// Dynamaxed: turns left (0 = its normal self).
+    private(set) var dynamaxTurns = 0
+    /// Its HP and sprite before Dynamaxing.
+    private var undynamaxedMaxHP = 0
+    private(set) var preDynamaxSpritePath: String?
 
     nonisolated struct PreMegaLook: Sendable, Equatable {
         let name: String
@@ -204,6 +215,58 @@ nonisolated struct Combatant: Sendable, Equatable, Identifiable {
         spritePath = mega.spritePath ?? spritePath
         hp = max(1, Int((Double(mega.stats.maxHP) * fraction).rounded()))
         hasMegaEvolved = true
+    }
+
+    var isDynamaxed: Bool { dynamaxTurns > 0 }
+    /// Its max HP without Dynamax: what weather, burns and G-Max Wildfire take a
+    /// share of, as in the games.
+    var normalMaxHP: Int { isDynamaxed ? undynamaxedMaxHP : stats.maxHP }
+
+    /// Ready to Gigantamax instead of Dynamaxing (its own sprite and G-Max Move).
+    func withGigantamax(_ form: GigantamaxForm?) -> Combatant {
+        var copy = self
+        copy.gigantamax = form
+        return copy
+    }
+
+    /// Not after Mega Evolving, and never Zacian, Zamazenta or Eternatus.
+    var canDynamax: Bool {
+        !isFainted && !isDynamaxed && !hasMegaEvolved && !DynamaxRules.cannotDynamax.contains(pokemonID ?? 0)
+    }
+
+    /// Grows giant for three turns: twice the HP (the same fraction of it), its
+    /// Gigantamax sprite if it has one.
+    mutating func dynamax() {
+        guard !isDynamaxed else { return }
+        undynamaxedMaxHP = stats.maxHP
+        stats.maxHP *= DynamaxRules.hpMultiplier
+        hp *= DynamaxRules.hpMultiplier
+        dynamaxTurns = DynamaxRules.turns
+        if let sprite = gigantamax?.spritePath {
+            preDynamaxSpritePath = spritePath
+            spritePath = sprite
+        }
+    }
+
+    /// Back to its normal size: its HP shrinks back with it (rounded up).
+    mutating func endDynamax() {
+        guard isDynamaxed else { return }
+        dynamaxTurns = 0
+        stats.maxHP = undynamaxedMaxHP
+        hp = hp > 0 ? max(1, (hp + DynamaxRules.hpMultiplier - 1) / DynamaxRules.hpMultiplier) : 0
+        if let before = preDynamaxSpritePath { spritePath = before }
+        preDynamaxSpritePath = nil
+    }
+
+    /// One turn of Dynamax gone; true when it just ended.
+    mutating func tickDynamax() -> Bool {
+        guard isDynamaxed else { return false }
+        if dynamaxTurns > 1 {
+            dynamaxTurns -= 1
+            return false
+        }
+        endDynamax()
+        return true
     }
 
     var isFainted: Bool { hp <= 0 }
@@ -283,6 +346,35 @@ nonisolated enum BattleEvent: Sendable, Equatable {
     /// Dragon Tail pulled this Pokémon in.
     case dragged(side: BattleSide, index: Int)
     case megaEvolve(side: BattleSide, index: Int, from: String, into: String)
+    /// It grew giant (Gigantamax: into its Gigantamax form).
+    case dynamax(side: BattleSide, index: Int, gigantamax: Bool)
+    /// It's about to use a Z-Move (its move this turn is the Z-Move).
+    case zPower(side: BattleSide, index: Int)
+    /// Its three turns are over: back to its normal size.
+    case dynamaxEnded(side: BattleSide, index: Int)
+    case weather(BattleWeather)
+    case weatherEnded(BattleWeather)
+    /// Sandstorm / hail damage at the end of the turn.
+    case weatherDamage(side: BattleSide, index: Int, weather: BattleWeather, hp: Double)
+    case terrain(BattleTerrain)
+    case terrainEnded(BattleTerrain)
+    /// Grassy Terrain heals a little at the end of the turn.
+    case terrainHeal(side: BattleSide, index: Int, hp: Double)
+    /// `side`'s Pokémon are caught in G-Max Wildfire & co.
+    case residual(side: BattleSide, move: BattleMove)
+    case residualDamage(side: BattleSide, index: Int, move: BattleMove, hp: Double)
+    case residualEnded(side: BattleSide, move: BattleMove)
+    /// Aurora Veil (G-Max Resonance) protects `side`.
+    case veil(side: BattleSide)
+    case veilEnded(side: BattleSide)
+    /// "Machamp is getting pumped!" (G-Max Chi Strike).
+    case pumped(side: BattleSide, index: Int)
+    /// "The foe's Gengar grew drowsy!" (G-Max Snooze).
+    case drowsy(side: BattleSide, index: Int)
+    /// G-Max Finale.
+    case healed(side: BattleSide, index: Int, hp: Double)
+    /// G-Max Sweetness.
+    case cured(side: BattleSide, index: Int)
     case victory(BattleSide)
 }
 
@@ -319,14 +411,27 @@ nonisolated struct BattleEngine: Sendable {
     private let opponentVariety: Double
     /// Each side may Mega Evolve once per battle.
     private(set) var megaUsed: Set<BattleSide> = []
+    /// The special mechanics each side may use, once each (Dynamax.swift): one on
+    /// your side (picked on the Party screen), everything against Leon.
+    let mechanics: [BattleSide: Set<BattleMechanic>]
+    /// Your partner's combatant id: on your side, only it uses them. Nil: anyone
+    /// (only Mega, held stones decide).
+    let partnerID: String?
+    private(set) var dynamaxUsed: Set<BattleSide> = []
+    private(set) var zMoveUsed: Set<BattleSide> = []
+    /// Weather, terrain and the rest that Max Moves leave behind.
+    private(set) var field = BattleField()
     /// The player picks who comes out next (after a faint with two or more left, or
     /// after U-turn) via `sendReplacement`. `step()` falls back to the next in order.
     private(set) var awaitingPlayerReplacement = false
 
-    init(player: [Combatant], opponent: [Combatant], seed: UInt64, opponentVariety: Double = BattleEngine.secondChoiceChance) {
+    init(player: [Combatant], opponent: [Combatant], seed: UInt64, opponentVariety: Double = BattleEngine.secondChoiceChance,
+         mechanics: [BattleSide: Set<BattleMechanic>] = [.player: [.mega], .opponent: [.mega]], partnerID: String? = nil) {
         self.player = player
         self.opponent = opponent
         self.opponentVariety = opponentVariety
+        self.mechanics = mechanics
+        self.partnerID = partnerID
         self.rng = SeededGenerator(seed: seed)
         if player.isEmpty { winner = .opponent } else if opponent.isEmpty { winner = .player }
     }
@@ -421,17 +526,38 @@ nonisolated struct BattleEngine: Sendable {
             megaUsed.insert(side)
             events.append(.megaEvolve(side: side, index: index, from: before, into: team(side)[index].name))
         }
+        // Then Dynamax (Max Moves are single-turn: anything it was locked into ends).
+        for side in fasterFirst(movers) where shouldDynamax(side) {
+            let index = activeIndex(side)
+            mutate(side) {
+                $0[index].dynamax()
+                $0[index].volatile.charging = nil
+                $0[index].volatile.semiInvulnerable = nil
+                $0[index].volatile.locked = nil
+                $0[index].volatile.lockTurns = 0
+                $0[index].volatile.rolloutHits = 0
+            }
+            dynamaxUsed.insert(side)
+            events.append(.dynamax(side: side, index: index, gigantamax: team(side)[index].gigantamax != nil))
+        }
         for side in movers { chosen[side] = chooseMove(side) }
+        // A Z-Move: the move it picked, at full force.
+        for side in movers where wantsZMove(side) {
+            guard let move = chosen[side], let z = ZMoveRules.zMove(for: move) else { continue }
+            chosen[side] = z
+            zMoveUsed.insert(side)
+            events.append(.zPower(side: side, index: activeIndex(side)))
+        }
         queue = turnOrder(movers)
         return events
     }
 
     private mutating func endTurn() -> [BattleEvent] {
-        var events: [BattleEvent] = []
+        var events: [BattleEvent] = weatherAndFieldDamage()
         for side in fasterFirst([.player, .opponent]) {
             let i = activeIndex(side)
             guard !team(side)[i].isFainted else { continue }
-            let maxHP = team(side)[i].stats.maxHP
+            let maxHP = team(side)[i].normalMaxHP
             if let status = team(side)[i].status, [.burn, .poison, .badPoison].contains(status) {
                 var damage = max(1, maxHP / 8)
                 if status == .badPoison {
@@ -454,9 +580,19 @@ nonisolated struct BattleEngine: Sendable {
                 }
             }
         }
+        events += drowsiness()
         // Both sides wiped out at the end of a turn: the player loses, as in the games.
         events += checkVictory(lastActor: .opponent)
         guard winner == nil else { return events }
+        events += fieldCountdown()
+        // Dynamax lasts three turns.
+        for side in fasterFirst([.player, .opponent]) {
+            let i = activeIndex(side)
+            guard !team(side)[i].isFainted else { continue }
+            var ended = false
+            mutate(side) { ended = $0[i].tickDynamax() }
+            if ended { events.append(.dynamaxEnded(side: side, index: i)) }
+        }
 
         for side in [BattleSide.player, .opponent] {
             let i = activeIndex(side)
@@ -503,9 +639,34 @@ nonisolated struct BattleEngine: Sendable {
         sides.sorted { active($0).effectiveSpeed > active($1).effectiveSpeed }
     }
 
+    func allows(_ mechanic: BattleMechanic, _ side: BattleSide) -> Bool { mechanics[side]?.contains(mechanic) ?? false }
+
+    /// Its turn to use the side's mechanic: your partner (the first time it's out),
+    /// a trainer's last Pokémon (its ace, like Sword & Shield's leaders).
+    private func isUser(_ side: BattleSide) -> Bool {
+        if side == .player { return partnerID.map { active(side).id == $0 } ?? true }
+        return benchable(side).isEmpty
+    }
+
     private func canMegaEvolve(_ side: BattleSide) -> Bool {
         let c = active(side)
-        return !megaUsed.contains(side) && c.mega != nil && !c.hasMegaEvolved && !c.isFainted
+        guard allows(.mega, side), side == .opponent || partnerID == nil || c.id == partnerID else { return false }
+        return !megaUsed.contains(side) && c.mega != nil && !c.hasMegaEvolved && !c.isFainted && !c.isDynamaxed
+    }
+
+    private func shouldDynamax(_ side: BattleSide) -> Bool {
+        guard allows(.dynamax, side), !dynamaxUsed.contains(side), active(side).canDynamax else { return false }
+        if side == .player, partnerID == nil { return benchable(side).isEmpty }
+        return isUser(side)
+    }
+
+    private func wantsZMove(_ side: BattleSide) -> Bool {
+        guard allows(.zMove, side), !zMoveUsed.contains(side) else { return false }
+        let c = active(side)
+        guard !c.isFainted, !c.isDynamaxed, !c.volatile.mustRecharge, c.volatile.charging == nil, c.volatile.locked == nil
+        else { return false }
+        if side == .player, partnerID == nil { return benchable(side).isEmpty }
+        return isUser(side)
     }
 
     // MARK: Choosing
@@ -517,6 +678,16 @@ nonisolated struct BattleEngine: Sendable {
         let me = active(side), foe = active(side.other)
         if let forced = me.volatile.charging ?? me.volatile.locked { return forced }
         if me.volatile.mustRecharge { return chosen[side] ?? me.moves.first ?? .struggle }
+        if me.isDynamaxed {
+            // Only Max Moves: the best one, now and then the runner-up.
+            let maxMoves = me.moves.compactMap { DynamaxRules.maxMove(for: $0, gigantamax: me.gigantamax) }
+                .map { (move: $0, score: expectedDamage($0, side: side, user: me, foe: foe)) }
+                .sorted { $0.score != $1.score ? $0.score > $1.score : $0.move.id < $1.move.id }
+            guard let best = maxMoves.first else { return me.moves.first ?? .struggle }
+            let variety = side == .player ? Self.secondChoiceChance : opponentVariety
+            if maxMoves.count > 1, maxMoves[1].score > 0, random() < variety { return maxMoves[1].move }
+            return best.move
+        }
         let ranked = me.moves.filter { !$0.isStatus }
             .map { (move: $0, score: expectedDamage($0, side: side, user: me, foe: foe)) }
             .sorted { $0.score != $1.score ? $0.score > $1.score : $0.move.id < $1.move.id }
@@ -586,6 +757,7 @@ nonisolated struct BattleEngine: Sendable {
         if rules.special == .onlyAsleep, foe.status != .sleep { return 0 }
         let movePower = power(of: move, side: side, user: user, foe: foe)
         var score = Double(Self.damage(attacker: user, defender: foe, move: move, power: movePower, critical: false, roll: 93))
+        score *= fieldModifier(move, attacker: user, defender: foe, defenderSide: side.other, critical: false)
         score *= Double(rules.accuracy ?? 100) / 100
         if rules.hits.upperBound > 1 {
             score *= rules.hits.lowerBound == rules.hits.upperBound ? Double(rules.hits.lowerBound) : 3.1
@@ -706,7 +878,9 @@ nonisolated struct BattleEngine: Sendable {
         case .onlyAsleep: failed = target.isFainted || target.status != .sleep
         default: failed = target.isFainted
         }
-        if failed { return events + [.failed] + missed(move, side: side, user: i) }
+        // Psychic Terrain: priority moves can't touch a grounded target.
+        let shielded = rules.priority > 0 && field.terrain == .psychic && Self.grounded(target)
+        if failed || shielded { return events + [.failed] + missed(move, side: side, user: i) }
 
         // Out of reach (Fly, Dig…) unless the move can hit it there.
         var reachBonus = 1.0
@@ -753,10 +927,13 @@ nonisolated struct BattleEngine: Sendable {
                                       effectiveness: 1, critical: false, hp: team(foeSide)[t].hpFraction))
                 continue
             }
-            let critical = rules.alwaysCrit || random() < Self.critChance(stage: rules.critStage)
+            let critical = rules.alwaysCrit
+                || random() < Self.critChance(stage: rules.critStage + team(side)[i].volatile.critBoost)
             let damage = Self.damage(attacker: team(side)[i], defender: team(foeSide)[t], move: move, power: movePower,
                                      critical: critical, roll: roll())
-            let dealt = hurt(foeSide, t, Int(Double(damage) * reachBonus))
+            let field = fieldModifier(move, attacker: team(side)[i], defender: team(foeSide)[t],
+                                      defenderSide: foeSide, critical: critical)
+            let dealt = hurt(foeSide, t, max(1, Int(Double(damage) * reachBonus * field)))
             hitByFoe.insert(foeSide)
             total += dealt
             landed += 1
@@ -790,7 +967,7 @@ nonisolated struct BattleEngine: Sendable {
             switch effect.effect {
             case let .status(status) where targetUp:
                 events += inflict(status, on: foeSide, t)
-            case .flinch where targetUp && !acted.contains(foeSide):
+            case .flinch where targetUp && !acted.contains(foeSide) && !team(foeSide)[t].isDynamaxed:
                 mutate(foeSide) { $0[t].volatile.flinched = true }
             case .confuse where targetUp:
                 events += confuse(foeSide, t, fatigue: false)
@@ -804,6 +981,9 @@ nonisolated struct BattleEngine: Sendable {
         }
         if !team(side)[i].isFainted {
             for change in rules.selfChanges { events += changeStat(side, i, change) }
+        }
+        if let effect = rules.maxEffect {
+            events += applyMaxEffect(effect, move: move, side: side, user: i, targetUp: targetUp)
         }
 
         // What the move leaves behind.
@@ -860,7 +1040,7 @@ nonisolated struct BattleEngine: Sendable {
         if rules.special == .uTurn, !team(side)[i].isFainted {
             events += switchOutAfterHit(side, from: i)
         }
-        if rules.special == .dragTarget, targetUp {
+        if rules.special == .dragTarget, targetUp, !team(foeSide)[t].isDynamaxed {
             let others = benchable(foeSide)
             if !others.isEmpty {
                 let pick = others[Int(rng.next() % UInt64(others.count))]
@@ -901,6 +1081,195 @@ nonisolated struct BattleEngine: Sendable {
         }
         bringIn(side, others[0])
         return [.recall(side: side, index: index), .switchIn(side: side, index: others[0])]
+    }
+
+    // MARK: Dynamax and the field
+
+    /// A Max Move's effect, after its hit.
+    private mutating func applyMaxEffect(_ effect: MaxEffect, move: BattleMove, side: BattleSide, user i: Int,
+                                         targetUp: Bool) -> [BattleEvent] {
+        let foeSide = side.other, t = activeIndex(foeSide)
+        let userUp = !team(side)[i].isFainted
+        switch effect {
+        case let .foeStat(stat, stages) where targetUp:
+            return changeStat(foeSide, t, StatChange(stat: stat, stages: -stages))
+        case let .userStat(stat, stages) where userUp:
+            return changeStat(side, i, StatChange(stat: stat, stages: stages))
+        case let .weather(weather) where field.weather != weather:
+            field.weather = weather
+            field.weatherTurns = BattleField.weatherTurns
+            return [.weather(weather)]
+        case let .terrain(terrain) where field.terrain != terrain:
+            field.terrain = terrain
+            field.terrainTurns = BattleField.terrainTurns
+            return [.terrain(terrain)]
+        case .residual where field.residual[foeSide] == nil:
+            field.residual[foeSide] = SideResidual(move: move, turns: BattleField.residualTurns)
+            return [.residual(side: foeSide, move: move)]
+        case let .status(options) where targetUp && !options.isEmpty:
+            return inflict(options[Int(rng.next() % UInt64(options.count))], on: foeSide, t)
+        case .confuse where targetUp:
+            return confuse(foeSide, t, fatigue: false)
+        case .trap where targetUp && !team(foeSide)[t].volatile.trapped:
+            mutate(foeSide) { $0[t].volatile.trapped = true }
+            return [.trapped(side: foeSide, index: t)]
+        case .bind where targetUp && team(foeSide)[t].volatile.bound == nil:
+            let turns = 4 + Int(rng.next() % 2)
+            mutate(foeSide) {
+                $0[t].volatile.bound = move
+                $0[t].volatile.boundTurns = turns
+            }
+            return [.bound(side: foeSide, index: t, move: move)]
+        case .critUp where userUp && team(side)[i].volatile.critBoost < 3:
+            mutate(side) { $0[i].volatile.critBoost += 1 }
+            return [.pumped(side: side, index: i)]
+        case .drowsy where targetUp && team(foeSide)[t].status == nil && team(foeSide)[t].volatile.drowsy == 0:
+            guard chance(0.5) else { return [] }
+            mutate(foeSide) { $0[t].volatile.drowsy = 2 }
+            return [.drowsy(side: foeSide, index: t)]
+        case .heal where userUp && team(side)[i].hp < team(side)[i].stats.maxHP:
+            let amount = max(1, team(side)[i].stats.maxHP / 6)
+            mutate(side) { $0[i].hp = min($0[i].stats.maxHP, $0[i].hp + amount) }
+            return [.healed(side: side, index: i, hp: team(side)[i].hpFraction)]
+        case .cure where userUp && team(side)[i].status != nil:
+            mutate(side) {
+                $0[i].status = nil
+                $0[i].sleepTurns = 0
+            }
+            return [.cured(side: side, index: i)]
+        case .veil where field.veil[side] == nil:
+            field.veil[side] = BattleField.veilTurns
+            return [.veil(side: side)]
+        case .clearField:
+            var events: [BattleEvent] = []
+            if field.veil[foeSide] != nil {
+                field.veil[foeSide] = nil
+                events.append(.veilEnded(side: foeSide))
+            }
+            if let terrain = field.terrain {
+                field.terrain = nil
+                field.terrainTurns = 0
+                events.append(.terrainEnded(terrain))
+            }
+            return events
+        default:
+            return []
+        }
+    }
+
+    /// End of turn: the weather wears off or hurts (sandstorm, hail), G-Max Wildfire
+    /// & co. burn the side caught in them, Grassy Terrain heals.
+    private mutating func weatherAndFieldDamage() -> [BattleEvent] {
+        var events: [BattleEvent] = []
+        if let weather = field.weather {
+            field.weatherTurns -= 1
+            if field.weatherTurns <= 0 {
+                field.weather = nil
+                events.append(.weatherEnded(weather))
+            } else if weather == .sand || weather == .hail {
+                for side in fasterFirst([.player, .opponent]) {
+                    let i = activeIndex(side), c = team(side)[i]
+                    guard !c.isFainted, !Self.weatherProof(c, weather) else { continue }
+                    hurt(side, i, max(1, c.normalMaxHP / 16))
+                    events.append(.weatherDamage(side: side, index: i, weather: weather, hp: team(side)[i].hpFraction))
+                    events += faintIfDown(side, i)
+                }
+            }
+        }
+        for side in fasterFirst([.player, .opponent]) {
+            let i = activeIndex(side), c = team(side)[i]
+            guard !c.isFainted else { continue }
+            if let residual = field.residual[side], !c.types.contains(where: { $0.lowercased() == residual.move.type }) {
+                hurt(side, i, max(1, c.normalMaxHP / 6))
+                events.append(.residualDamage(side: side, index: i, move: residual.move, hp: team(side)[i].hpFraction))
+                events += faintIfDown(side, i)
+            }
+            let now = team(side)[i]
+            if field.terrain == .grassy, !now.isFainted, Self.grounded(now), now.hp < now.stats.maxHP {
+                mutate(side) { $0[i].hp = min($0[i].stats.maxHP, $0[i].hp + max(1, now.normalMaxHP / 16)) }
+                events.append(.terrainHeal(side: side, index: i, hp: team(side)[i].hpFraction))
+            }
+        }
+        return events
+    }
+
+    /// G-Max Snooze: a drowsy Pokémon falls asleep at the end of the next turn.
+    private mutating func drowsiness() -> [BattleEvent] {
+        var events: [BattleEvent] = []
+        for side in fasterFirst([.player, .opponent]) {
+            let i = activeIndex(side)
+            guard team(side)[i].volatile.drowsy > 0, !team(side)[i].isFainted else { continue }
+            mutate(side) { $0[i].volatile.drowsy -= 1 }
+            if team(side)[i].volatile.drowsy == 0 { events += inflict(.sleep, on: side, i) }
+        }
+        return events
+    }
+
+    /// Terrain, G-Max Wildfire & co. and Aurora Veil wear off.
+    private mutating func fieldCountdown() -> [BattleEvent] {
+        var events: [BattleEvent] = []
+        if let terrain = field.terrain {
+            field.terrainTurns -= 1
+            if field.terrainTurns <= 0 {
+                field.terrain = nil
+                events.append(.terrainEnded(terrain))
+            }
+        }
+        for side in [BattleSide.player, .opponent] {
+            if var residual = field.residual[side] {
+                residual.turns -= 1
+                field.residual[side] = residual.turns > 0 ? residual : nil
+                if residual.turns <= 0 { events.append(.residualEnded(side: side, move: residual.move)) }
+            }
+            if let turns = field.veil[side] {
+                field.veil[side] = turns > 1 ? turns - 1 : nil
+                if turns <= 1 { events.append(.veilEnded(side: side)) }
+            }
+        }
+        return events
+    }
+
+    /// Weather, terrain and Aurora Veil on a hit's damage: sun and rain boost one of
+    /// Fire and Water and weaken the other, a sandstorm toughens Rock types' Sp. Def,
+    /// a terrain powers up its type for grounded users (×1.3) and Misty Terrain
+    /// halves Dragon moves, Aurora Veil halves what isn't a critical hit.
+    func fieldModifier(_ move: BattleMove, attacker: Combatant, defender: Combatant, defenderSide: BattleSide,
+                       critical: Bool) -> Double {
+        var m = 1.0
+        let type = move.type.lowercased()
+        switch field.weather {
+        case .sun?: m *= type == "fire" ? 1.5 : (type == "water" ? 0.5 : 1)
+        case .rain?: m *= type == "water" ? 1.5 : (type == "fire" ? 0.5 : 1)
+        case .sand?:
+            if !move.physical, !move.rules.usesTargetDefense, defender.types.contains(where: { $0.lowercased() == "rock" }) {
+                m *= 2.0 / 3
+            }
+        case .hail?, nil: break
+        }
+        if let terrain = field.terrain {
+            if Self.grounded(attacker) {
+                switch (terrain, type) {
+                case (.electric, "electric"), (.grassy, "grass"), (.psychic, "psychic"): m *= 1.3
+                default: break
+                }
+            }
+            if terrain == .misty, type == "dragon", Self.grounded(defender) { m *= 0.5 }
+        }
+        if field.veil[defenderSide] != nil, !critical { m *= 0.5 }
+        return m
+    }
+
+    /// On the ground: terrains reach it (no Levitate in these battles, so: not Flying).
+    static func grounded(_ c: Combatant) -> Bool { !c.types.contains { $0.lowercased() == "flying" } }
+
+    /// Sandstorm spares Rock, Ground and Steel types; hail, Ice types.
+    static func weatherProof(_ c: Combatant, _ weather: BattleWeather) -> Bool {
+        let types = Set(c.types.map { $0.lowercased() })
+        switch weather {
+        case .sand: return !types.isDisjoint(with: ["rock", "ground", "steel"])
+        case .hail: return types.contains("ice")
+        case .sun, .rain: return true
+        }
     }
 
     // MARK: Effects
@@ -950,6 +1319,8 @@ nonisolated struct BattleEngine: Sendable {
         case .freeze: if types.contains("ice") { return [] }
         case .paralysis, .sleep: break
         }
+        // Misty Terrain keeps grounded Pokémon from any condition, Electric Terrain from sleep.
+        if Self.grounded(c), field.terrain == .misty || (field.terrain == .electric && status == .sleep) { return [] }
         // Asleep for 1–3 turns (Gen 5 on).
         let nap = status == .sleep ? 1 + Int(rng.next() % 3) : 0
         mutate(side) {
@@ -995,6 +1366,7 @@ nonisolated struct BattleEngine: Sendable {
         announcedFaints.insert(key)
         queue.removeAll { $0 == side } // a fainted Pokémon doesn't act this turn
         interrupt(side, i)
+        mutate(side) { $0[i].endDynamax() }
         return [.faint(side: side, index: i)]
     }
 
@@ -1026,7 +1398,11 @@ nonisolated struct BattleEngine: Sendable {
     /// Anything the leaving Pokémon held the foe with ends.
     private mutating func bringIn(_ side: BattleSide, _ index: Int) {
         let leaving = activeIndex(side)
-        mutate(side) { $0[leaving].volatile = VolatileState() }
+        // Called back, it shrinks to its normal size.
+        mutate(side) {
+            $0[leaving].endDynamax()
+            $0[leaving].volatile = VolatileState()
+        }
         if side == .player { playerIndex = index } else { opponentIndex = index }
         mutate(side) { $0[index].volatile = VolatileState() }
         let foe = side.other, f = activeIndex(foe)

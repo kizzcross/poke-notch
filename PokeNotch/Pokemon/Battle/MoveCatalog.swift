@@ -19,7 +19,11 @@ nonisolated struct BattleMove: Codable, Sendable, Equatable, Hashable {
 
     /// "thunder-punch" → "Thunder Punch".
     var displayName: String {
-        MoveCatalog.names[id] ?? id.split(separator: "-").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined(separator: " ")
+        if let name = MoveCatalog.names[id] ?? ZMoveRules.names[id] { return name }
+        let words = id.split(separator: "-").map { $0.prefix(1).uppercased() + $0.dropFirst() }
+        // "gmax-wildfire" → "G-Max Wildfire".
+        if words.first == "Gmax" { return (["G-Max"] + words.dropFirst()).joined(separator: " ") }
+        return words.joined(separator: " ")
     }
 
     /// Swords Dance & co.: no power, it only raises the user's stats.
