@@ -159,6 +159,17 @@ extension GameStore {
     /// Moves you picked for `mon` (empty = the game picks).
     func chosenMoves(for mon: OwnedPokemon) -> [String] { extras.state.moveChoices[mon.uuid.uuidString] ?? [] }
 
+    /// Whether `move` is one of the four `mon` battles with, from its saved learnset
+    /// (false until the learnset has loaded once). Leaders' moves you picked count.
+    func knowsMove(_ move: String, mon: OwnedPokemon, level: Int? = nil) -> Bool {
+        guard let learnset = extras.state.learnsetCache[mon.pokemonID] else { return false }
+        let chosen = chosenMoves(for: mon)
+        let taught = chosen.filter(LeaderMoves.all.contains).compactMap(MoveCatalog.move)
+        return MoveCatalog.moveset(learnset: learnset, level: level ?? mon.level, types: mon.types,
+                                   chosen: chosen, taught: taught)
+            .contains { $0.id == move }
+    }
+
     /// Saves your picks (up to four, in order). An empty list goes back to automatic.
     func setChosenMoves(_ ids: [String], for mon: OwnedPokemon) {
         var unique: [String] = []

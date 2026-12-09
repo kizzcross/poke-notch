@@ -18,7 +18,13 @@ struct PartnerExtrasView: View {
             content(now: timeline.date)
         }
         .task(id: game.activePokemonID) {
-            if let partner = game.activePokemon() { await game.loadMegaForms(for: partner) }
+            if let partner = game.activePokemon() {
+                let forms = await game.loadMegaForms(for: partner)
+                // Rayquaza's Mega depends on its moves: load them once.
+                if forms.contains(where: { MegaRules.requiredMove(forForm: $0.formName) != nil }) {
+                    _ = await game.learnset(pokemonID: partner.pokemonID)
+                }
+            }
         }
     }
 
@@ -29,13 +35,15 @@ struct PartnerExtrasView: View {
                 let minutes = max(1, Int((active.endsAt.timeIntervalSince(now) / 60).rounded(.up)))
                 GameChip(text: "MEGA · \(minutes) MIN", icon: "circle.hexagongrid.fill", color: PokeColors.megaGlow, filled: true)
                     .help("Mega Surge: +\(Int((game.megaXPBonus(now: now) * 100).rounded()))% XP, 1.5× raid damage, Pokémon of its types appear more often")
-            } else if !game.hasStone(form) {
+            } else if !game.hasMegaKey(form, for: partner) {
+                let byMove = MegaRules.requiredMove(forForm: form.formName) != nil
                 HStack(spacing: 3) {
                     MegaStoneIcon(slug: form.stoneSlug, size: 10).opacity(0.5)
-                    Text("Needs \(form.stoneName)")
+                    Text(byMove ? "Must know \(form.stoneName)" : "Needs \(form.stoneName)")
                         .font(.poke(7)).foregroundStyle(.secondary).lineLimit(1)
                 }
-                .help("Win Mega Raids, Battle Tower streaks, or max out your friendship to find it")
+                .help(byMove ? "Pick \(form.stoneName) as one of its four moves on the Party screen"
+                             : "Win Mega Raids, Battle Tower streaks, or max out your friendship to find it")
             } else if let block = game.megaBlock(for: partner, now: now) {
                 VStack(spacing: 2) {
                     MegaGaugeBar(fraction: game.megaGauge)

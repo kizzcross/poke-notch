@@ -93,14 +93,22 @@ nonisolated enum MegaRules {
 
     // MARK: Eligibility
 
+    /// Forms unlocked by a move instead of a stone: Rayquaza Mega Evolves when it
+    /// knows Dragon Ascent, as in the games.
+    static let moveKeys: [String: String] = ["rayquaza-mega": "dragon-ascent"]
+
+    /// The move `form` needs, or nil when it needs a stone.
+    static func requiredMove(forForm form: String) -> String? { moveKeys[form] }
+
     enum Block: Equatable {
-        case noRing, noForm, noStone(String), weakBond(Int), gaugeNotFull(Double), alreadyActive
+        case noRing, noForm, noStone(String), noMove(String), weakBond(Int), gaugeNotFull(Double), alreadyActive
 
         var message: String {
             switch self {
             case .noRing: "Earn 8 Gym Badges to get the Mega Ring."
             case .noForm: "This Pokémon can't Mega Evolve."
             case .noStone(let stone): "Needs the \(stone)."
+            case .noMove(let move): "Must know \(move)."
             case .weakBond(let affection): "Needs a stronger bond (\(BondRules.hearts(affection))/4 hearts)."
             case .gaugeNotFull(let gauge): "Mega Gauge \(Int((gauge * 100).rounded(.down)))%."
             case .alreadyActive: "A Mega Evolution is already active."
@@ -108,11 +116,14 @@ nonisolated enum MegaRules {
         }
     }
 
+    /// `hasStone`: the form's stone, or for a move-unlocked form (Rayquaza), knowing the move.
     static func block(hasRing: Bool, form: MegaForm?, hasStone: Bool, affection: Int,
                       gauge: Double, active: Bool) -> Block? {
         guard hasRing else { return .noRing }
         guard let form else { return .noForm }
-        guard hasStone else { return .noStone(form.stoneName) }
+        guard hasStone else {
+            return requiredMove(forForm: form.formName) == nil ? .noStone(form.stoneName) : .noMove(form.stoneName)
+        }
         guard affection >= BondRules.megaThreshold else { return .weakBond(affection) }
         guard !active else { return .alreadyActive }
         guard gauge >= 1 else { return .gaugeNotFull(gauge) }

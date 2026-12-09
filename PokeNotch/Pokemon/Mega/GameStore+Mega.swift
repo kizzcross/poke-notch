@@ -73,6 +73,13 @@ extension GameStore {
 
     func hasStone(_ form: MegaForm) -> Bool { extras.state.mega.stones.contains(form.formName) }
 
+    /// What unlocks `form` for `mon`: its stone, or for Rayquaza, knowing Dragon
+    /// Ascent (one of the four moves it battles with), as in the games.
+    func hasMegaKey(_ form: MegaForm, for mon: OwnedPokemon) -> Bool {
+        guard let move = MegaRules.requiredMove(forForm: form.formName) else { return hasStone(form) }
+        return knowsMove(move, mon: mon)
+    }
+
     /// The forms this Pokémon holds a stone for.
     func stonesHeld(by mon: OwnedPokemon) -> [MegaForm] { megaForms(of: mon).filter(hasStone) }
 
@@ -159,7 +166,7 @@ extension GameStore {
 
     func megaBlock(for mon: OwnedPokemon, now: Date = Date()) -> MegaRules.Block? {
         let form = megaForm(for: mon)
-        return MegaRules.block(hasRing: hasMegaRing, form: form, hasStone: form.map(hasStone) ?? false,
+        return MegaRules.block(hasRing: hasMegaRing, form: form, hasStone: form.map { hasMegaKey($0, for: mon) } ?? false,
                                affection: affection(of: mon), gauge: megaGauge, active: activeMega(now: now) != nil)
     }
 
@@ -253,10 +260,17 @@ extension GameStore {
     // MARK: - Battles
 
     /// Its Mega form for a battle (ring + held stone + strong bond), at `level`.
+    /// Rayquaza needs Dragon Ascent among the moves it battles with at that level.
     func battleMegaTransform(for mon: OwnedPokemon, level: Int, training: Double = 0) async -> MegaTransform? {
         let forms = await loadMegaForms(for: mon)
-        guard !forms.isEmpty, let form = megaForm(for: mon),
-              MegaRules.canMegaInBattle(hasRing: hasMegaRing, hasStone: hasStone(form), affection: affection(of: mon))
+        guard !forms.isEmpty, let form = megaForm(for: mon) else { return nil }
+        let unlocked: Bool
+        if let move = MegaRules.requiredMove(forForm: form.formName) {
+            unlocked = await battleMoves(for: mon, level: level).contains { $0.id == move }
+        } else {
+            unlocked = hasStone(form)
+        }
+        guard MegaRules.canMegaInBattle(hasRing: hasMegaRing, hasStone: unlocked, affection: affection(of: mon))
         else { return nil }
         return MegaTransform(name: form.displayName, types: form.types,
                              stats: BattleStats.compute(base: form.stats, level: level, prestige: mon.prestige, training: training),
