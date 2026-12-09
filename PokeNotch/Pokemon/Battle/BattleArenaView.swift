@@ -22,6 +22,7 @@ struct BattleArenaView: View {
     /// Your battlers' EXP toward their next level, for battles that give none (read
     /// once). The others follow the battle's own EXP (session.shownEXP).
     @State private var expByID: [String: Double] = [:]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(session: BattleSession, initialPage: Int = 0) {
         self.session = session
@@ -47,9 +48,23 @@ struct BattleArenaView: View {
 
     private var arena: some View {
         arenaScene
-            .task(id: (session.team(.player) + session.team(.opponent)).map(\.spritePath).compactMap { $0 }.joined()) {
-                await game.ensureHeights(spritePaths: (session.team(.player) + session.team(.opponent)).map(\.spritePath))
+            .task(id: spritePaths.compactMap { $0 }.joined()) {
+                await game.ensureHeights(spritePaths: spritePaths)
             }
+    }
+
+    /// Everyone's sprite, Gigantamax forms included (their heights size the giants).
+    private var spritePaths: [String?] {
+        let all = session.team(.player) + session.team(.opponent)
+        return all.map(\.spritePath) + all.map { $0.gigantamax?.spritePath } + all.map(\.preDynamaxSpritePath)
+    }
+
+    /// How tall a giant is drawn: above everything, its Gigantamax form's real height
+    /// deciding among giants, never past the top of the arena.
+    private func giantHeight(_ c: Combatant?, feet: CGFloat) -> CGFloat? {
+        guard let c, session.isGiant(c) else { return nil }
+        let meters = c.gigantamax != nil ? game.heightMeters(spritePath: session.shownSpritePath(c)) : nil
+        return min(DynamaxRules.giantHeight(budget: 82, meters: meters), feet - 4)
     }
 
     private var arenaScene: some View {
@@ -58,11 +73,20 @@ struct BattleArenaView: View {
             let opponent = session.active(.opponent)
             let player = session.active(.player)
             // Both fighters to scale (real heights), the far one a bit smaller for depth.
+            // A Dynamaxed one is drawn giant on top of that (its normal size still
+            // sets the other's).
+            // A giant foe steps forward a little, so it can stand taller under the top.
+            let foeStep: CGFloat = opponent.map(session.isGiant) == true ? 18 : 0
+            let opponentFeet = h * 0.36 + 36 + foeStep, playerFeet = h * 0.74 + 43
             let scaled: [CGFloat]? = {
-                guard let p = game.heightMeters(spritePath: player.flatMap(session.shownSpritePath)),
-                      let o = game.heightMeters(spritePath: opponent.flatMap(session.shownSpritePath)) else { return nil }
-                return RealSize.heights([p, o * 0.85], budget: 82)
+                guard let p = game.heightMeters(spritePath: player.flatMap(session.normalSpritePath)),
+                      let o = game.heightMeters(spritePath: opponent.flatMap(session.normalSpritePath)) else { return nil }
+                var heights = RealSize.heights([p, o * 0.85], budget: 82)
+                if let giant = giantHeight(player, feet: playerFeet) { heights[0] = giant }
+                if let giant = giantHeight(opponent, feet: opponentFeet) { heights[1] = giant }
+                return heights
             }()
+            let giants = (giantHeight(player, feet: playerFeet), giantHeight(opponent, feet: opponentFeet))
             let stage = fxStage(w: w, h: h, scaled: scaled)
             ZStack {
                 background(player: player, opponent: opponent)
@@ -72,6 +96,17 @@ struct BattleArenaView: View {
                     // and `.clipped()` doesn't clip hit-testing — without this they sat
                     // invisibly over the tab bar and swallowed every click.
                     .allowsHitTesting(false)
+                // What Max Moves left on the field: rain, harsh sun, a terrain…
+                BattleFieldLayer(weather: session.shownWeather, terrain: session.shownTerrain, reduced: reduceMotion)
+                    .frame(width: w, height: h)
+                    .clipped()
+                // Dynamax: the sky turns dark red while a giant is out.
+                if giants.0 != nil || giants.1 != nil {
+                    DynamaxClouds(reduced: reduceMotion)
+                        .frame(width: w, height: 34)
+                        .position(x: w / 2, y: 17)
+                        .transition(.opacity)
+                }
                 // The arena darkens while a Pokémon gathers Mega power (it stays lit).
                 MegaSceneLight(scene: session.megaScene, layer: .dim)
                     .zIndex(1)
@@ -89,8 +124,9 @@ struct BattleArenaView: View {
                 // Opponent (top-right).
                 GroundBase(width: 124)
                     .position(x: w * 0.74, y: h * 0.55)
-                fighter(opponent, side: .opponent, size: 72, visibleHeight: scaled?[1], stage: stage)
-                    .position(x: w * 0.74, y: h * 0.36)
+                fighter(opponent, side: .opponent, size: 72, visibleHeight: giants.1 ?? scaled?[1], stage: stage)
+                    .position(x: w * 0.74, y: h * 0.36 + foeStep)
+                    .animation(.spring(response: 0.7, dampingFraction: 0.62), value: foeStep)
                     .zIndex(session.megaSide == .opponent ? 2 : 0)
                 HitBurst(tick: session.burstTicks[.opponent] ?? 0,
                          color: session.hitColor, special: session.burstCritical)
@@ -102,7 +138,7 @@ struct BattleArenaView: View {
                 // You (bottom-left), seen from behind, standing low like the DS.
                 GroundBase(width: 160)
                     .position(x: w * 0.25, y: h * 0.97)
-                fighter(player, side: .player, size: 86, visibleHeight: scaled?[0], stage: stage)
+                fighter(player, side: .player, size: 86, visibleHeight: giants.0 ?? scaled?[0], stage: stage)
                     .position(x: w * 0.25, y: h * 0.74)
                     .zIndex(session.megaSide == .player ? 2 : 0)
                 HitBurst(tick: session.burstTicks[.player] ?? 0,
@@ -115,6 +151,16 @@ struct BattleArenaView: View {
                     switchingTag(session.team(.player)[next].name)
                         .position(x: w - 106, y: h - 74)
                         .transition(.opacity)
+                }
+
+                // Red energy surging up while a Pokémon Dynamaxes.
+                if let scene = session.dynamaxScene {
+                    DynamaxEnergy(scene: scene,
+                                  feet: scene.side == .player ? CGPoint(x: w * 0.25, y: playerFeet)
+                                                              : CGPoint(x: w * 0.74, y: opponentFeet),
+                                  height: scene.side == .player ? min(140, playerFeet - 4) : min(120, opponentFeet - 4))
+                        .frame(width: w, height: h)
+                        .zIndex(1.4)
                 }
 
                 // The move's own animation (legendaries' moves, Swords Dance…).
@@ -207,7 +253,10 @@ struct BattleArenaView: View {
             // The Mega Evolution's light is sized to the creature and centered on it.
             let creature = max(34, visibleHeight ?? size * 0.8)
             let toBody = (size - creature) / 2
-            BattleSprite(frontPath: session.shownSpritePath(c), back: side == .player, size: size, visibleHeight: visibleHeight)
+            let giant = session.isGiant(c)
+            BattleSprite(frontPath: session.shownSpritePath(c), back: side == .player, size: size, visibleHeight: visibleHeight,
+                         maxWidth: giant ? size * 3.2 : nil)
+                .modifier(DynamaxOutline(on: giant))
                 // A stat rising or falling: stripes inside the sprite only.
                 .overlay { StatFXOverlay(scene: session.statFX[side]).blendMode(.sourceAtop) }
                 .compositingGroup()
@@ -241,7 +290,9 @@ struct BattleArenaView: View {
                 if let c, let status = session.displayStatus[c.id] { StatusTag(status: status) }
                 Spacer(minLength: 2)
                 if side == .player, let c {
-                    Text("\(Int((fraction * Double(c.stats.maxHP)).rounded()))/ \(c.stats.maxHP)")
+                    // Its max HP as the narration has it (doubled once it's shown giant).
+                    let maxHP = session.isGiant(c) ? c.normalMaxHP * DynamaxRules.hpMultiplier : c.normalMaxHP
+                    Text("\(Int((fraction * Double(maxHP)).rounded()))/ \(maxHP)")
                         .font(.poke(10).monospacedDigit())
                         .foregroundStyle(DSBattleColors.text)
                         .shadow(color: DSBattleColors.textShadow, radius: 0, x: 1, y: 1)

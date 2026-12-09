@@ -30,7 +30,7 @@ nonisolated enum DynamaxTimeline {
 enum DynamaxColors {
     static let energy = Color(hex: 0xFF2D55)
     static let deep = Color(hex: 0xBE123C)
-    static let cloud = Color(hex: 0x7F1D1D)
+    static let cloud = Color(hex: 0x4C0519)
 }
 
 /// The red energy column while a Pokémon Dynamaxes: it rises from its feet, sparks
@@ -87,8 +87,8 @@ struct DynamaxEnergy: View {
     }
 }
 
-/// Dark red clouds swirling over the field while a giant is out (Sword & Shield's
-/// Dynamax sky).
+/// Dark red clouds rolling over the field while a giant is out (Sword & Shield's
+/// Dynamax sky): puffs of dark crimson with a red-lit underside.
 struct DynamaxClouds: View {
     let reduced: Bool
 
@@ -96,19 +96,41 @@ struct DynamaxClouds: View {
         TimelineView(.animation(minimumInterval: 1.0 / 15, paused: reduced)) { timeline in
             Canvas { ctx, size in
                 let t = timeline.date.timeIntervalSinceReferenceDate
-                for i in 0..<9 {
-                    let seed = Double(i) * 0.37
-                    let drift = CGFloat((t * 6 + seed * 140).truncatingRemainder(dividingBy: Double(size.width + 120))) - 60
-                    let w = CGFloat(70 + (i % 3) * 30), h = CGFloat(22 + (i % 2) * 10)
-                    let rect = CGRect(x: drift - w / 2, y: CGFloat(i % 3) * 9 - 10, width: w, height: h)
-                    ctx.fill(Path(ellipseIn: rect), with: .color((i % 2 == 0 ? DynamaxColors.cloud : DynamaxColors.deep).opacity(0.5)))
+                let span = Double(size.width + 160)
+                for i in 0..<7 {
+                    let x = CGFloat((t * (5 + FXNoise.value(i, 1) * 4) + FXNoise.value(i, 2) * span)
+                        .truncatingRemainder(dividingBy: span)) - 80
+                    let y = CGFloat(FXNoise.value(i, 3)) * size.height * 0.35
+                    let scale = CGFloat(0.7 + FXNoise.value(i, 4) * 0.5)
+                    cloud(ctx, at: CGPoint(x: x, y: y), scale: scale)
                 }
-                // Red light leaking from the clouds.
-                ctx.fill(Path(CGRect(x: 0, y: 0, width: size.width, height: 6)), with: .color(DynamaxColors.energy.opacity(0.35)))
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    /// One cloud: three puffs, a red rim underneath, a dark body on top.
+    private func cloud(_ ctx: GraphicsContext, at p: CGPoint, scale s: CGFloat) {
+        let puffs: [(dx: CGFloat, dy: CGFloat, r: CGFloat)] = [(-18, 2, 10), (0, -3, 14), (19, 3, 9)]
+        for puff in puffs {
+            let r = puff.r * s
+            let rim = CGRect(x: p.x + puff.dx * s - r, y: p.y + puff.dy * s - r + 2.5, width: r * 2, height: r * 2)
+            ctx.fill(Path(ellipseIn: rim), with: .color(DynamaxColors.energy.opacity(0.55)))
+        }
+        for puff in puffs {
+            let r = puff.r * s
+            let body = CGRect(x: p.x + puff.dx * s - r, y: p.y + puff.dy * s - r, width: r * 2, height: r * 2)
+            ctx.fill(Path(ellipseIn: body), with: .color(DynamaxColors.cloud.opacity(0.92)))
+        }
+    }
+}
+
+/// Cheap repeatable noise for particles (no lines or patterns).
+enum FXNoise {
+    static func value(_ i: Int, _ k: Int) -> Double {
+        let x = sin(Double(i) * 12.9898 + Double(k) * 78.233) * 43758.5453
+        return x - x.rounded(.down)
     }
 }
 
@@ -165,9 +187,9 @@ struct BattleFieldLayer: View {
         case .rain:
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x1E3A8A).opacity(0.12)))
             for i in 0..<46 {
-                let seed = Double(i) * 0.7548777
-                let y = CGFloat(((t * 1.6 + seed).truncatingRemainder(dividingBy: 1))) * (size.height + 20) - 10
-                let x = CGFloat(seed.truncatingRemainder(dividingBy: 1)) * (size.width + 40) - 20 + (size.height - y) * 0.25
+                let y = CGFloat(((t * (1.4 + FXNoise.value(i, 1) * 0.5) + FXNoise.value(i, 2)).truncatingRemainder(dividingBy: 1)))
+                    * (size.height + 20) - 10
+                let x = CGFloat(FXNoise.value(i, 3)) * (size.width + 40) - 20 + (size.height - y) * 0.25
                 var drop = Path()
                 drop.move(to: CGPoint(x: x, y: y))
                 drop.addLine(to: CGPoint(x: x - 3, y: y + 10))
@@ -176,18 +198,19 @@ struct BattleFieldLayer: View {
         case .sand:
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0xD6B27C).opacity(0.18)))
             for i in 0..<40 {
-                let seed = Double(i) * 0.6180339
-                let x = CGFloat(((t * 0.9 + seed).truncatingRemainder(dividingBy: 1))) * (size.width + 20) - 10
-                let y = CGFloat((seed * 3.7).truncatingRemainder(dividingBy: 1)) * size.height
+                let seed = FXNoise.value(i, 4) * 6
+                let x = CGFloat(((t * (0.7 + FXNoise.value(i, 1) * 0.4) + FXNoise.value(i, 2)).truncatingRemainder(dividingBy: 1)))
+                    * (size.width + 20) - 10
+                let y = CGFloat(FXNoise.value(i, 3)) * size.height
                 ctx.fill(Path(CGRect(x: x, y: y + CGFloat(sin(t * 3 + seed * 9)) * 4, width: 2, height: 2)),
                          with: .color(Color(hex: 0xFDE68A).opacity(0.7)))
             }
         case .hail:
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0xE0F2FE).opacity(0.10)))
             for i in 0..<26 {
-                let seed = Double(i) * 0.7548777
-                let y = CGFloat(((t * 0.8 + seed).truncatingRemainder(dividingBy: 1))) * (size.height + 10) - 5
-                let x = CGFloat(seed.truncatingRemainder(dividingBy: 1)) * size.width
+                let y = CGFloat(((t * (0.7 + FXNoise.value(i, 1) * 0.3) + FXNoise.value(i, 2)).truncatingRemainder(dividingBy: 1)))
+                    * (size.height + 10) - 5
+                let x = CGFloat(FXNoise.value(i, 3)) * size.width
                 ctx.fill(Path(CGRect(x: x, y: y, width: 3, height: 3)), with: .color(.white.opacity(0.85)))
             }
         }
@@ -203,9 +226,9 @@ struct BattleFieldLayer: View {
         let ground = size.height * 0.7
         ctx.fill(Path(CGRect(x: 0, y: ground, width: size.width, height: size.height - ground)), with: .color(color.opacity(0.12)))
         for i in 0..<18 {
-            let seed = Double(i) * 0.6180339
-            let x = CGFloat(seed.truncatingRemainder(dividingBy: 1)) * size.width
-            let y = ground + CGFloat((seed * 5.3).truncatingRemainder(dividingBy: 1)) * (size.height - ground)
+            let seed = FXNoise.value(i, 4) * 6
+            let x = CGFloat(FXNoise.value(i, 1)) * size.width
+            let y = ground + CGFloat(FXNoise.value(i, 2)) * (size.height - ground)
             let twinkle = 0.3 + 0.7 * abs(sin(t * 2.5 + seed * 11))
             ctx.fill(Path(CGRect(x: x, y: y, width: 2, height: 2)), with: .color(color.opacity(twinkle)))
         }
