@@ -244,7 +244,8 @@ struct StatMovesTests {
                      let .vortex(_, w, _), let .slashes(w, _), let .rings(_, w, _, _, _, _), let .trail(w),
                      let .bolts(w, _), let .aura(_, w), let .orbit(_, w, _, _), let .streaks(_, w),
                      let .arcs(_, w, _), let .firestorm(w), let .clock(w), let .portal(_, w), let .meteor(w, _),
-                     let .vflame(w), let .gust(w, _), let .iceblock(w, _), let .drift(w), let .greatsword(w), let .jabs(w, _): w.to
+                     let .vflame(w), let .gust(w, _), let .iceblock(w, _), let .drift(w), let .greatsword(w), let .jabs(w, _),
+                     let .darkvoid(w), let .snooze(_, w): w.to
                 case let .burst(_, at, _), let .thunderclap(at, _): at
                 }
                 #expect(end <= recipe.duration, "\(id)")
@@ -274,6 +275,7 @@ struct StatMovesTests {
             "thousand-arrows": { if case .volley(_, _, _, .rise, _) = $0 { true } else { false } },
             "glaciate": { if case .gust(_, .flake) = $0 { true } else { false } },
             "ice-burn": { if case .gust(_, .flame) = $0 { true } else { false } },
+            "dark-void": { if case .darkvoid = $0 { true } else { false } },
         ]
         for (id, test) in own {
             let recipe = try #require(MoveFXLibrary.recipe(for: id))
