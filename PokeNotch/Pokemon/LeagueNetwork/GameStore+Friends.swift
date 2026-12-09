@@ -116,8 +116,8 @@ extension GameStore {
         let theirs = RotationRules.judge(await friendRotationMembers(pass.team), under: rotation)
         opponents = opponents.map { RotationRules.boosted($0, modifier: theirs.modifier($0.id)) }
         intro.append("\(rotation.name) rules apply to both teams.")
-        let session = BattleSession(gym: arena, player: players, opponent: opponents,
-                                    seed: UInt64(Date().timeIntervalSince1970 * 1000), opponentVariety: 0.1, intro: intro)
+        guard let session = await trainerSession(gym: arena, player: players, opponent: opponents, trainerRegion: nil,
+                                                 opponentVariety: 0.1, intro: intro) else { return }
         let fighters = players.map(\.id)
         session.onFinish = { [weak self] won in
             self?.finishFriendBattle(id, won: won, fighters: fighters) ?? GymBattleOutcome(pages: [], badgePage: nil)
@@ -145,7 +145,7 @@ extension GameStore {
         let moves = await battleMoves(for: mon, level: max(level, mon.level))
         return Combatant(id: mon.uuid.uuidString, name: mon.displayName, types: mon.types, level: level,
                          stats: BattleStats.compute(base: base, level: level), spritePath: mon.spriteLocalPath,
-                         moves: moves, mega: await battleMegaTransform(for: mon, level: level))
+                         moves: moves, mega: await battleMegaTransform(for: mon, level: level), pokemonID: mon.pokemonID)
     }
 
     /// One of theirs. Only moves it can really know are used.

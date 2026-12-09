@@ -156,8 +156,9 @@ extension GameStore {
         intro.append("You're on neutral ground: no gym bonus here.")
         // The rotation: some of your party fight stronger or weaker (RotationRules).
         players = withRotation(players)
-        let session = BattleSession(gym: arena, player: players, opponent: opponents,
-                                    seed: UInt64(Date().timeIntervalSince1970 * 1000), opponentVariety: 0.05, intro: intro)
+        guard let session = await trainerSession(
+            gym: arena, player: players, opponent: opponents, trainerRegion: DynamaxRules.region(ofNPC: foe.npcID),
+            leon: foe.npcID == DynamaxRules.leon, opponentVariety: 0.05, intro: intro) else { return }
         let fighters = players.map(\.id)
         session.onFinish = { [weak self, weak session] won in
             self?.finishWorldsBattle(match, foe: foe, won: won, fighters: fighters, detail: session.map(FightDetail.init(session:)))

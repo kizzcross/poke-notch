@@ -159,7 +159,7 @@ extension GameStore {
             let mega = await battleMegaTransform(for: mon, level: mon.level)
             players.append(Combatant(id: mon.uuid.uuidString, name: mon.displayName, types: mon.types, level: mon.level,
                                      stats: BattleStats.compute(base: base, level: mon.level, prestige: mon.prestige),
-                                     spritePath: mon.spriteLocalPath, moves: moves, mega: mega))
+                                     spritePath: mon.spriteLocalPath, moves: moves, mega: mega, pokemonID: mon.pokemonID))
         }
         let training = challenger.trainerClass.strong ? 0.05 : 0
         var opponents: [Combatant] = []
@@ -183,9 +183,9 @@ extension GameStore {
                       fixedLevel: challenger.level, isTower: true, scenery: BattleScenery.routeArt)
         // The rotation: some of your party fight stronger or weaker (RotationRules).
         players = withRotation(players)
-        let session = BattleSession(gym: gym, player: players, opponent: opponents,
-                                    seed: UInt64(Date().timeIntervalSince1970 * 1000),
-                                    opponentVariety: challenger.trainerClass.strong ? 0.15 : 0.35)
+        guard let session = await trainerSession(gym: gym, player: players, opponent: opponents, trainerRegion: nil,
+                                                 opponentVariety: challenger.trainerClass.strong ? 0.15 : 0.35),
+              challenge?.id == current.id else { return }
         let fighters = players.map(\.id)
         session.onFinish = { [weak self] won in
             self?.finishChallengeBattle(challenger, won: won, fighters: fighters)

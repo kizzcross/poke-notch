@@ -97,11 +97,12 @@ extension GameStore {
                                        spritePath: resolved?.spriteLocalPath, moves: moves, mega: mega, pokemonID: pokemonID))
         }
 
-        let session = BattleSession(gym: opponentGym, player: players, opponent: opponents,
-                                    seed: UInt64(Date().timeIntervalSince1970 * 1000),
-                                    opponentVariety: LeagueRules.variety(isChampion: isChampion),
-                                    intro: LeagueRules.entranceLines(member: league.members[run.stage],
-                                                                     title: opponentGym.title, region: region))
+        guard let session = await trainerSession(
+            gym: opponentGym, player: players, opponent: opponents, trainerRegion: region,
+            leon: region == .galar && isChampion,
+            opponentVariety: LeagueRules.variety(isChampion: isChampion),
+            intro: LeagueRules.entranceLines(member: league.members[run.stage], title: opponentGym.title, region: region))
+        else { return }
         let fighters = players.map(\.id)
         session.onFinish = { [weak self, weak session] won in
             guard let self else { return GymBattleOutcome(pages: [], badgePage: nil) }

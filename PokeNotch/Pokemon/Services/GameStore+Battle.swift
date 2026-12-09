@@ -196,7 +196,7 @@ extension GameStore {
         let mega = await battleMegaTransform(for: mon, level: mon.level)
         return Combatant(id: mon.uuid.uuidString, name: mon.displayName, types: mon.types, level: mon.level,
                          stats: BattleStats.compute(base: base, level: mon.level, prestige: mon.prestige),
-                         spritePath: mon.spriteLocalPath, moves: moves, mega: mega)
+                         spritePath: mon.spriteLocalPath, moves: moves, mega: mega, pokemonID: mon.pokemonID)
     }
 
     /// Team members at home (not away) — the squad that fights and raids.
@@ -378,9 +378,9 @@ extension GameStore {
         }
         guard !players.isEmpty else { return }
         players = withRotation(players)
+        guard let session = await trainerSession(gym: gym, player: players, opponent: opponents,
+                                                 trainerRegion: gym.region) else { return }
         extras.update { $0.battleEnergy = max(0, $0.battleEnergy - 1) }
-        let session = BattleSession(gym: gym, player: players, opponent: opponents,
-                                    seed: UInt64(Date().timeIntervalSince1970 * 1000))
         session.onFinish = { [weak self] won in
             self?.finishGymBattle(gym, won: won, fighters: players.map(\.id)) ?? GymBattleOutcome(pages: [], badgePage: nil)
         }

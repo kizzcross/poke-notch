@@ -100,6 +100,9 @@ nonisolated struct GameExtrasState: Codable, Sendable {
     /// A region you're Champion of with no entry is from before the choice: it gave
     /// its cover legendary (LeagueRules.prizeLegendary).
     var legendsTaken: [String: [Int]] = [:]
+    /// The special mechanic your partner uses in trainer battles (one per battle; the
+    /// Party screen picks it — see Dynamax.swift).
+    var battleMechanic = BattleMechanic.mega
 
     init() {}
 
@@ -156,6 +159,7 @@ nonisolated struct GameExtrasState: Codable, Sendable {
         legendaryClock = try? c.decodeIfPresent(LegendaryClock.self, forKey: .legendaryClock)
         legendChoice = try? c.decodeIfPresent(String.self, forKey: .legendChoice)
         legendsTaken = c.value(.legendsTaken, or: [:])
+        battleMechanic = c.value(.battleMechanic, or: .mega)
     }
 
     /// Adds to today's activity log.
@@ -172,6 +176,7 @@ nonisolated struct GameExtrasState: Codable, Sendable {
         var fresh = GameExtrasState()
         fresh.poketch = poketch
         fresh.poketch.walkerID = nil
+        fresh.battleMechanic = battleMechanic
         fresh.gitHub.processed = gitHub.processed
         fresh.gitHub.commitKeys = gitHub.commitKeys
         fresh.gitHub.repoLanguages = gitHub.repoLanguages

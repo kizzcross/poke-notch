@@ -43,6 +43,22 @@ nonisolated enum BattleMechanic: String, Codable, Sendable, CaseIterable {
         case .zMove: "Z-Move"
         }
     }
+
+    /// The next one, for the Party screen's button.
+    var next: BattleMechanic {
+        let all = Self.allCases
+        return all[(all.firstIndex(of: self)! + 1) % all.count]
+    }
+
+    /// What the Party screen says once you pick it.
+    var partyLine: String {
+        let what = switch self {
+        case .mega: "Your partner will Mega Evolve in trainer battles, if it holds its Mega Stone."
+        case .dynamax: "Your partner will Dynamax in trainer battles."
+        case .zMove: "Your partner will use a Z-Move in trainer battles."
+        }
+        return what + " Against Leon, all three are allowed."
+    }
 }
 
 // MARK: - Field
@@ -278,6 +294,18 @@ nonisolated enum DynamaxRules {
     /// Mega Evolves (when they bring a Mega form: Diantha, the Tower Tycoon…).
     static func opponentMechanics(region: GymRegion?) -> Set<BattleMechanic> {
         region == .galar ? [.dynamax] : [.mega]
+    }
+
+    /// A trainer battle's rule: the one you picked, against the trainer's own; against
+    /// Leon, everything for both sides.
+    static func mechanics(yours: BattleMechanic, trainerRegion: GymRegion?, leon: Bool) -> [BattleSide: Set<BattleMechanic>] {
+        if leon { return [.player: Set(BattleMechanic.allCases), .opponent: Set(BattleMechanic.allCases)] }
+        return [.player: [yours], .opponent: opponentMechanics(region: trainerRegion)]
+    }
+
+    /// The region a League NPC comes from ("galar-gym-raihan" → Galar).
+    static func region(ofNPC id: String?) -> GymRegion? {
+        id.flatMap { $0.split(separator: "-").first }.flatMap { GymRegion(rawValue: String($0)) }
     }
 
     /// What a trainer says before their ace Dynamaxes (nil: nothing special).

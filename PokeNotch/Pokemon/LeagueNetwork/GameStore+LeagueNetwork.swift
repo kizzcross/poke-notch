@@ -644,10 +644,9 @@ extension GameStore {
         }
         // The rotation: some of your party fight stronger or weaker (RotationRules).
         players = withRotation(players)
-        let session = BattleSession(gym: arena, player: players, opponent: opponents,
-                                    seed: UInt64(Date().timeIntervalSince1970 * 1000),
-                                    opponentVariety: isSeat ? 0.05 : max(0.05, 0.3 - 0.05 * Double(foe.stars)),
-                                    intro: intro)
+        guard let session = await trainerSession(
+            gym: arena, player: players, opponent: opponents, trainerRegion: region, leon: foe.npcID == DynamaxRules.leon,
+            opponentVariety: isSeat ? 0.05 : max(0.05, 0.3 - 0.05 * Double(foe.stars)), intro: intro) else { return }
         let fighters = players.map(\.id)
         session.onFinish = { [weak self, weak session] won in
             self?.finishLeagueNetworkBattle(region: region, challengeID: challengeID, won: won, fighters: fighters,

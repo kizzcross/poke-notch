@@ -49,7 +49,7 @@ extension GameStore {
             let mega = await battleMegaTransform(for: mon, level: level)
             players.append(Combatant(id: mon.uuid.uuidString, name: mon.displayName, types: mon.types, level: level,
                                      stats: BattleStats.compute(base: base, level: level, prestige: mon.prestige),
-                                     spritePath: mon.spriteLocalPath, moves: moves, mega: mega))
+                                     spritePath: mon.spriteLocalPath, moves: moves, mega: mega, pokemonID: mon.pokemonID))
         }
         var opponents: [Combatant] = []
         for (i, speciesID) in opponent.roster.enumerated() {
@@ -67,10 +67,6 @@ extension GameStore {
                                        spritePath: resolved?.spriteLocalPath, moves: moves, mega: mega, pokemonID: pokemonID))
         }
         guard players.count == TowerRules.teamSize else { return }
-        extras.update {
-            $0.battleEnergy = max(0, $0.battleEnergy - TowerRules.energyCost)
-            $0.seenSpecies.formUnion(opponent.roster)
-        }
 
         let gym = Gym(region: .kanto, leader: opponent.name, type: "normal", badge: "", aceLevel: 0,
                       roster: opponent.roster, title: opponent.trainerClass, fixedLevel: level, isTower: true,
@@ -81,9 +77,12 @@ extension GameStore {
             : ["Battle \(tower.streak % TowerRules.battlesPerSet + 1) of \(TowerRules.battlesPerSet) — Lv. \(level) flat rules."]
         // The rotation: some of your party fight stronger or weaker (RotationRules).
         players = withRotation(players)
-        let session = BattleSession(gym: gym, player: players, opponent: opponents,
-                                    seed: UInt64(Date().timeIntervalSince1970 * 1000),
-                                    opponentVariety: opponent.variety, intro: intro)
+        guard let session = await trainerSession(gym: gym, player: players, opponent: opponents, trainerRegion: nil,
+                                                 opponentVariety: opponent.variety, intro: intro) else { return }
+        extras.update {
+            $0.battleEnergy = max(0, $0.battleEnergy - TowerRules.energyCost)
+            $0.seenSpecies.formUnion(opponent.roster)
+        }
         let fighters = players.map(\.id)
         session.onFinish = { [weak self] won in
             self?.finishTowerBattle(opponent: opponent, won: won, fighters: fighters)
