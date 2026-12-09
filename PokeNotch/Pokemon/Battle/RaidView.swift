@@ -341,12 +341,22 @@ private struct RaidArena: View {
                         .opacity(index == attackerIndex % max(1, team.count) ? 1 : 0.45)
                 }
                 Spacer(minLength: 2)
+                let surge = game.activeMega() != nil
+                if surge {
+                    Text("MEGA")
+                        .font(.poke(8))
+                        .foregroundStyle(Color(hex: 0x9A4FD8))
+                        .shadow(color: DSBattleColors.textShadow, radius: 0, x: 1, y: 1)
+                        .fixedSize()
+                        .padding(.trailing, 3)
+                }
                 Text(String(format: "×%.2f", game.raidMultiplier()))
                     .font(.poke(9.5).monospacedDigit())
-                    .foregroundStyle(DSBattleColors.text)
+                    .foregroundStyle(surge ? Color(hex: 0x9A4FD8) : DSBattleColors.text)
                     .shadow(color: DSBattleColors.textShadow, radius: 0, x: 1, y: 1)
                     .fixedSize()
-                    .help("Your team's damage multiplier")
+                    .help(surge ? "Your team's damage multiplier, ×\(MegaRules.raidDamageBoost.formatted()) from your partner's Mega Evolution"
+                                : "Your team's damage multiplier")
             }
             .frame(height: 14)
         }
