@@ -50,6 +50,7 @@ extension GameStore {
 
     /// Runs every minute (GameStore's perks timer).
     func perksTick(now: Date = Date()) {
+        pinOutbreak(now: now)
         refillBattleEnergy()
         checkRaidTimeout()
         autoClaimQuests()

@@ -40,6 +40,9 @@ nonisolated struct GameExtrasState: Codable, Sendable {
     /// before it got new moves, still to be read again (GameStore.learnset).
     var learnsetCatalog = MoveCatalog.version
     var learnsetStale: Set<Int> = []
+    /// The day's outbreak, fixed once picked: the pick depends on your team's level,
+    /// so leveling up mid-day would otherwise swap it for another (Zorua → Gible).
+    var outbreakPick: OutbreakPick?
     /// A defeated raid boss waiting to be caught, and the Premier Balls earned.
     var raidCatchSpeciesID: Int?
     var raidCatchBalls = 0
@@ -129,6 +132,7 @@ nonisolated struct GameExtrasState: Codable, Sendable {
         // Saves from before the field kept learnsets of the first catalog.
         learnsetCatalog = c.value(.learnsetCatalog, or: 1)
         learnsetStale = c.value(.learnsetStale, or: [])
+        outbreakPick = try? c.decodeIfPresent(OutbreakPick.self, forKey: .outbreakPick)
         raidCatchSpeciesID = try c.decodeIfPresent(Int.self, forKey: .raidCatchSpeciesID)
         raidCatchBalls = try c.decodeIfPresent(Int.self, forKey: .raidCatchBalls) ?? 0
         teamOrder = (try? c.decodeIfPresent([UUID].self, forKey: .teamOrder)) ?? []

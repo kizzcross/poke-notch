@@ -129,6 +129,12 @@ nonisolated enum EventDates {
     }
 }
 
+/// The day's outbreak species, kept for the whole day (GameExtras.outbreakPick).
+nonisolated struct OutbreakPick: Codable, Sendable, Equatable {
+    var day: Int
+    var species: Int
+}
+
 nonisolated struct EventRule: Sendable {
     let key: String
     let name: String
@@ -393,12 +399,13 @@ nonisolated enum SeasonalEvents {
     static let outbreakForms: [Int: String] = [570: "Hisuian"]
 
     /// `level`: only species that can be met there break out (the outbreak on the
-    /// Partner screen is always one you can catch).
-    static func outbreak(on date: Date, calendar: Calendar = .current, level: Int = 100) -> GameEvent {
+    /// Partner screen is always one you can catch). `pinned`: the species already
+    /// picked today (GameExtras.outbreakPick), which wins.
+    static func outbreak(on date: Date, calendar: Calendar = .current, level: Int = 100, pinned: Int? = nil) -> GameEvent {
         let day = EventDates.dayNumber(of: date, calendar: calendar)
         let fitting = outbreakSpecies.filter { WildLevels.fits($0.id, level: level) }
         let list = fitting.isEmpty ? outbreakSpecies : fitting
-        let mon = list[cycle(day, list.count)]
+        let mon = outbreakSpecies.first { $0.id == pinned } ?? list[cycle(day, list.count)]
         let form = outbreakForms[mon.id]
         let who = form.map { "\(mon.name), \($0) ones too," } ?? mon.name
         return GameEvent(id: "outbreak-\(day)", name: "Outbreak",
@@ -478,14 +485,15 @@ nonisolated enum SeasonalEvents {
     /// Everything on at `date`, rarest first: festivals, the swarm, the weekend or
     /// work day, the hour, then the day's outbreak (among the species that can be
     /// met at `outbreakLevel`).
-    static func active(on date: Date, calendar: Calendar = .current, outbreakLevel: Int = 100) -> [GameEvent] {
+    static func active(on date: Date, calendar: Calendar = .current, outbreakLevel: Int = 100,
+                       outbreakPinned: Int? = nil) -> [GameEvent] {
         let year = calendar.component(.year, from: date)
         func on(_ rules: [EventRule]) -> [GameEvent] {
             rules.filter { $0.when.contains(date, calendar: calendar) }.map { $0.event(year: year) }
         }
         return on(festivals) + [lunarNewYear(on: date, calendar: calendar)].compactMap { $0 } + on(swarms)
             + [communityDay(on: date, calendar: calendar)].compactMap { $0 } + on(weekly)
-            + [outbreak(on: date, calendar: calendar, level: outbreakLevel)]
+            + [outbreak(on: date, calendar: calendar, level: outbreakLevel, pinned: outbreakPinned)]
     }
 
     private static func cycle(_ n: Int, _ count: Int) -> Int { ((n % count) + count) % count }

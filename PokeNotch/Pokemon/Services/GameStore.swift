@@ -335,8 +335,26 @@ final class GameStore: ObservableObject {
     /// The day's outbreak is one you can already meet.
     func activeEvents(now: Date = Date()) -> [GameEvent] {
         let last = PokemonPool(maxGeneration: xp.gameSettings().maxGeneration).lastSpeciesID
-        let level = WildLevels.band(.common, progress: wildProgress()).lowerBound
-        return SeasonalEvents.active(on: now, outbreakLevel: level).compactMap { $0.limited(toLastSpecies: last) }
+        return SeasonalEvents.active(on: now, outbreakLevel: outbreakLevel(), outbreakPinned: pinnedOutbreak(now: now))
+            .compactMap { $0.limited(toLastSpecies: last) }
+    }
+
+    private func outbreakLevel() -> Int { WildLevels.band(.common, progress: wildProgress()).lowerBound }
+
+    /// Today's outbreak once it's been picked.
+    func pinnedOutbreak(now: Date = Date()) -> Int? {
+        guard let pick = extras.state.outbreakPick, pick.day == EventDates.dayNumber(of: now, calendar: .current)
+        else { return nil }
+        return pick.species
+    }
+
+    /// Fixes the day's outbreak the first time it's picked (every minute, from the
+    /// perks timer), so your team leveling up never swaps it mid-day.
+    func pinOutbreak(now: Date = Date()) {
+        guard pinnedOutbreak(now: now) == nil,
+              let species = SeasonalEvents.outbreak(on: now, level: outbreakLevel()).featuredSpecies.first else { return }
+        let day = EventDates.dayNumber(of: now, calendar: .current)
+        extras.update { $0.outbreakPick = OutbreakPick(day: day, species: species) }
     }
 
     /// The Partner screen's line for each event that's on.
