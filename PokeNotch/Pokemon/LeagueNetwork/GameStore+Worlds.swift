@@ -141,6 +141,13 @@ extension GameStore {
         for mon in teamMembers() { players.append(await combatant(for: mon)) }
         var opponents: [Combatant] = []
         for (i, m) in foe.team.enumerated() { opponents.append(await combatant(for: m, training: foe.training, id: "worlds-\(i)")) }
+        // League members bring their own special move.
+        let home = DynamaxRules.region(ofNPC: foe.npcID)
+        var theirs: BattleMechanic?
+        if let home, let npc = foe.npcID.flatMap({ LeagueHierarchy.npc($0, in: home) }) {
+            theirs = await signatureMechanic(for: &opponents, species: foe.team.map(\.species), region: home,
+                                             type: npc.type, training: foe.training)
+        }
         guard battle == nil, !players.isEmpty, !opponents.isEmpty, worldsMatch(now: now) == match else { return }
         extras.update { $0.seenSpecies.formUnion(foe.team.map(\.species)) }
 
@@ -157,8 +164,8 @@ extension GameStore {
         // The rotation: some of your party fight stronger or weaker (RotationRules).
         players = withRotation(players)
         guard let session = await trainerSession(
-            gym: arena, player: players, opponent: opponents, trainerRegion: DynamaxRules.region(ofNPC: foe.npcID),
-            leon: foe.npcID == DynamaxRules.leon, opponentVariety: 0.05, intro: intro) else { return }
+            gym: arena, player: players, opponent: opponents, trainerRegion: home,
+            leon: foe.npcID == DynamaxRules.leon, theirs: theirs, opponentVariety: 0.05, intro: intro) else { return }
         let fighters = players.map(\.id)
         session.onFinish = { [weak self, weak session] won in
             self?.finishWorldsBattle(match, foe: foe, won: won, fighters: fighters, detail: session.map(FightDetail.init(session:)))

@@ -86,20 +86,18 @@ extension GameStore {
             let types = resolved?.types ?? [opponentGym.type]
             let base = await baseStats(pokemonID: pokemonID)
             let moves = await moveset(pokemonID: pokemonID, level: opponentGym.level, types: types, trainer: true)
-            // Diantha's Gardevoir Mega Evolves, as in Pokémon X & Y.
-            let mega = (region == .kalos && isChampion && speciesID == 282)
-                ? await opponentMegaTransform(speciesID: 282, name: resolved?.name ?? "Gardevoir",
-                                              level: opponentGym.level, training: training)
-                : nil
             opponents.append(Combatant(id: "\(league.id)-\(run.stage)-\(i)", name: resolved?.name ?? "#\(speciesID)",
                                        types: types, level: opponentGym.level,
                                        stats: BattleStats.compute(base: base, level: opponentGym.level, training: training),
-                                       spritePath: resolved?.spriteLocalPath, moves: moves, mega: mega, pokemonID: pokemonID))
+                                       spritePath: resolved?.spriteLocalPath, moves: moves, pokemonID: pokemonID))
         }
+        // Each one's own special move: Diantha's Gardevoir Mega Evolves, as in X & Y.
+        let theirs = await signatureMechanic(for: &opponents, species: opponentGym.roster, region: region,
+                                             type: opponentGym.type, training: training)
 
         guard let session = await trainerSession(
             gym: opponentGym, player: players, opponent: opponents, trainerRegion: region,
-            leon: region == .galar && isChampion,
+            leon: region == .galar && isChampion, theirs: theirs,
             opponentVariety: LeagueRules.variety(isChampion: isChampion),
             intro: LeagueRules.entranceLines(member: league.members[run.stage], title: opponentGym.title, region: region))
         else { return }

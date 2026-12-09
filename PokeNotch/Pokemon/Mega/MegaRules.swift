@@ -25,6 +25,11 @@ import Foundation
 
 nonisolated enum MegaRules {
     static let ringBadges = 8
+    /// Species with a Mega Evolution (or Primal Reversion) in X & Y and Omega Ruby &
+    /// Alpha Sapphire — known offline, for trainers who choose their ace by it.
+    static let species: Set<Int> = [3, 6, 9, 15, 18, 65, 80, 94, 115, 127, 130, 142, 150, 181, 208, 212, 214, 229,
+                                    248, 254, 257, 260, 282, 302, 303, 306, 308, 310, 319, 323, 334, 354, 359, 362,
+                                    373, 376, 380, 381, 382, 383, 384, 428, 445, 448, 460, 475, 531, 719]
 
     /// Gauge fill rates: a full gauge ≈ a solid focused session.
     static let charactersToFill = 6_000.0

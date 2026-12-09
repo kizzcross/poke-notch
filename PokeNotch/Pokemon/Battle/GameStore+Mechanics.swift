@@ -27,16 +27,34 @@ extension GameStore {
     /// A battle against a trainer under the rule. Gigantamax forms are fetched for the
     /// sides that can Dynamax, so call it last: the rotation and type bonuses rebuild
     /// the fighters. Nil if another battle started meanwhile.
+    /// `theirs` sets the trainer's special move (promotion battles).
     func trainerSession(gym: Gym, player: [Combatant], opponent: [Combatant], trainerRegion: GymRegion?,
-                        leon: Bool = false, opponentVariety: Double = BattleEngine.secondChoiceChance,
+                        leon: Bool = false, theirs: BattleMechanic? = nil,
+                        opponentVariety: Double = BattleEngine.secondChoiceChance,
                         intro: [String] = []) async -> BattleSession? {
-        let mechanics = DynamaxRules.mechanics(yours: battleMechanic, trainerRegion: trainerRegion, leon: leon)
+        var mechanics = DynamaxRules.mechanics(yours: battleMechanic, trainerRegion: trainerRegion, leon: leon)
+        if let theirs, !leon { mechanics[.opponent] = [theirs] }
         let partner = battlePartnerID
         let player = await withGigantamax(player, side: .player, mechanics: mechanics, partnerID: partner)
         let opponent = await withGigantamax(opponent, side: .opponent, mechanics: mechanics, partnerID: partner)
         guard battle == nil else { return nil }
         return BattleSession(gym: gym, player: player, opponent: opponent, seed: UInt64(Date().timeIntervalSince1970 * 1000),
                              opponentVariety: opponentVariety, intro: intro, mechanics: mechanics, partnerID: partner)
+    }
+
+    /// A League trainer's own special move (DynamaxRules.signature), the Mega Stone
+    /// given to the Pokémon that uses it (`species[i]` is `team[i]`'s species).
+    /// Offline, without its Mega form, a Z-Move.
+    func signatureMechanic(for team: inout [Combatant], species: [Int], region: GymRegion, type: String?,
+                           training: Double) async -> BattleMechanic {
+        let signature = DynamaxRules.signature(region: region, type: type, team: species)
+        guard signature.mechanic == .mega, let i = signature.megaIndex, team.indices.contains(i), species.indices.contains(i)
+        else { return signature.mechanic }
+        let c = team[i]
+        guard let mega = await opponentMegaTransform(speciesID: species[i], name: c.name, level: c.level, training: training)
+        else { return .zMove }
+        team[i] = c.withMega(mega)
+        return .mega
     }
 
     /// Gives the ones who may Dynamax (your partner; any of a trainer's) their

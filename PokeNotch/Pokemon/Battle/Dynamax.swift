@@ -44,6 +44,15 @@ nonisolated enum BattleMechanic: String, Codable, Sendable, CaseIterable {
         }
     }
 
+    /// What a trainer wears to use it.
+    var gear: String {
+        switch self {
+        case .mega: "a Key Stone"
+        case .dynamax: "a Dynamax Band"
+        case .zMove: "a Z-Ring"
+        }
+    }
+
     /// The next one, for the Party screen's button.
     var next: BattleMechanic {
         let all = Self.allCases
@@ -301,6 +310,20 @@ nonisolated enum DynamaxRules {
     static func mechanics(yours: BattleMechanic, trainerRegion: GymRegion?, leon: Bool) -> [BattleSide: Set<BattleMechanic>] {
         if leon { return [.player: Set(BattleMechanic.allCases), .opponent: Set(BattleMechanic.allCases)] }
         return [.player: [yours], .opponent: opponentMechanics(region: trainerRegion)]
+    }
+
+    /// A League trainer's own special move (Gym Leaders, the Elite Four, Champions),
+    /// true to who they are: Galar's Dynamax (Gigantamax when their ace can); elsewhere
+    /// a Pokémon of their type that can Mega Evolve does (the last one: `megaIndex` in
+    /// their team) — Sabrina's Alakazam, Diantha's Gardevoir; with none, their ace
+    /// unleashes a Z-Move (Brock's Continental Crush).
+    static func signature(region: GymRegion, type: String?, team: [Int]) -> (mechanic: BattleMechanic, megaIndex: Int?) {
+        if region == .galar { return (.dynamax, nil) }
+        let ofTheirType = team.lastIndex { species in
+            MegaRules.species.contains(species) && (type.map { LeaguePool.types(of: species)?.contains($0) == true } ?? true)
+        }
+        if let i = ofTheirType { return (.mega, i) }
+        return (.zMove, nil)
     }
 
     /// The region a League NPC comes from ("galar-gym-raihan" → Galar).

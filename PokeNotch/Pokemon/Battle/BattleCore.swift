@@ -222,6 +222,12 @@ nonisolated struct Combatant: Sendable, Equatable, Identifiable {
     /// share of, as in the games.
     var normalMaxHP: Int { isDynamaxed ? undynamaxedMaxHP : stats.maxHP }
 
+    /// The same fighter holding its Mega Stone (a trainer's, set before the battle).
+    func withMega(_ form: MegaTransform) -> Combatant {
+        Combatant(id: id, name: name, types: types, level: level, stats: stats, spritePath: spritePath,
+                  moves: moves, mega: form, pokemonID: pokemonID).withGigantamax(gigantamax)
+    }
+
     /// Ready to Gigantamax instead of Dynamaxing (its own sprite and G-Max Move).
     func withGigantamax(_ form: GigantamaxForm?) -> Combatant {
         var copy = self

@@ -378,8 +378,9 @@ extension GameStore {
         }
         guard !players.isEmpty else { return }
         players = withRotation(players)
+        let theirs = await signatureMechanic(for: &opponents, species: gym.roster, region: gym.region, type: gym.type, training: 0)
         guard let session = await trainerSession(gym: gym, player: players, opponent: opponents,
-                                                 trainerRegion: gym.region) else { return }
+                                                 trainerRegion: gym.region, theirs: theirs) else { return }
         extras.update { $0.battleEnergy = max(0, $0.battleEnergy - 1) }
         session.onFinish = { [weak self] won in
             self?.finishGymBattle(gym, won: won, fighters: players.map(\.id)) ?? GymBattleOutcome(pages: [], badgePage: nil)
