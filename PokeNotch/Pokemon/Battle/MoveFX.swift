@@ -324,15 +324,16 @@ nonisolated enum MoveFXLibrary {
     private static let recipes: [String: MoveFXRecipe] = [
         // Gen 1–3
         "psystrike": MoveFXRecipe(
-            palette: psychic, duration: 1.6, impact: 1.1,
-            elements: [.charge(.user, W(0, 0.45), size: 1), .rings(.user, W(0.35, 1.15), count: 5, inward: false, travel: true, size: 1),
-                       .burst(.target, at: 1.1, size: 1)],
-            tint: 0x2A0B3A, tintAmount: 0.35),
+            palette: psychic, duration: 1.6, impact: 1.05,
+            elements: [.charge(.user, W(0, 0.45), size: 0.9), .rings(.target, W(0.25, 0.95), count: 3, inward: true, travel: false, size: 1),
+                       .volley(W(0.35, 1.05), count: 10, shape: .orb, path: .converge, size: 1.8), .burst(.target, at: 1.05, size: 1.15)],
+            tint: 0x1A0528, tintAmount: 0.45, shake: 1.05),
         "aeroblast": MoveFXRecipe(
             palette: [0xFFFFFF, 0xDDF2FF, 0x8FC8FF, 0x5B7BD6], duration: 1.6, impact: 0.95,
-            elements: [.charge(.user, W(0, 0.45), size: 1), .beam(W(0.4, 1.35), width: 1.1, style: .spiral),
-                       .burst(.target, at: 0.95, size: 1)],
-            tint: 0x0B1A3A, tintAmount: 0.3),
+            elements: [.charge(.user, W(0, 0.45), size: 1), .gust(W(0.3, 1.35), shape: .streak),
+                       .beam(W(0.4, 1.35), width: 1.15, style: .spiral),
+                       .rings(.user, W(0.45, 1.2), count: 5, inward: false, travel: true, size: 0.9), .burst(.target, at: 0.95, size: 1)],
+            tint: 0x0B1A3A, tintAmount: 0.35),
         "sacred-fire": MoveFXRecipe(
             palette: sacred, duration: 1.55, impact: 0.7,
             elements: [.aura(.user, W(0, 0.45)), .pillars(.target, W(0.25, 1.4), count: 5, kind: .flame, height: 1.9),
@@ -348,9 +349,10 @@ nonisolated enum MoveFXLibrary {
             elements: [.pillars(.target, W(0.2, 1.35), count: 6, kind: .rock, height: 1.6), .burst(.target, at: 0.55, size: 1)],
             tint: 0x3A0A05, tintAmount: 0.35, shake: 0.4),
         "dragon-ascent": MoveFXRecipe(
-            palette: [0xF2FFF4, 0x8CFFB0, 0x2FCF6E, 0x156B4A], duration: 1.3, impact: 0.75,
-            elements: [.streaks(.user, W(0, 0.35)), .trail(W(0.15, 0.8)), .burst(.target, at: 0.75, size: 1.1)],
-            flash: 0.75, pose: .dash, poseWindow: W(0.2, 1.0)),
+            palette: [0xF2FFF4, 0x8CFFB0, 0x2FCF6E, 0x156B4A, 0xFFE14D], duration: 1.5, impact: 0.9,
+            elements: [.streaks(.user, W(0, 0.4)), .meteor(W(0.38, 0.9), size: 1.1), .burst(.target, at: 0.9, size: 1.3),
+                       .rings(.target, W(0.9, 1.45), count: 2, inward: false, travel: false, size: 1.1)],
+            tint: 0x051E0F, tintAmount: 0.3, flash: 0.9, shake: 0.9, pose: .ascend, poseWindow: W(0.05, 1.45)),
         "mist-ball": MoveFXRecipe(
             palette: [0xFFFFFF, 0xFFD6EC, 0xFF8EC6, 0xE0569B], duration: 1.35, impact: 0.8,
             elements: [.volley(W(0.1, 0.8), count: 3, shape: .orb, path: .spiral, size: 1.8),
@@ -367,21 +369,21 @@ nonisolated enum MoveFXLibrary {
 
         // Gen 4
         "roar-of-time": MoveFXRecipe(
-            palette: dialga, duration: 1.85, impact: 1.1,
-            elements: [.charge(.user, W(0, 0.4), size: 1.1), .rings(.user, W(0.2, 0.9), count: 3, inward: false, travel: false, size: 1.5),
-                       .rings(.user, W(0.4, 1.1), count: 5, inward: false, travel: true, size: 1.1),
-                       .burst(.target, at: 1.1, size: 1.5)],
-            tint: 0x061A3A, tintAmount: 0.55, flash: 1.1, shake: 1.1),
+            palette: dialga, duration: 1.95, impact: 1.25,
+            elements: [.clock(W(0, 1.7)), .charge(.user, W(0.1, 0.55), size: 1.1),
+                       .rings(.user, W(0.45, 1.0), count: 3, inward: false, travel: false, size: 1.5),
+                       .rings(.user, W(0.6, 1.25), count: 5, inward: false, travel: true, size: 1.1), .burst(.target, at: 1.25, size: 1.5)],
+            tint: 0x061A3A, tintAmount: 0.6, flash: 1.25, shake: 1.25),
         "spacial-rend": MoveFXRecipe(
             palette: palkia, duration: 1.55, impact: 0.75,
             elements: [.slashes(W(0.25, 1.35), kind: .rift), .slashes(W(0.35, 0.8), kind: .cross),
                        .burst(.target, at: 0.75, size: 0.9)],
             tint: 0x2A0A3A, tintAmount: 0.45, flash: 0.75),
         "shadow-force": MoveFXRecipe(
-            palette: giratina, duration: 1.35, impact: 0.7,
-            elements: [.rings(.target, W(0, 0.55), count: 3, inward: true, travel: false, size: 1.2),
-                       .slashes(W(0.45, 0.85), kind: .cross), .burst(.target, at: 0.7, size: 1)],
-            tint: 0x000000, tintAmount: 0.6),
+            palette: giratina, duration: 1.45, impact: 0.75,
+            elements: [.portal(.target, W(0, 0.95)), .slashes(W(0.5, 0.95), kind: .cross),
+                       .burst(.target, at: 0.75, size: 1), .rings(.target, W(0.75, 1.4), count: 2, inward: false, travel: false, size: 1)],
+            tint: 0x000000, tintAmount: 0.65, shake: 0.75),
         "magma-storm": MoveFXRecipe(
             palette: fire, duration: 1.55, impact: 0.6,
             elements: [.volley(W(0.05, 0.55), count: 6, shape: .flame, path: .arc, size: 1),
@@ -405,10 +407,9 @@ nonisolated enum MoveFXLibrary {
 
         // Gen 5
         "v-create": MoveFXRecipe(
-            palette: fire, duration: 1.45, impact: 0.85,
-            elements: [.aura(.user, W(0, 0.5)), .trail(W(0.35, 0.85)), .slashes(W(0.75, 1.3), kind: .v),
-                       .burst(.target, at: 0.85, size: 1.2)],
-            tint: 0x3A0A05, tintAmount: 0.3, flash: 0.85, pose: .dash, poseWindow: W(0.3, 1.1)),
+            palette: fire, duration: 1.6, impact: 0.85,
+            elements: [.aura(.user, W(0, 0.5)), .trail(W(0.3, 0.85)), .vflame(W(0.7, 1.55)), .burst(.target, at: 0.85, size: 1.2)],
+            tint: 0x3A0A05, tintAmount: 0.35, flash: 0.85, pose: .dash, poseWindow: W(0.3, 1.1)),
         "sacred-sword": MoveFXRecipe(
             palette: holy, duration: 1.05, impact: 0.45,
             elements: [.slashes(W(0.15, 0.75), kind: .single), .burst(.target, at: 0.45, size: 0.9)],
@@ -418,28 +419,30 @@ nonisolated enum MoveFXLibrary {
             elements: [.slashes(W(0.1, 0.8), kind: .cross), .burst(.target, at: 0.5, size: 0.9)],
             flash: 0.5),
         "blue-flare": MoveFXRecipe(
-            palette: blueFire, duration: 1.55, impact: 0.65,
-            elements: [.charge(.user, W(0, 0.45), size: 1.1), .pillars(.target, W(0.4, 1.45), count: 5, kind: .flame, height: 2.1),
-                       .burst(.target, at: 0.65, size: 1.1)],
-            tint: 0x04123A, tintAmount: 0.35),
+            palette: blueFire, duration: 1.75, impact: 0.95,
+            elements: [.charge(.user, W(0, 0.5), size: 1.2), .firestorm(W(0.3, 1.3)),
+                       .pillars(.target, W(0.8, 1.7), count: 5, kind: .flame, height: 2.0), .burst(.target, at: 0.95, size: 1.25)],
+            tint: 0x020A2E, tintAmount: 0.5, flash: 0.95),
         "bolt-strike": MoveFXRecipe(
-            palette: electric, duration: 1.35, impact: 0.75,
-            elements: [.aura(.user, W(0, 0.45)), .trail(W(0.35, 0.75)), .bolts(W(0.55, 1.15), count: 3),
-                       .burst(.target, at: 0.75, size: 1.1)],
-            tint: 0x0A0A1E, tintAmount: 0.35, flash: 0.75, pose: .dash, poseWindow: W(0.3, 0.95)),
+            palette: [0xFFFFF2, 0xFFF36B, 0xFFD21F, 0x4F8BFF], duration: 1.55, impact: 0.8,
+            elements: [.arcs(.user, W(0, 0.85), count: 5), .aura(.user, W(0, 0.45)), .trail(W(0.3, 0.8)),
+                       .thunderclap(at: 0.72, size: 1.3), .burst(.target, at: 0.8, size: 1.2), .arcs(.target, W(0.85, 1.5), count: 4)],
+            tint: 0x05081E, tintAmount: 0.5, flash: 0.8, shake: 0.8, pose: .dash, poseWindow: W(0.3, 0.95)),
         "glaciate": MoveFXRecipe(
-            palette: ice, duration: 1.35, impact: 0.5,
-            elements: [.pillars(.target, W(0.15, 1.25), count: 6, kind: .ice, height: 1.3), .burst(.target, at: 0.5, size: 0.9)],
-            tint: 0x0A1E2E, tintAmount: 0.25),
+            palette: ice, duration: 1.6, impact: 0.95,
+            elements: [.gust(W(0, 1.05), shape: .flake), .pillars(.target, W(0.6, 1.55), count: 6, kind: .ice, height: 1.3),
+                       .burst(.target, at: 0.95, size: 0.9)],
+            tint: 0x0A1E2E, tintAmount: 0.4),
         "freeze-shock": MoveFXRecipe(
-            palette: [0xFFFFFF, 0xCFF6FF, 0x7FDDF5, 0xFFE14D], duration: 1.25, impact: 0.6,
-            elements: [.volley(W(0.05, 0.6), count: 5, shape: .shard, path: .straight, size: 1.3),
-                       .bolts(W(0.45, 0.95), count: 2), .burst(.target, at: 0.6, size: 1)],
-            flash: 0.6),
+            palette: [0xFFFFFF, 0xCFF6FF, 0x7FDDF5, 0xFFE14D], duration: 1.5, impact: 0.85,
+            elements: [.iceblock(W(0.05, 0.85), size: 1.2), .burst(.target, at: 0.85, size: 1.1),
+                       .bolts(W(0.8, 1.2), count: 2), .arcs(.target, W(0.85, 1.45), count: 5)],
+            tint: 0x0A0A1E, tintAmount: 0.35, flash: 0.85),
         "ice-burn": MoveFXRecipe(
-            palette: [0xFFFFFF, 0xCFF6FF, 0x7FDDF5, 0x3B7BD6], duration: 1.35, impact: 0.5,
-            elements: [.pillars(.target, W(0.1, 1.25), count: 5, kind: .flame, height: 1.8), .burst(.target, at: 0.5, size: 1)],
-            tint: 0x0A1E2E, tintAmount: 0.3),
+            palette: [0xFFFFFF, 0xCFF6FF, 0x7FDDF5, 0x3B7BD6], duration: 1.6, impact: 0.75,
+            elements: [.charge(.user, W(0, 0.4), size: 0.9), .gust(W(0.1, 0.85), shape: .flame), .pillars(.target, W(0.4, 1.5), count: 5, kind: .flame, height: 2.0),
+                       .burst(.target, at: 0.75, size: 1), .rings(.target, W(0.75, 1.45), count: 2, inward: false, travel: false, size: 1.1)],
+            tint: 0x0A1E2E, tintAmount: 0.4),
         "bleakwind-storm": MoveFXRecipe(
             palette: [0xFFFFFF, 0xE3FFF8, 0x9BF0D8, 0x4FB8A8], duration: 1.35, impact: 0.5,
             elements: [.vortex(.target, W(0.05, 1.3), shape: .streak)],
@@ -464,9 +467,10 @@ nonisolated enum MoveFXLibrary {
                        .burst(.target, at: 0.9, size: 1)],
             tint: 0x1E0005, tintAmount: 0.5),
         "thousand-arrows": MoveFXRecipe(
-            palette: [0xFFFFFF, 0xC8FFD0, 0x3FD67A, 0x1B5E3A], duration: 1.25, impact: 0.75,
-            elements: [.volley(W(0.05, 1.0), count: 14, shape: .arrow, path: .sky, size: 1.3), .burst(.target, at: 0.75, size: 0.8)],
-            tint: 0x051E0F, tintAmount: 0.3),
+            palette: [0xFFFFFF, 0xC8FFD0, 0x3FD67A, 0x1B5E3A], duration: 1.6, impact: 1.15,
+            elements: [.volley(W(0, 0.55), count: 12, shape: .arrow, path: .rise, size: 1.7),
+                       .volley(W(0.4, 1.2), count: 18, shape: .arrow, path: .sky, size: 1.7), .burst(.target, at: 1.15, size: 0.9)],
+            tint: 0x051E0F, tintAmount: 0.35),
         "diamond-storm": MoveFXRecipe(
             palette: [0xFFFFFF, 0xFFE3F4, 0xFF9AD5, 0xB8E8FF], duration: 1.35, impact: 0.85,
             elements: [.orbit(.user, W(0, 0.5), count: 6, shape: .shard),
@@ -524,10 +528,10 @@ nonisolated enum MoveFXLibrary {
                        .trail(W(0.3, 0.65)), .slashes(W(0.5, 0.95), kind: .cross), .burst(.target, at: 0.65, size: 0.9)],
             tint: 0x000000, tintAmount: 0.5, pose: .dash, poseWindow: W(0.2, 0.85)),
         "plasma-fists": MoveFXRecipe(
-            palette: electric, duration: 1.15, impact: 0.6,
-            elements: [.aura(.user, W(0, 0.3)), .trail(W(0.25, 0.6)), .bolts(W(0.45, 0.95), count: 2),
-                       .burst(.target, at: 0.6, size: 1)],
-            flash: 0.6, pose: .dash, poseWindow: W(0.15, 0.8)),
+            palette: electric, duration: 1.45, impact: 0.6,
+            elements: [.arcs(.user, W(0, 0.6), count: 4), .trail(W(0.2, 0.55)), .jabs(W(0.45, 1.05), count: 6),
+                       .bolts(W(0.75, 1.2), count: 3), .burst(.target, at: 1.0, size: 1.1)],
+            tint: 0x0A0A1E, tintAmount: 0.3, flash: 1.0, pose: .dash, poseWindow: W(0.15, 0.8)),
         "double-iron-bash": MoveFXRecipe(
             palette: steel, duration: 1.0, impact: 0.45,
             elements: [.trail(W(0.1, 0.45)), .rings(.target, W(0.4, 0.9), count: 2, inward: false, travel: false, size: 1),
@@ -536,9 +540,9 @@ nonisolated enum MoveFXLibrary {
 
         // Gen 8
         "behemoth-blade": MoveFXRecipe(
-            palette: [0xFFFFFF, 0xE8F4FF, 0x8FC3FF, 0x3A6FD6], duration: 1.2, impact: 0.5,
-            elements: [.trail(W(0.05, 0.35)), .slashes(W(0.25, 0.95), kind: .single), .burst(.target, at: 0.5, size: 1.1)],
-            flash: 0.5, pose: .dash, poseWindow: W(0.05, 0.7)),
+            palette: [0xFFFFFF, 0xE8F4FF, 0x8FC3FF, 0x3A6FD6], duration: 1.4, impact: 0.65,
+            elements: [.greatsword(W(0, 1.3)), .burst(.target, at: 0.65, size: 1.2)],
+            tint: 0x0A0F2E, tintAmount: 0.3, flash: 0.65, shake: 0.65, pose: .dash, poseWindow: W(0, 0.93)),
         "behemoth-bash": MoveFXRecipe(
             palette: [0xFFFFFF, 0xFFE3A3, 0xFF6A4D, 0xB8321E], duration: 1.15, impact: 0.45,
             elements: [.trail(W(0.05, 0.45)), .rings(.target, W(0.4, 1.0), count: 3, inward: false, travel: false, size: 1.3),
@@ -607,10 +611,10 @@ nonisolated enum MoveFXLibrary {
             elements: [.aura(.user, W(0, 0.35)), .trail(W(0.25, 0.65)), .burst(.target, at: 0.65, size: 1.5)],
             flash: 0.65, shake: 0.65, pose: .dash, poseWindow: W(0.15, 0.85)),
         "electro-drift": MoveFXRecipe(
-            palette: [0xFFFFFF, 0xC8F4FF, 0x5FD8FF, 0x8A5BFF], duration: 1.25, impact: 0.6,
-            elements: [.streaks(.user, W(0, 0.3)), .trail(W(0.2, 0.6)), .bolts(W(0.45, 0.9), count: 2),
-                       .burst(.target, at: 0.6, size: 1.1)],
-            flash: 0.6, pose: .dash, poseWindow: W(0.1, 0.8)),
+            palette: [0xFFFFFF, 0xC8F4FF, 0x5FD8FF, 0x8A5BFF], duration: 1.45, impact: 0.7,
+            elements: [.streaks(.user, W(0, 0.3)), .drift(W(0.1, 1.1)), .arcs(.user, W(0.15, 0.7), count: 3),
+                       .bolts(W(0.6, 1.0), count: 2), .burst(.target, at: 0.7, size: 1.1)],
+            tint: 0x0A0520, tintAmount: 0.35, flash: 0.7, pose: .dash, poseWindow: W(0.2, 0.9)),
         "ivy-cudgel": MoveFXRecipe(
             palette: grass, duration: 1.15, impact: 0.55,
             elements: [.trail(W(0.05, 0.4)), .slashes(W(0.3, 0.8), kind: .single), .burst(.target, at: 0.55, size: 1.1)],
