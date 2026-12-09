@@ -134,6 +134,22 @@ struct EventCalendarTests {
         #expect(SeasonalEvents.outbreak(on: date(2026, 12, 2, hour: 1)) == SeasonalEvents.outbreak(on: date(2026, 12, 2, hour: 23)))
     }
 
+    @Test func zoruaOutbreakBringsHisuianZoruaToo() throws {
+        let days = (0..<SeasonalEvents.outbreakSpecies.count).map {
+            SeasonalEvents.outbreak(on: Calendar.current.date(byAdding: .day, value: $0, to: date(2026, 12, 2))!)
+        }
+        let zorua = try #require(days.first { $0.featuredSpecies == [570] })
+        #expect(zorua.regionalForms == [570])
+        #expect(zorua.detail == "Zorua outbreak! Lots of Zorua, Hisuian ones too, are appearing, but only today.")
+        let ctx = EncounterContext(timeOfDay: .day, events: [zorua])
+        #expect(EncounterBias.flavor(ctx, roll: 0.01, pickRoll: 0) == .species(570, note: "Outbreak", shinyBoost: 3, regional: true))
+        // Fitted to an encounter's level, it still may be Hisuian.
+        let level = try #require((1...100).first { WildLevels.fits(570, level: $0) })
+        #expect(zorua.fitted(level: level)?.regionalForms == [570])
+        // Every other outbreak comes as listed.
+        #expect(days.filter { $0.featuredSpecies != [570] }.allSatisfy { $0.regionalForms.isEmpty })
+    }
+
     /// Any day of four years (one leap) in daytime has at least one event besides the outbreak… on work days too.
     @Test func noEmptyDays() {
         for offset in 0..<1_461 {
