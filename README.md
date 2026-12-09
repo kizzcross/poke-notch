@@ -245,7 +245,7 @@ Some Pokémon only show their strongest form to a trainer they trust completely.
 - [ ] ❤️ Grow your bond to **four hearts**. Pet your partner, keep it by your side while you work and win battles together.
 - [ ] ⚡ Fill the **Mega Gauge** by typing, committing and merging pull requests, then press **Mega Evolve**.
 
-Your partner Mega Evolves right there in the notch. For the next half hour you earn 25% more EXP, your raid hits do half again as much damage, and wild Pokémon of its types come looking for you. Every surge raises its Mega Level, until one surge lasts a whole hour.
+Your partner Mega Evolves right there in the notch, on the Partner screen or in your own gym, where it walks around in its Mega form. For the next half hour you earn 25% more EXP, your raid hits do half again as much damage (the raid screen marks it MEGA), and wild Pokémon of its types come looking for you. Every surge raises its Mega Level, until one surge lasts a whole hour.
 
 In battle you don't need the gauge. Once per battle, the first of your Pokémon with its stone and a strong bond Mega Evolves, just like in the games. Be careful, because Diantha and the Tower Tycoon can do it too.
 

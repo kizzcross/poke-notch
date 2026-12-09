@@ -65,15 +65,15 @@ Essa parte só existe no PokeNotch. A Mega Evolução do seu parceiro é movida 
 - **Cada commit** enche um quinto dela.
 - **Cada pull request mergeado** enche um pouco mais de um terço.
 
-Commits e pull requests contam depois que você conecta o GitHub. Quando a barra enche e todo o resto está pronto, o notch avisa que o seu parceiro está reagindo ao Mega Ring, e um botão **Mega Evolve** aparece no lugar da barra, na aba Partner.
+Commits e pull requests contam depois que você conecta o GitHub. Quando a barra enche e todo o resto está pronto, o notch avisa que o seu parceiro está reagindo ao Mega Ring, e um botão **Mega Evolve** aparece no lugar da barra, na aba Partner. Quando você tem o seu próprio ginásio na Liga, o mesmo botão também fica embaixo do seu parceiro no ginásio.
 
 ## ✨ Mega Evolve!
 
 Aperte o botão e o seu parceiro Mega Evolui ali mesmo no notch, com o grito dele e uma explosão de arco-íris. Isso é um **Mega Surge**, e enquanto ele dura:
 
-- o notch mostra a forma Mega,
+- o notch mostra a forma Mega, e no seu ginásio ele anda por aí com ela, na altura da própria forma Mega,
 - você ganha **25% a mais de EXP**,
-- os seus golpes nas raids causam **metade a mais de dano**,
+- os seus golpes nas raids causam **metade a mais de dano**, e a tela da raid mostra MEGA do lado do seu multiplicador,
 - e Pokémon selvagens dos tipos dele aparecem com mais frequência.
 
 O surge dura 30 minutos. A barra descansa enquanto ele dura e volta a encher quando o seu parceiro volta ao normal. Só um Pokémon pode estar Mega Evoluído por vez.

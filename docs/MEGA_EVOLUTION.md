@@ -65,15 +65,15 @@ This is the part that only PokeNotch has. Your partner's Mega Evolution is power
 - **Each commit** fills a fifth of it.
 - **Each merged pull request** fills a bit more than a third.
 
-Commits and pull requests count once GitHub is connected. When the bar is full and everything else is ready, the notch tells you your partner is reacting to the Mega Ring, and a **Mega Evolve** button takes the gauge's place in the Partner tab.
+Commits and pull requests count once GitHub is connected. When the bar is full and everything else is ready, the notch tells you your partner is reacting to the Mega Ring, and a **Mega Evolve** button takes the gauge's place in the Partner tab. Once you run your own gym in the League, the same button sits under your partner in the gym too.
 
 ## ✨ Mega Evolve!
 
 Press the button and your partner Mega Evolves right there in the notch, with its cry and a rainbow burst. That's a **Mega Surge**, and while it lasts:
 
-- the notch shows its Mega form,
+- the notch shows its Mega form, and in your gym it walks around in it, at the Mega form's own height,
 - you get **25% more EXP**,
-- your hits in raids do **half again as much damage**,
+- your hits in raids do **half again as much damage**, and the raid screen shows MEGA next to your multiplier,
 - and wild Pokémon of its types show up more often.
 
 A surge lasts 30 minutes. The gauge rests while it lasts and starts filling again once your partner returns to normal. Only one Pokémon can be Mega Evolved at a time.
