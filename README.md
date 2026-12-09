@@ -52,6 +52,7 @@
 - **Battles that look like the DS games.** Real battle backgrounds, your Pokémon seen from behind, the light HP boxes, the white text box and the HGSS party screen.
 - **A new cup drawn every two weeks, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
 - **EXP exactly like Pokémon X & Y.** Every Pokémon you defeat pays your party right away, with the games' own formula and numbers. Whoever fought it gets it all and the rest of the party gets half, thanks to the Exp. Share. After the battle, a window shows what each Pokémon earned.
+- **Your legend for winning the League.** Become Champion and choose one of the region's legends, like you chose your starter: Ho-Oh or Lugia, Reshiram or Zekrom. Win a rematch and the other one is yours too.
 - **Your own gym after the League.** Beat a region's League and found a gym there. Challengers arrive while you work, and you climb from Gym Leader to the Elite Four and Champion.
 - **A fighter's career.** Every League fight goes on your record, like a UFC fighter's. Win to get famous, from Rookie to World Star to Legend, and climb a world ranking with every Gym Leader, Elite Four member and Champion from all eight regions.
 - **Rivals who remember you.** Eight people keep crossing your path. Each one has their own team, their own story and their own lines, over 200 in all. They visit your gym, talk about your last fight and grow up with you.
@@ -144,7 +145,7 @@ The Battle Tower and battles with friends give no EXP, like the Battle Maison an
 </table>
 
 - **Some show up already evolved.** Once you're past a Pokémon's evolution level, it may come evolved. A Caterpie met at level 40 can already be a Butterfree.
-- **Legendaries start showing up after your first eight badges,** at level 50 or more. Until then, the legendary milestones and the surprise legendaries wait for you. A Champion's prize comes at the level of the Champion you beat.
+- **Legendaries start showing up after your first eight badges,** at level 50 or more. Until then, the legendary milestones and the surprise legendaries wait for you. The legend you choose as Champion comes at the level of the Champion you beat.
 - **Legendaries stay rare.** After one shows up, the others rest for a week. The next sure one comes after 20,000 EXP of work, from typing, commits and pull requests. EXP from battles doesn't count. Any wild Pokémon has a small chance of being a legendary too.
 - **Your save carries over.** The Pokémon you already caught keep their levels, and a wild Pokémon still waiting in the notch gets a fair level when it shows up.
 
@@ -191,6 +192,7 @@ Battles look like the DS games: a real battle background, your Pokémon seen fro
 - **Starter Eggs:** earn a region's eight badges and choose your Egg in Gyms. There's one for every region.
 - **Raids:** shields that only commits break, enrage at 25% HP and a 72h timer. Catch the boss when it falls, at its raid level: 12 for 1★, 20 for 2★, 35 for 3★, 50 for 4★ and 65 for 5★. The stronger raids open as you go. You need your first badge for 2★, three badges for 3★, eight for 4★ and a Champion title for 5★.
 - **Gyms and the League:** set who leads with **Order**. In the League, your HP carries over from battle to battle. The Elite Four's strength follows the world ranking: the member ranked lowest is the easiest to beat, the highest is the toughest, and the Champion is the toughest of all.
+- **Choose your legend:** become Champion and the region's legends come to meet you, like picking your first starter. Johto offers Ho-Oh or Lugia, Hoenn offers Groudon, Kyogre or Rayquaza, and so on up to Koraidon or Miraidon in Paldea. Each one stands in its own home, framed in its version's color, and the one you choose comes for your Master Ball. The ones you leave wait for a rematch: win the League again, against an Elite Four that gets a little stronger each time, and the next one comes.
 - **Trainers on the road:** while you type, a trainer may challenge you. Every Pokémon you defeat pays EXP, and a win brings items such as X Attack, X Speed and Lucky Egg, or an Egg.
 - **The Bag:** pick a Key Item, pick a Pokémon and click **Use**. Separate them any time, and the one inside comes back exactly as it was. See [every Key Item and where to find it](docs/KEY_ITEMS.md). (🇧🇷 [em português](docs/ITENS-CHAVE-pt-BR.md))
 - **Special raids:** once you're a Champion, Kyurem comes for a 5-star raid when Zekrom or Reshiram is on your side. Necrozma and Calyrex have theirs too.
