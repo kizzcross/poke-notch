@@ -429,7 +429,8 @@ final class BattleSession: ObservableObject, Identifiable {
         case let .attack(side, _, target, move, _, _, critical, hp):
             var rushed = false
             if !fxPlayed, MoveFXLibrary.trigger(for: move.id) == .onHit {
-                rushed = await playFX(move, by: side) == .dash
+                let pose = await playFX(move, by: side)
+                rushed = pose == .dash || pose == .ascend
             }
             if !rushed {
                 withAnimation(.easeOut(duration: 0.14)) { lunge = side }

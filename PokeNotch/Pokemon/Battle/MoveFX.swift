@@ -35,12 +35,18 @@ nonisolated enum FXAnchor: Sendable, Equatable { case user, target }
 
 /// The little things that fly, circle and fall.
 nonisolated enum FXShape: Sendable, Equatable {
-    case pixel, orb, shard, flame, star, blade, leaf, arrow, wisp, lance, streak
+    case pixel, orb, shard, flame, star, blade, leaf, arrow, wisp, lance, streak, flake
 }
 
 /// How a volley travels: straight at the target, in an arc, down from the sky, or
 /// winding.
-nonisolated enum FXPath: Sendable, Equatable { case straight, arc, sky, spiral }
+nonisolated enum FXPath: Sendable, Equatable {
+    case straight, arc, sky, spiral
+    /// Appearing all round the target and crashing in (Psystrike).
+    case converge
+    /// Shot up from the ground round the user, out of sight (Thousand Arrows).
+    case rise
+}
 
 nonisolated enum FXBeam: Sendable, Equatable {
     case solid
@@ -67,6 +73,8 @@ nonisolated enum FXPose: Sendable, Equatable {
     case pump
     /// Shivers on the spot (Shell Smash, Agility).
     case shiver
+    /// Flies up out of sight, then comes back (Dragon Ascent).
+    case ascend
 }
 
 /// When the animation plays.
@@ -123,6 +131,33 @@ nonisolated enum FXElement: Sendable, Equatable {
     case orbit(FXAnchor, FXWindow, count: Int, shape: FXShape)
     /// Speed lines streaking past.
     case streaks(FXAnchor, FXWindow)
+
+    // The legendaries' own pieces (MoveFXLegends.swift).
+
+    /// Electricity crackling round a Pokémon (Zekrom, Zeraora).
+    case arcs(FXAnchor, FXWindow, count: Int)
+    /// One giant forked lightning bolt from the sky onto the target (Bolt Strike).
+    case thunderclap(at: Double, size: Double)
+    /// Flames spiralling in round the target over a ring of fire (Blue Flare).
+    case firestorm(FXWindow)
+    /// A huge clock face over the battle, its hands racing backwards (Roar of Time).
+    case clock(FXWindow)
+    /// A swirling void opening on a Pokémon (Shadow Force).
+    case portal(FXAnchor, FXWindow)
+    /// The user diving out of the sky like a comet (Dragon Ascent).
+    case meteor(FXWindow, size: Double)
+    /// A burning V on the target (V-create).
+    case vflame(FXWindow)
+    /// Freezing wind blowing from the user to the target.
+    case gust(FXWindow, shape: FXShape)
+    /// A block of ice crackling with electricity, flung at the target (Freeze Shock).
+    case iceblock(FXWindow, size: Double)
+    /// A neon road zigzagging to the target (Electro Drift).
+    case drift(FXWindow)
+    /// A giant sword appearing over the target and swinging through it (Behemoth Blade).
+    case greatsword(FXWindow)
+    /// Punches landing all over the target, one after another (Plasma Fists).
+    case jabs(FXWindow, count: Int)
 }
 
 nonisolated struct MoveFXRecipe: Sendable, Equatable {
@@ -177,6 +212,17 @@ nonisolated struct MoveFXRecipe: Sendable, Equatable {
     func pumpScale(_ t: Double) -> Double {
         guard pose == .pump, let p = poseWindow.progress(t) else { return 1 }
         return 1 + 0.07 * abs(sin(p * .pi * 3))
+    }
+
+    /// Flying up out of sight (Dragon Ascent): how high it is (0…1) and how visible.
+    func ascent(_ t: Double) -> (lift: Double, visible: Double) {
+        guard pose == .ascend, let p = poseWindow.progress(t) else { return (0, 1) }
+        if p < 0.25 {
+            let k = FXCurve.easeIn(p / 0.25)
+            return (k, 1 - k)
+        }
+        if p < 0.85 { return (1, 0) }
+        return (0, (p - 0.85) / 0.15)
     }
 
     /// The user's shiver, sideways, in points.

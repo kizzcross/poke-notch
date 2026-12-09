@@ -139,10 +139,12 @@ struct MoveFXPose: ViewModifier {
             let sides = stage.sides(user: side)
             let reach = t.flatMap { recipe?.dashAmount($0) } ?? 0
             let run = CGFloat(reach * FXCurve.dashReach) * sides.distance
+            let ascent = t.flatMap { recipe?.ascent($0) } ?? (lift: 0, visible: 1)
             content
                 .scaleEffect(CGFloat(t.flatMap { recipe?.pumpScale($0) } ?? 1), anchor: .bottom)
                 .offset(x: sides.direction.dx * run + CGFloat(t.flatMap { recipe?.shiverOffset($0) } ?? 0),
-                        y: sides.direction.dy * run)
+                        y: sides.direction.dy * run - CGFloat(ascent.lift) * 70)
+                .opacity(ascent.visible)
         }
     }
 }
@@ -191,7 +193,7 @@ enum MoveFXDraw {
         let moved = FXStage.Sides(user: CGPoint(x: sides.user.x + sides.direction.dx * run, y: sides.user.y + sides.direction.dy * run),
                                   target: sides.target, userSize: sides.userSize, targetSize: sides.targetSize,
                                   userFeet: sides.userFeet + sides.direction.dy * run, targetFeet: sides.targetFeet)
-        let fx = Painter(ctx: ctx, size: size, s: moved, colors: colors, t: t, reduced: reduced)
+        let fx = Painter(ctx: ctx, size: size, s: moved, home: sides, colors: colors, t: t, reduced: reduced)
         for element in recipe.elements {
             switch element {
             case let .charge(anchor, w, size): fx.charge(anchor, w, size)
@@ -207,6 +209,18 @@ enum MoveFXDraw {
             case let .aura(anchor, w): fx.aura(anchor, w)
             case let .orbit(anchor, w, count, shape): fx.orbit(anchor, w, count, shape)
             case let .streaks(anchor, w): fx.streaks(anchor, w)
+            case let .arcs(anchor, w, count): fx.arcs(anchor, w, count)
+            case let .thunderclap(at, size): fx.thunderclap(at, size)
+            case let .firestorm(w): fx.firestorm(w)
+            case let .clock(w): fx.clock(w)
+            case let .portal(anchor, w): fx.portal(anchor, w)
+            case let .meteor(w, size): fx.meteor(w, size)
+            case let .vflame(w): fx.vflame(w)
+            case let .gust(w, shape): fx.gust(w, shape)
+            case let .iceblock(w, size): fx.iceblock(w, size)
+            case let .drift(w): fx.drift(w)
+            case let .greatsword(w): fx.greatsword(w)
+            case let .jabs(w, count): fx.jabs(w, count)
             }
         }
         let flash = recipe.flashLevel(t)
@@ -216,45 +230,47 @@ enum MoveFXDraw {
     }
 
     /// Draws one frame's blocks. Light is added (`plusLighter`), like the games'.
-    private struct Painter {
+    struct Painter {
         let ctx: GraphicsContext
         let size: CGSize
         let s: FXStage.Sides
+        /// Where the Pokémon stand, before any rush.
+        let home: FXStage.Sides
         let colors: [Color]
         let t: Double
         let reduced: Bool
 
-        private var light: GraphicsContext {
+        var light: GraphicsContext {
             var c = ctx
             c.blendMode = .plusLighter
             return c
         }
 
-        private var core: Color { colors.first ?? .white }
-        private var main: Color { colors.count > 1 ? colors[1] : core }
-        private var deep: Color { colors.count > 2 ? colors[2] : main }
-        private var edge: Color { colors.count > 3 ? colors[3] : deep }
+        var core: Color { colors.first ?? .white }
+        var main: Color { colors.count > 1 ? colors[1] : core }
+        var deep: Color { colors.count > 2 ? colors[2] : main }
+        var edge: Color { colors.count > 3 ? colors[3] : deep }
         /// Cycles through the palette past the core (particles).
-        private func color(_ i: Int) -> Color {
+        func color(_ i: Int) -> Color {
             guard colors.count > 1 else { return core }
             let n = colors.count - 1
             return colors[1 + ((i % n) + n) % n]
         }
 
-        private func noise(_ i: Int, _ salt: Double) -> Double { MegaFX.noise(i, salt) }
-        private func lerp(_ a: CGPoint, _ b: CGPoint, _ k: Double) -> CGPoint {
+        func noise(_ i: Int, _ salt: Double) -> Double { MegaFX.noise(i, salt) }
+        func lerp(_ a: CGPoint, _ b: CGPoint, _ k: Double) -> CGPoint {
             CGPoint(x: a.x + (b.x - a.x) * CGFloat(k), y: a.y + (b.y - a.y) * CGFloat(k))
         }
-        private func circle(_ c: CGPoint, _ r: CGFloat) -> Path {
+        func circle(_ c: CGPoint, _ r: CGFloat) -> Path {
             Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
         }
-        private func glow(_ c: CGPoint, _ r: CGFloat, _ color: Color, _ alpha: Double) {
+        func glow(_ c: CGPoint, _ r: CGFloat, _ color: Color, _ alpha: Double) {
             guard r > 0, alpha > 0 else { return }
             light.fill(circle(c, r), with: .radialGradient(Gradient(colors: [color.opacity(alpha), color.opacity(0)]),
                                                          center: c, startRadius: 0, endRadius: r))
         }
         /// Fades in over the first `fadeIn` and out over the last `fadeOut` of a window.
-        private func envelope(_ p: Double, _ fadeIn: Double = 0.15, _ fadeOut: Double = 0.25) -> Double {
+        func envelope(_ p: Double, _ fadeIn: Double = 0.15, _ fadeOut: Double = 0.25) -> Double {
             min(FXCurve.clamp01(p / fadeIn), FXCurve.clamp01((1 - p) / fadeOut))
         }
 
@@ -263,7 +279,7 @@ enum MoveFXDraw {
         /// One particle at `c`, pointing along `angle`, about `r` points in radius. Solid
         /// colors (like the games' sprites), so they read on bright arenas too; the
         /// glowing ones get a halo of light behind.
-        private func shape(_ kind: FXShape, at c: CGPoint, angle: Double, r: CGFloat, color: Color, alpha: Double) {
+        func shape(_ kind: FXShape, at c: CGPoint, angle: Double, r: CGFloat, color: Color, alpha: Double) {
             guard alpha > 0, r > 0 else { return }
             if [.orb, .star, .wisp, .lance].contains(kind) { glow(c, r * 2.4, color, 0.55 * alpha) }
             var g = ctx
@@ -345,6 +361,25 @@ enum MoveFXDraw {
                 g.fill(p, with: .linearGradient(Gradient(colors: [Color.white.opacity(alpha), color.opacity(alpha), edgeColor.opacity(alpha)]),
                                                 startPoint: CGPoint(x: r * 4.5, y: 0), endPoint: CGPoint(x: -r * 2.2, y: 0)))
                 g.stroke(p, with: .color(Color.white.opacity(alpha)), lineWidth: 1.5)
+            case .flake:
+                var arms = Path()
+                for k in 0..<3 {
+                    let a = Double(k) * .pi / 3
+                    let dx = CGFloat(cos(a)) * r * 1.4, dy = CGFloat(sin(a)) * r * 1.4
+                    arms.move(to: CGPoint(x: -dx, y: -dy))
+                    arms.addLine(to: CGPoint(x: dx, y: dy))
+                    // The little branches near each tip.
+                    for tip in [CGFloat(1), -1] {
+                        let base = CGPoint(x: dx * 0.6 * tip, y: dy * 0.6 * tip)
+                        for side in [0.5, -0.5] {
+                            let b = a + side + (tip < 0 ? .pi : 0)
+                            arms.move(to: base)
+                            arms.addLine(to: CGPoint(x: base.x + CGFloat(cos(b)) * r * 0.45, y: base.y + CGFloat(sin(b)) * r * 0.45))
+                        }
+                    }
+                }
+                g.stroke(arms, with: .color(edgeColor.opacity(0.6 * alpha)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                g.stroke(arms, with: .color(Color.white.opacity(alpha)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
             case .streak:
                 var p = Path()
                 p.move(to: CGPoint(x: -r * 2.5, y: 0))
@@ -353,7 +388,7 @@ enum MoveFXDraw {
             }
         }
 
-        private var edgeColor: Color { edge }
+        var edgeColor: Color { edge }
 
         // MARK: Blocks
 
@@ -435,15 +470,16 @@ enum MoveFXDraw {
                 let launch = w.from + (span - flight) * (count > 1 ? Double(i) / Double(count - 1) : 0)
                 let q = (t - launch) / flight
                 guard q >= 0, q < 1.3 else { continue }
+                let spread: CGFloat = path == .converge ? 0.25 : 1
                 let goal = count == 1 ? s.target
-                    : CGPoint(x: s.target.x + CGFloat(noise(i, 3) - 0.5) * s.targetSize * 0.9,
-                              y: s.target.y + CGFloat(noise(i, 4) - 0.5) * s.targetSize * 0.6)
+                    : CGPoint(x: s.target.x + CGFloat(noise(i, 3) - 0.5) * s.targetSize * 0.9 * spread,
+                              y: s.target.y + CGFloat(noise(i, 4) - 0.5) * s.targetSize * 0.6 * spread)
                 if q < 1 {
                     let pos = position(i, q, goal, path), prev = position(i, max(0, q - 0.05), goal, path)
                     let angle = atan2(Double(pos.y - prev.y), Double(pos.x - prev.x))
                     if reduced && count > 3 && i % 2 == 1 { continue }
                     shape(kind, at: pos, angle: angle, r: r, color: color(i), alpha: min(1, q * 6))
-                } else {
+                } else if path != .rise {
                     // A little spark where it lands.
                     let k = (q - 1) / 0.3
                     light.stroke(circle(goal, r * (1 + 2.5 * CGFloat(k))), with: .color(core.opacity(1 - k)), lineWidth: 1.5)
@@ -451,7 +487,7 @@ enum MoveFXDraw {
             }
         }
 
-        private func position(_ i: Int, _ q: Double, _ goal: CGPoint, _ path: FXPath) -> CGPoint {
+        func position(_ i: Int, _ q: Double, _ goal: CGPoint, _ path: FXPath) -> CGPoint {
             switch path {
             case .straight:
                 return lerp(s.muzzle, goal, q)
@@ -466,6 +502,17 @@ enum MoveFXDraw {
                 let dir = s.direction
                 let wave = CGFloat(sin(q * .pi * 3 + Double(i) * 1.7)) * s.userSize * 0.3 * CGFloat(1 - q)
                 return CGPoint(x: p.x - dir.dy * wave, y: p.y + dir.dx * wave)
+            case .converge:
+                // Appearing all round the target, then crashing in.
+                let a = Double(i) * 2.4 + 0.4
+                let start = CGPoint(x: goal.x + CGFloat(cos(a)) * s.targetSize * 1.5,
+                                    y: goal.y + CGFloat(sin(a)) * s.targetSize * 1.0)
+                return lerp(start, goal, FXCurve.easeIn(q))
+            case .rise:
+                // Shot up from the ground round the user, out of sight.
+                let foot = CGPoint(x: s.user.x + CGFloat(noise(i, 6) - 0.5) * s.userSize * 1.4, y: s.userFeet)
+                let top = CGPoint(x: foot.x + CGFloat(noise(i, 7) - 0.5) * 30, y: -24)
+                return lerp(foot, top, FXCurve.easeOut(q))
             }
         }
 
@@ -500,7 +547,7 @@ enum MoveFXDraw {
             }
         }
 
-        private func flameColumn(_ foot: CGPoint, _ tall: CGFloat, _ wide: CGFloat, _ i: Int, _ fade: Double) {
+        func flameColumn(_ foot: CGPoint, _ tall: CGFloat, _ wide: CGFloat, _ i: Int, _ fade: Double) {
             guard tall > 2 else { return }
             var p = Path()
             let steps = 10
@@ -533,7 +580,7 @@ enum MoveFXDraw {
             }
         }
 
-        private func spike(_ foot: CGPoint, _ tall: CGFloat, _ wide: CGFloat, _ i: Int, _ fade: Double, ice: Bool) {
+        func spike(_ foot: CGPoint, _ tall: CGFloat, _ wide: CGFloat, _ i: Int, _ fade: Double, ice: Bool) {
             guard tall > 2 else { return }
             let lean = CGFloat(noise(i, 12) - 0.5) * wide * 0.8
             var p = Path()
@@ -558,7 +605,7 @@ enum MoveFXDraw {
             light.stroke(seam, with: .color((ice ? Color.white : main).opacity(0.85 * fade)), lineWidth: 1.5)
         }
 
-        private func lightColumn(_ foot: CGPoint, _ tall: CGFloat, _ wide: CGFloat, _ fade: Double) {
+        func lightColumn(_ foot: CGPoint, _ tall: CGFloat, _ wide: CGFloat, _ fade: Double) {
             guard tall > 2 else { return }
             let pulse = CGFloat(1 + 0.12 * sin(t * 45))
             let rect = CGRect(x: foot.x - wide / 2 * pulse, y: foot.y - tall, width: wide * pulse, height: tall)
@@ -570,7 +617,7 @@ enum MoveFXDraw {
             glow(CGPoint(x: foot.x, y: foot.y - tall * 0.15), wide * 1.4, core, 0.6 * fade)
         }
 
-        private func steamColumn(_ foot: CGPoint, _ tall: CGFloat, _ wide: CGFloat, _ i: Int, _ q: Double, _ fade: Double) {
+        func steamColumn(_ foot: CGPoint, _ tall: CGFloat, _ wide: CGFloat, _ i: Int, _ q: Double, _ fade: Double) {
             var puffs = ctx
             puffs.opacity = fade * 0.9
             for k in 0..<6 {
@@ -645,7 +692,7 @@ enum MoveFXDraw {
         }
 
         /// Spacial Rend: space tears open across the target, stars inside, then closes.
-        private func rift(_ c: CGPoint, _ sc: CGFloat, _ p: Double) {
+        func rift(_ c: CGPoint, _ sc: CGFloat, _ p: Double) {
             let open = CGFloat(sin(FXCurve.clamp01(p) * .pi))
             let a = CGPoint(x: c.x - sc * 1.1, y: c.y - sc * 0.75), b = CGPoint(x: c.x + sc * 1.1, y: c.y + sc * 0.75)
             let dx = b.x - a.x, dy = b.y - a.y, length = max(1, hypot(dx, dy))
