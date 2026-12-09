@@ -74,9 +74,11 @@ extension GameStore {
 
         let opponentGym = league.opponent(at: run.stage)
         let isChampion = run.stage == league.finalStage
-        // Fully trained, eased by where the member stands in the world ranking.
+        // Fully trained, eased by where the member stands in the world ranking, and a
+        // little stronger in a rematch for a legend still waiting.
         let training = LeagueRules.strength(stage: run.stage, in: league, ratings:
             LeagueHierarchy.eliteRatings(league, state: extras.state.leagueNetwork.region(region)))
+            + legendRematchTraining(region)
         var opponents: [Combatant] = []
         for (i, speciesID) in opponentGym.roster.enumerated() {
             let resolved = try? await repository.resolve(idOrName: String(speciesID), shiny: false)
@@ -161,11 +163,8 @@ extension GameStore {
             $0.hallOfFame.append(HallOfFameEntry(region: league.region.rawValue, date: Date(), team: party,
                                                  memberIDs: partyMons.map(\.uuid.uuidString)))
         }
-        let prize = LeagueRules.prizeLegendary(league.region)
-        if firstTitle {
-            let region = league.region
-            Task { await spawnChampionPrize(speciesID: prize, level: WildLevels.championPrizeLevel(region)) }
-        }
+        // The region's legends to choose from, or the ones still waiting after a rematch.
+        let legendPage = awardChampionLegend(league.region, firstTitle: firstTitle)
         objectWillChange.send()
         Log.pokemon.info("league champion: \(league.region.rawValue, privacy: .public) first=\(firstTitle)")
         var pages = [
@@ -176,8 +175,8 @@ extension GameStore {
             "Every Pokémon on your team received the Champion Ribbon!",
             "You received \(candy) Candy!",
         ]
-        if firstTitle {
-            pages.append("Something is stirring… A legendary Pokémon has appeared before the new Champion!")
+        if let legendPage {
+            pages.append(legendPage)
             pages.append("You received a Master Ball!")
         }
         pages += keyItemPages()
@@ -188,7 +187,7 @@ extension GameStore {
     static let championPrizeTag = -3
 
     /// The region's legendary appears at the Champion's level, to be caught with a Master Ball.
-    private func spawnChampionPrize(speciesID: Int, level: Int) async {
+    func spawnChampionPrize(speciesID: Int, level: Int) async {
         let resolved = try? await repository.resolve(idOrName: String(speciesID), shiny: false)
         addPrizeEncounter(speciesID: speciesID, resolved: resolved, level: level)
     }

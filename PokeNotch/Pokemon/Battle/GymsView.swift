@@ -362,6 +362,8 @@ private struct LeagueStage: View {
         let unlocked = game.leagueUnlocked(region)
         let party = game.leagueParty(region)
         let blocked = game.leagueBlockReason(region)
+        // Champion here, with legends you didn't take: a rematch brings the next one.
+        let waiting = game.legendsWaiting(region)
 
         VStack(spacing: 6) {
             if editingOrder {
@@ -398,7 +400,8 @@ private struct LeagueStage: View {
 
             PokeCommandRow {
                 PokeTextBox(text: run != nil ? "Battle \(stage + 1) of \(league.members.count). Your Pokémon won't be healed between battles."
-                                             : "\(league.name): \(league.members.count) battles in a row, no healing.",
+                                             : waiting.isEmpty ? "\(league.name): \(league.members.count) battles in a row, no healing."
+                                             : "\(Self.names(waiting)) \(waiting.count == 1 ? "is" : "are") waiting. Win a rematch against a stronger Elite Four!",
                             light: true) {
                     EnergyBolts(energy: game.battleEnergy)
                     Text(run != nil ? (game.isChampion(region) ? "\(region.name) Champion" : "Entry paid: the rest of this run is free")
@@ -420,7 +423,7 @@ private struct LeagueStage: View {
                     editingOrder = false
                     Task { await game.startLeagueBattle(region) }
                 } label: {
-                    Text(run != nil ? "Continue" : "Enter League")
+                    Text(run != nil ? "Continue" : waiting.isEmpty ? "Enter League" : "Rematch")
                 }
                 .buttonStyle(.game(PokeGameColors.fight, compact: true))
                 .disabled(blocked != nil || game.isBusy)
@@ -432,6 +435,12 @@ private struct LeagueStage: View {
 
     private func setEditing(_ editing: Bool) {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { editingOrder = editing }
+    }
+
+    /// "Lugia", "Kyogre and Rayquaza".
+    private static func names(_ legends: [LegendOption]) -> String {
+        legends.count == 1 ? legends[0].name
+            : legends.dropLast().map(\.name).joined(separator: ", ") + " and " + legends[legends.count - 1].name
     }
 
     /// One pip per member; the Champion is a crown.

@@ -89,7 +89,7 @@ nonisolated enum LegendChoiceCatalog {
 
     /// How much stronger the Elite Four and the Champion get in a rematch for the
     /// next legend: 5% more for each legend the League already gave you (on top of
-    /// LeagueRules.training).
+    /// LeagueRules.strength).
     static func rematchTraining(taken: Int) -> Double { 0.05 * Double(max(0, taken)) }
 
     static func rematchIntro(_ region: GymRegion, left: [LegendOption]) -> [String] {
