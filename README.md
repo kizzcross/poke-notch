@@ -247,13 +247,33 @@ Some Pokémon only show their strongest form to a trainer they trust completely.
 
 Your partner Mega Evolves right there in the notch, on the Partner screen or in your own gym, where it walks around in its Mega form. For the next half hour you earn 25% more EXP, your raid hits do half again as much damage (the raid screen marks it MEGA), and wild Pokémon of its types come looking for you. Every surge raises its Mega Level, until one surge lasts a whole hour.
 
-In battle you don't need the gauge. Once per battle, the first of your Pokémon with its stone and a strong bond Mega Evolves, just like in the games. Be careful, because Diantha and the Tower Tycoon can do it too.
+In battle you don't need the gauge. When Mega Evolution is your battle rule, your partner Mega Evolves once per battle if it holds its stone and your bond is strong, just like in the games. Be careful, because Gym Leaders, Diantha and the Tower Tycoon can do it too.
 
 See [the full Mega Evolution guide](docs/MEGA_EVOLUTION.md), with every way to find a stone. (🇧🇷 [em português](docs/MEGA-EVOLUCAO-pt-BR.md))
 
+### One special move per battle: Mega Evolution, Dynamax or Z-Move
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/key-stone.png" alt="Key Stone" width="40">
+  <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dynamax-band.png" alt="Dynamax Band" width="40">
+  <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/z-ring.png" alt="Z-Ring" width="40">
+  <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10196.png" alt="Gigantamax Charizard" width="72">
+  <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10199.png" alt="Gigantamax Pikachu" width="72">
+  <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10202.png" alt="Gigantamax Gengar" width="72">
+</p>
+
+Trainer battles follow the rule of the World Coronation Series: each side brings one special move per battle. Choose yours with the button on the Party screen, and your partner is the one who uses it, the first time it comes out.
+
+- **Mega Evolution:** your partner Mega Evolves if it holds its Mega Stone.
+- **Dynamax:** your partner grows giant for three turns, with twice its HP. It can't flinch or be forced out, and its moves become Max Moves that never miss and leave something behind: harsh sunlight, rain, a sandstorm, a terrain, or a stat drop on the foe. While a giant is out, red clouds roll over the battle.
+- **Gigantamax:** the 34 Pokémon with a Gigantamax form take it, with their own look and their own G-Max Move. Gigantamax Charizard's G-Max Wildfire keeps burning the other side for four turns. Giants are drawn to scale too, so Gigantamax Centiskorch towers over Gigantamax Pikachu.
+- **Z-Move:** once per battle your partner unleashes its full-force Z-Move, like Inferno Overdrive or All-Out Pummeling. It never misses, and you don't need any Z-Crystals.
+- **Every League trainer brings their own.** Galar's Gym Leaders, Elite Four and Champion Dynamax their ace. Elsewhere, a trainer with a Pokémon of their own type that can Mega Evolve brings its stone, like Sabrina's Alakazam, Drake's Salamence and Diantha's Gardevoir. The others unleash a Z-Move with their ace.
+- **Against Leon, all three are allowed,** for him and for you. His Charizard Gigantamaxes.
+
 ### The League Network: from Gym Leader to World Star
 
-Beating the League is where the second game starts. Found your own gym, pick its type, room and badge, and let your party defend it while you work. Challengers come every few hours. Your gym handles most of them, and the big fights wait for you. Win to earn PDL, take a seat in the Elite Four, and then go for the title. Want a new challenge? Move to another region and climb again: your record, your rivals and your gym stars go with you.
+Beating the League is where the second game starts. Found your own gym, pick its type, room and badge, and let your party defend it while you work. Challengers come every few hours. Your gym handles most of them, and the big fights wait for you. Win to earn PDL, take a seat in the Elite Four, and then go for the title. At 1000 PDL you face the one whose seat you're taking, in an even fight: your level, as many Pokémon as you, and they always bring their special move. Lose and you stay where you are. Want a new challenge? Move to another region and climb again: your record, your rivals and your gym stars go with you.
 
 #### Your record, like a real fighter
 

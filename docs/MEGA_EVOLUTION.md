@@ -98,9 +98,9 @@ A few Pokémon, like Charizard and Mewtwo, have two Mega forms. If you have both
 
 Battles work like the games. The gauge doesn't matter here: you only need the Mega Ring, the stone and four hearts.
 
-Once per battle, the first Pokémon on your side that can Mega Evolve does so at the start of its first turn, before anyone moves. It keeps its share of HP and its stat changes, and it gets its Mega form's types and stats. This works in Gyms, the League, the Battle Tower, against trainers on the road and in battles with your friends. When a friend battles your team, your Mega comes along.
+Trainer battles allow one special move per battle: Mega Evolution, Dynamax or a Z-Move. Pick Mega Evolution with the button on the Party screen (it's the one picked at first). Your partner is the one that Mega Evolves, at the start of its first turn, before anyone moves. It keeps its share of HP and its stat changes, and it gets its Mega form's types and stats. This works in Gyms, the League, the Battle Tower, against trainers on the road and in battles with your friends. When a friend battles your team, your Mega comes along.
 
-Your opponents can do it too. Palmer, the Tower Tycoon, has a Pokémon that Mega Evolves, and so does Diantha, the Kalos Champion, with her Gardevoir.
+Your opponents can do it too. Palmer, the Tower Tycoon, has a Pokémon that Mega Evolves. So does every Gym Leader, Elite Four member and Champion outside Galar with a Pokémon of their own type that can, like Sabrina's Alakazam, Drake's Salamence and Diantha's Gardevoir. Against Leon, everything is allowed.
 
 ## Why won't it Mega Evolve?
 

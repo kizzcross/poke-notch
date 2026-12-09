@@ -98,9 +98,9 @@ Alguns Pokémon, como o Charizard e o Mewtwo, têm duas formas Mega. Se você ti
 
 As batalhas funcionam como nos jogos. A barra não importa aqui: você só precisa do Mega Ring, da pedra e dos quatro corações.
 
-Uma vez por batalha, o primeiro Pokémon do seu lado que pode Mega Evoluir faz isso no começo do primeiro turno dele, antes de qualquer um atacar. Ele mantém a proporção de HP e as mudanças de atributo, e ganha os tipos e os atributos da forma Mega. Isso vale nos ginásios, na Liga, na Battle Tower, contra treinadores no caminho e nas batalhas com os seus amigos. Quando um amigo enfrenta o seu time, a sua Mega vai junto.
+Nas batalhas contra treinadores vale uma mecânica especial por batalha: Mega Evolução, Dynamax ou Golpe Z. Escolha Mega Evolução no botão da tela da Party (ela já vem escolhida). Quem Mega Evolui é o seu parceiro, no começo do primeiro turno dele, antes de qualquer um atacar. Ele mantém a proporção de HP e as mudanças de atributo, e ganha os tipos e os atributos da forma Mega. Isso vale nos ginásios, na Liga, na Battle Tower, contra treinadores no caminho e nas batalhas com os seus amigos. Quando um amigo enfrenta o seu time, a sua Mega vai junto.
 
-Os adversários também podem. O Palmer, o Tycoon da Tower, tem um Pokémon que Mega Evolui, e a Diantha, Campeã de Kalos, também, com a Gardevoir dela.
+Os adversários também podem. O Palmer, o Tycoon da Tower, tem um Pokémon que Mega Evolui. Todo Líder de Ginásio, membro da Elite Four e Campeão fora de Galar que tem um Pokémon do próprio tipo capaz de Mega Evoluir também, como o Alakazam da Sabrina, o Salamence do Drake e a Gardevoir da Diantha. Contra o Leon, vale tudo.
 
 ## Por que ele não Mega Evolui?
 
