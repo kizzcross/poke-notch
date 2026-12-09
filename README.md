@@ -46,10 +46,12 @@
 
 - **A partner in the notch.** Pick a starter from any generation. It idles by the camera, runs while you type fast, jumps when you commit, naps when you're away and sleeps at night.
 - **Work earns EXP.** Each keystroke counts toward EXP (only the count is kept, never what you type). GitHub commits, merged PRs, reviews and closed issues count too. Level up, evolve, and raise friendship.
-- **Catch them all while you work.** Wild Pokémon appear at milestones, with night spawns, over 50 festivals a year, monthly swarms, daily outbreaks, Community Days and shinies. You catch them with a Poké Ball throw in the notch.
+- **Catch them all while you work.** Wild Pokémon appear at milestones, with night spawns, over 50 festivals a year, monthly swarms, a daily outbreak that lasts the whole day, Community Days and shinies. You catch them with a Poké Ball throw in the notch.
 - **Wild Pokémon grow with you.** Every wild Pokémon has a level that follows your team. On day one you meet a Bagon, never a Salamence, and legendaries wait until you've earned eight badges.
 - **A real game underneath.** Raids, Gyms, the Elite Four and Champion, a Battle Tower, trainers who challenge you on the road, Mega Evolution, eggs, a PC Box, and a regional Pokédex with rewards.
 - **Battles that look like the DS games.** Real battle backgrounds, your Pokémon seen from behind, the light HP boxes, the white text box and the HGSS party screen.
+- **Legendary moves with their own animations.** Dialga's Roar of Time lays a giant clock over the battle, Zekrom's Bolt Strike calls a bolt down from the sky and Rayquaza dives back as a comet with Dragon Ascent. Every Legendary and Mythical Pokémon with a move of its own has one.
+- **The League comes back stronger.** Your first battle against a Gym Leader, the Elite Four or a Champion is the one from their game. Beat them, and they return with six Pokémon of their type and an ace that Mega Evolves, like Falkner's Mega Pidgeot and Cynthia's Mega Garchomp. In Galar, the ace Dynamaxes.
 - **A new cup drawn every two weeks, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
 - **EXP exactly like Pokémon X & Y.** Every Pokémon you defeat pays your party right away, with the games' own formula and numbers. Whoever fought it gets it all and the rest of the party gets half, thanks to the Exp. Share. After the battle, a window shows what each Pokémon earned.
 - **Your legend for winning the League.** Become Champion and choose one of the region's legends, like you chose your starter: Ho-Oh or Lugia, Reshiram or Zekrom. Win a rematch and the other one is yours too.
@@ -203,6 +205,37 @@ Battles look like the DS games: a real battle background, your Pokémon seen fro
 - **Stat moves:** Swords Dance, Dragon Dance, Nasty Plot, Calm Mind, Bulk Up, Quiver Dance, Shell Smash, Agility and Geomancy. Pick up to two in **Moves** and your Pokémon uses them only when it's safe, before it attacks with its stats raised. Gym Leaders and other trainers do the same, so watch out when a foe starts dancing. When a stat goes up or down, stripes rise or sink through the Pokémon, like in the DS games.
 - **Legendary moves:** every Legendary and Mythical Pokémon with a move of its own can use it, and each one has its own animation. Dialga's Roar of Time lays a giant clock over the battle with its hands racing backwards, Zekrom's Bolt Strike calls a huge bolt down from the sky, Giratina's Shadow Force opens a void under the foe, Rayquaza flies out of sight and dives back as a comet with Dragon Ascent, Zacian swings a giant sword with Behemoth Blade, Victini burns a V into the foe, Miraidon drifts down a neon road, and Kyurem's three ice moves each look different. Spacial Rend tears space open, Origin Pulse fills the screen with light and Photon Geyser shoots a pillar of light into the clouds.
 - **Sleep:** Darkrai's Dark Void throws a ball of darkness that swallows the foe and puts it to sleep. A sleeping Pokémon can't move for one to three turns, with little Zs floating over its head, until it wakes up. Dark Void lands only half the time, as in the newest games. Pick it in **Moves** once your Darkrai learns it at level 66, and trainers' Darkrai bring it along.
+
+#### Legendary moves, each with its own animation
+
+Every Legendary and Mythical Pokémon with a move of its own plays its own animation when it uses it. Here are six of them, taken from battles in the notch.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/legend-roar-of-time.png" alt="Dialga uses Roar of Time on Palkia"></td>
+    <td width="50%"><img src="docs/screenshots/legend-bolt-strike.png" alt="Zekrom uses Bolt Strike on Reshiram"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Roar of Time:</b> Dialga lays a giant clock over the battle, and its hands race backwards until the blast hits.</td>
+    <td align="center"><b>Bolt Strike:</b> Zekrom charges in wrapped in electricity, and a huge bolt comes down from the sky.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/legend-dragon-ascent.png" alt="Rayquaza dives at Groudon with Dragon Ascent"></td>
+    <td width="50%"><img src="docs/screenshots/legend-shadow-force.png" alt="Giratina uses Shadow Force on Palkia"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Dragon Ascent:</b> Rayquaza flies out of sight and dives back down as a comet.</td>
+    <td align="center"><b>Shadow Force:</b> Giratina opens a void under the foe and strikes it from the shadows.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/legend-behemoth-blade.png" alt="Zacian swings Behemoth Blade at Mewtwo"></td>
+    <td width="50%"><img src="docs/screenshots/legend-dark-void.png" alt="Darkrai puts Cresselia to sleep with Dark Void"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Behemoth Blade:</b> Zacian swings a sword almost as long as the battlefield.</td>
+    <td align="center"><b>Dark Void:</b> Darkrai swallows the foe in darkness and puts it to sleep.</td>
+  </tr>
+</table>
 
 ### Rotations: a new cup every two weeks
 
