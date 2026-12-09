@@ -72,7 +72,9 @@ extension GameStore {
             return
         }
 
-        let opponentGym = league.opponent(at: run.stage)
+        // After your first title here, each member brings their League team.
+        let rematch = self.isChampion(region)
+        let opponentGym = leagueOpponent(league, stage: run.stage)
         let isChampion = run.stage == league.finalStage
         // Fully trained, eased by where the member stands in the world ranking, and a
         // little stronger in a rematch for a legend still waiting.
@@ -91,13 +93,16 @@ extension GameStore {
                                        stats: BattleStats.compute(base: base, level: opponentGym.level, training: training),
                                        spritePath: resolved?.spriteLocalPath, moves: moves, pokemonID: pokemonID))
         }
-        // Each one's own special move: Diantha's Gardevoir Mega Evolves, as in X & Y.
-        let theirs = await signatureMechanic(for: &opponents, species: opponentGym.roster, region: region,
-                                             type: opponentGym.type, training: training)
+        // The first time, only what they did in their game (Diantha's Mega Gardevoir);
+        // in a rematch, their League team's own special move.
+        let theirs: BattleMechanic? = rematch
+            ? await signatureMechanic(for: &opponents, species: opponentGym.roster, region: region,
+                                      type: opponentGym.type, training: training)
+            : await storyMechanic(for: &opponents, gym: opponentGym, training: training)
 
         guard let session = await trainerSession(
             gym: opponentGym, player: players, opponent: opponents, trainerRegion: region,
-            leon: region == .galar && isChampion, theirs: theirs,
+            leon: region == .galar && isChampion, theirs: theirs, story: !rematch,
             opponentVariety: LeagueRules.variety(isChampion: isChampion),
             intro: LeagueRules.entranceLines(member: league.members[run.stage], title: opponentGym.title, region: region))
         else { return }

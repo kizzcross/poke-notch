@@ -25,11 +25,68 @@ import Foundation
 
 nonisolated enum MegaRules {
     static let ringBadges = 8
-    /// Species with a Mega Evolution (or Primal Reversion) in X & Y and Omega Ruby &
-    /// Alpha Sapphire — known offline, for trainers who choose their ace by it.
-    static let species: Set<Int> = [3, 6, 9, 15, 18, 65, 80, 94, 115, 127, 130, 142, 150, 181, 208, 212, 214, 229,
-                                    248, 254, 257, 260, 282, 302, 303, 306, 308, 310, 319, 323, 334, 354, 359, 362,
-                                    373, 376, 380, 381, 382, 383, 384, 428, 445, 448, 460, 475, 531, 719]
+    /// Species with a Mega Evolution (or Primal Reversion) — known offline, for
+    /// trainers who choose their ace by it: X & Y and Omega Ruby & Alpha Sapphire's,
+    /// then Legends: Z-A's and its Mega Dimension's. Floette and Zygarde are left out:
+    /// only AZ's Eternal Floette and a Complete Forme Zygarde Mega Evolve.
+    static let species: Set<Int> = classicSpecies.union(legendsZASpecies)
+
+    static let classicSpecies: Set<Int> = [3, 6, 9, 15, 18, 65, 80, 94, 115, 127, 130, 142, 150, 181, 208, 212, 214,
+                                           229, 248, 254, 257, 260, 282, 302, 303, 306, 308, 310, 319, 323, 334, 354,
+                                           359, 362, 373, 376, 380, 381, 382, 383, 384, 428, 445, 448, 460, 475, 531, 719]
+
+    /// Clefable, Victreebel, Starmie, Dragonite, Meganium, Feraligatr, Skarmory,
+    /// Froslass, Emboar, Excadrill, Scolipede, Scrafty, Eelektross, Chandelure,
+    /// Chesnaught, Delphox, Greninja, Pyroar, Malamar, Barbaracle, Dragalge, Hawlucha,
+    /// Drampa, Falinks; and the Mega Dimension's Raichu (X and Y), Chimecho,
+    /// Staraptor, Heatran, Darkrai, Golurk, Meowstic, Crabominable, Golisopod,
+    /// Magearna, Zeraora, Scovillain, Glimmora, Tatsugiri and Baxcalibur (Absol,
+    /// Garchomp and Lucario got a second one, "Z").
+    static let legendsZASpecies: Set<Int> = [36, 71, 121, 149, 154, 160, 227, 478, 500, 530, 545, 560, 604, 609,
+                                             652, 655, 658, 668, 687, 689, 691, 701, 780, 870,
+                                             26, 358, 398, 485, 491, 623, 678, 740, 768, 801, 807, 952, 970, 978, 998]
+
+    /// Each of those species' own types (before Mega Evolving), offline: a trainer's
+    /// ace has to be of their type.
+    static let baseTypes: [Int: [String]] = [
+        3: ["grass", "poison"], 6: ["fire", "flying"], 9: ["water"], 15: ["bug", "poison"], 18: ["normal", "flying"],
+        26: ["electric"], 36: ["fairy"], 65: ["psychic"], 71: ["grass", "poison"], 80: ["water", "psychic"],
+        94: ["ghost", "poison"], 115: ["normal"], 121: ["water", "psychic"], 127: ["bug"], 130: ["water", "flying"],
+        142: ["rock", "flying"], 149: ["dragon", "flying"], 150: ["psychic"], 154: ["grass"], 160: ["water"],
+        181: ["electric"], 208: ["steel", "ground"], 212: ["bug", "steel"], 214: ["bug", "fighting"],
+        227: ["steel", "flying"], 229: ["dark", "fire"], 248: ["rock", "dark"], 254: ["grass"], 257: ["fire", "fighting"],
+        260: ["water", "ground"], 282: ["psychic", "fairy"], 302: ["dark", "ghost"], 303: ["steel", "fairy"],
+        306: ["steel", "rock"], 308: ["fighting", "psychic"], 310: ["electric"], 319: ["water", "dark"],
+        323: ["fire", "ground"], 334: ["dragon", "flying"], 354: ["ghost"], 358: ["psychic"], 359: ["dark"],
+        362: ["ice"], 373: ["dragon", "flying"], 376: ["steel", "psychic"], 380: ["dragon", "psychic"],
+        381: ["dragon", "psychic"], 382: ["water"], 383: ["ground"], 384: ["dragon", "flying"], 398: ["normal", "flying"],
+        428: ["normal"], 445: ["dragon", "ground"], 448: ["fighting", "steel"], 460: ["grass", "ice"],
+        475: ["psychic", "fighting"], 478: ["ice", "ghost"], 485: ["fire", "steel"], 491: ["dark"],
+        500: ["fire", "fighting"], 530: ["ground", "steel"], 531: ["normal"], 545: ["bug", "poison"],
+        560: ["dark", "fighting"], 604: ["electric"], 609: ["ghost", "fire"], 623: ["ground", "ghost"],
+        652: ["grass", "fighting"], 655: ["fire", "psychic"], 658: ["water", "dark"], 668: ["fire", "normal"],
+        678: ["psychic"], 687: ["dark", "psychic"], 689: ["rock", "water"], 691: ["poison", "dragon"],
+        701: ["fighting", "flying"], 719: ["rock", "fairy"], 740: ["fighting", "ice"], 768: ["bug", "water"],
+        780: ["normal", "dragon"], 801: ["steel", "fairy"], 807: ["electric"], 870: ["fighting"],
+        952: ["grass", "fire"], 970: ["rock", "poison"], 978: ["dragon", "water"], 998: ["dragon", "ice"],
+    ]
+
+    /// `species` Mega Evolves and is of `type` (any type when nil).
+    static func canMega(_ species: Int, ofType type: String?) -> Bool {
+        guard self.species.contains(species) else { return false }
+        guard let type else { return true }
+        return baseTypes[species]?.contains(type) == true
+    }
+
+    /// Which of its Mega forms a League trainer's Pokémon takes: one of the trainer's
+    /// type when it has several (Charizard X for a Dragon trainer), picked by `roll`
+    /// in [0, 1) so both show up over time (Garchomp's Mega and Mega Z).
+    static func trainerForm(_ forms: [MegaForm], type: String?, roll: Double) -> MegaForm? {
+        let ofType = forms.filter { form in type.map(form.types.contains) ?? false }
+        let pool = ofType.isEmpty ? forms : ofType
+        guard !pool.isEmpty else { return nil }
+        return pool[min(pool.count - 1, max(0, Int(roll * Double(pool.count))))]
+    }
 
     /// Gauge fill rates: a full gauge ≈ a solid focused session.
     static let charactersToFill = 6_000.0

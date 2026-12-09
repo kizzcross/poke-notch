@@ -319,12 +319,22 @@ nonisolated enum DynamaxRules {
     /// unleashes a Z-Move (Brock's Continental Crush).
     static func signature(region: GymRegion, type: String?, team: [Int]) -> (mechanic: BattleMechanic, megaIndex: Int?) {
         if region == .galar { return (.dynamax, nil) }
-        let ofTheirType = team.lastIndex { species in
-            MegaRules.species.contains(species) && (type.map { LeaguePool.types(of: species)?.contains($0) == true } ?? true)
-        }
+        let ofTheirType = team.lastIndex { MegaRules.canMega($0, ofType: type) }
         if let i = ofTheirType { return (.mega, i) }
         return (.zMove, nil)
     }
+
+    /// The special move in your FIRST battle against a League trainer, as in their own
+    /// game: Galar's Dynamax and Diantha's Mega Gardevoir (X & Y); nobody else has one.
+    /// Their League team (rematches, the League Network) uses `signature`.
+    static func storySignature(region: GymRegion, trainer: String, team: [Int]) -> (mechanic: BattleMechanic?, megaIndex: Int?) {
+        if region == .galar { return (.dynamax, nil) }
+        if let species = storyMegas[trainer], let i = team.lastIndex(of: species) { return (.mega, i) }
+        return (nil, nil)
+    }
+
+    /// Who Mega Evolves the first time you meet them, as they did in their game.
+    static let storyMegas = ["Diantha": 282]
 
     /// The region a League NPC comes from ("galar-gym-raihan" → Galar).
     static func region(ofNPC id: String?) -> GymRegion? {

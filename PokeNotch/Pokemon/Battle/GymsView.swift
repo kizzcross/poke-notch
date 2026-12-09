@@ -53,12 +53,13 @@ struct GymsView: View {
         }
         .padding(.horizontal, 14)
         .frame(maxHeight: .infinity, alignment: .top)
-        .task(id: id + "-\(game.leagueRun?.stage ?? -1)") {
+        // Badges and titles bring the League teams: load their sprites again.
+        .task(id: id + "-\(game.leagueRun?.stage ?? -1)-\(game.badges.count)-\(game.extras.state.champions.count)") {
             if let league {
                 let stage = game.leagueRun(for: league.region)?.stage ?? 0
-                await loadRoster(league.members[min(stage, league.finalStage)].roster)
+                await loadRoster(game.leagueOpponent(league, stage: min(stage, league.finalStage)).roster)
             } else if let gym {
-                await loadRoster(gym.roster)
+                await loadRoster(game.gymOpponent(gym).roster)
             }
         }
     }
@@ -115,7 +116,7 @@ private struct VersusStage: View {
                               trainerSprite: LeagueHierarchy.spriteID(gym.leader),
                               onLineup: { openOrder() }) {
                     DSOpponentPlate(title: gym.title, name: gym.leader, level: "Lv\(gym.level)", type: gym.type,
-                                    roster: gym.roster.map { (id: $0, spritePath: rosterSprites[$0], seen: true) }) {
+                                    roster: game.gymOpponent(gym).roster.map { (id: $0, spritePath: rosterSprites[$0], seen: true) }) {
                         BadgeIcon(gym: gym, earned: earned, size: 18)
                     }
                 } corner: {
@@ -358,7 +359,7 @@ private struct LeagueStage: View {
         let region = league.region
         let run = game.leagueRun(for: region)
         let stage = min(run?.stage ?? 0, league.finalStage)
-        let opponent = league.opponent(at: stage)
+        let opponent = game.leagueOpponent(league, stage: stage)
         let unlocked = game.leagueUnlocked(region)
         let party = game.leagueParty(region)
         let blocked = game.leagueBlockReason(region)

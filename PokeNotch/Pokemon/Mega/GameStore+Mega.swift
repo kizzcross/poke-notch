@@ -278,8 +278,12 @@ extension GameStore {
     }
 
     /// An opponent's Mega form (Diantha's Gardevoir, the Tower Tycoon…).
-    func opponentMegaTransform(speciesID: Int, name: String, level: Int, training: Double) async -> MegaTransform? {
-        guard let form = await loadMegaForms(speciesID: speciesID, name: name).first else { return nil }
+    /// `roll` (League trainers): which form when it has several, see `MegaRules.trainerForm`;
+    /// nil takes the first.
+    func opponentMegaTransform(speciesID: Int, name: String, level: Int, training: Double,
+                               type: String? = nil, roll: Double? = nil) async -> MegaTransform? {
+        let forms = await loadMegaForms(speciesID: speciesID, name: name)
+        guard let form = roll.map({ MegaRules.trainerForm(forms, type: type, roll: $0) }) ?? forms.first else { return nil }
         return MegaTransform(name: form.displayName, types: form.types,
                              stats: BattleStats.compute(base: form.stats, level: level, training: training),
                              spritePath: form.spritePath)

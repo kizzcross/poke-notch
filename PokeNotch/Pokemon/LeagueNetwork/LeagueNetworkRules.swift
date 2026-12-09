@@ -108,12 +108,19 @@ nonisolated struct LeagueNPC: Sendable, Equatable, Identifiable {
 }
 
 nonisolated enum LeagueHierarchy {
-    /// The region's 8 Gym Leaders, Elite Four and Champion (from the real rosters).
-    static func npcs(_ region: GymRegion) -> [LeagueNPC] {
+    /// The region's 8 Gym Leaders, Elite Four and Champion, with their League teams
+    /// (LeagueRosters: bigger, fully evolved, a Mega ace). Built once: the screens
+    /// ask for them all the time.
+    static func npcs(_ region: GymRegion) -> [LeagueNPC] { built[region] ?? [] }
+
+    private static let built: [GymRegion: [LeagueNPC]] =
+        Dictionary(uniqueKeysWithValues: GymRegion.allCases.map { ($0, build($0)) })
+
+    private static func build(_ region: GymRegion) -> [LeagueNPC] {
         var out: [LeagueNPC] = []
         for (i, gym) in GymCatalog.gyms(in: region).enumerated() {
             out.append(LeagueNPC(id: "\(region.rawValue)-gym-\(slug(gym.leader))", name: gym.leader, type: gym.type,
-                                 roster: gym.roster, rank: .gymLeader, seat: i, sprite: spriteID(gym.leader),
+                                 roster: LeagueRosters.rematch(gym).roster, rank: .gymLeader, seat: i, sprite: spriteID(gym.leader),
                                  baseRating: 220 + i * 85, baseLevel: gym.level))
         }
         guard let league = LeagueCatalog.league(for: region) else { return out }
@@ -122,17 +129,24 @@ nonisolated enum LeagueHierarchy {
         if elite.count < 4 { elite.append(LeagueMember(name: "Mustard", type: "fighting", roster: [866, 784, 823, 405, 9])) }
         for (i, member) in elite.prefix(4).enumerated() {
             out.append(LeagueNPC(id: "\(region.rawValue)-e4-\(slug(member.name))", name: member.name, type: member.type,
-                                 roster: member.roster, rank: .eliteFour, seat: i, sprite: spriteID(member.name),
+                                 roster: leagueTeam(member, region: region), rank: .eliteFour, seat: i, sprite: spriteID(member.name),
                                  baseRating: 320 + i * 140, baseLevel: league.level(at: min(i, league.finalStage - 1))))
         }
         let champ = league.champion
         out.append(LeagueNPC(id: "\(region.rawValue)-champion-\(slug(champ.name))", name: champ.name, type: champ.type,
-                             roster: champ.roster, rank: .champion, seat: 0, sprite: spriteID(champ.name),
+                             roster: leagueTeam(champ, region: region), rank: .champion, seat: 0, sprite: spriteID(champ.name),
                              baseRating: 1000, baseLevel: league.level(at: league.finalStage)))
         return out
     }
 
     static func npc(_ id: String, in region: GymRegion) -> LeagueNPC? { npcs(region).first { $0.id == id } }
+
+    /// An Elite Four member's or Champion's League team: the same one as in a League
+    /// rematch.
+    static func leagueTeam(_ member: LeagueMember, region: GymRegion) -> [Int] {
+        LeagueRosters.rematch(Gym(region: region, leader: member.name, type: member.type, badge: "", aceLevel: 0,
+                                  roster: member.roster)).roster
+    }
 
     /// The Elite Four's ratings in the world ranking, in League order (Galar: its
     /// Champion Cup finalists). They decide who of them is eased the most (LeagueRules.ease).
