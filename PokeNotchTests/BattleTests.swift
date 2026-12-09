@@ -198,7 +198,7 @@ struct RaidRuleTests {
         let broken = RaidRules.apply(chars: 100, commits: 1, multiplier: 1, to: &r, now: t0)
         #expect(broken.shieldBroken)
         #expect(!r.isShielded)
-        #expect(r.hp == 2_900)
+        #expect(r.hp == 3_000 - Int((100 * RaidRules.damagePerCharacter).rounded()))
     }
 
     @Test func enrageHalvesKeyboardAndBossCanFall() {
@@ -209,11 +209,17 @@ struct RaidRuleTests {
         #expect(e.enragedNow)
         let before = r.hp
         _ = RaidRules.apply(chars: 100, commits: 0, multiplier: 1, to: &r, now: t0)
-        #expect(before - r.hp == 50)
+        #expect(before - r.hp == Int((100 * RaidRules.damagePerCharacter * RaidRules.enrageKeyboardFactor).rounded()))
         let finish = RaidRules.apply(chars: 0, commits: 20, multiplier: 1, to: &r, now: t0.addingTimeInterval(3600))
         #expect(finish.defeated)
         #expect(r.status == .won)
         #expect(r.captureBalls >= 5) // finished very early
+    }
+
+    @Test func typingHitsFifteenPercentHarder() {
+        var r = raid(stars: 1)
+        let hit = RaidRules.apply(chars: 1_000, commits: 0, multiplier: 1, to: &r, now: t0)
+        #expect(hit.damage == 1_150)
     }
 
     @Test func timeoutLoses() {
