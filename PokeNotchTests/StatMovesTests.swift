@@ -242,8 +242,10 @@ struct StatMovesTests {
                 let end: Double = switch element {
                 case let .charge(_, w, _), let .beam(w, _, _), let .volley(w, _, _, _, _), let .pillars(_, w, _, _, _),
                      let .vortex(_, w, _), let .slashes(w, _), let .rings(_, w, _, _, _, _), let .trail(w),
-                     let .bolts(w, _), let .aura(_, w), let .orbit(_, w, _, _), let .streaks(_, w): w.to
-                case let .burst(_, at, _): at
+                     let .bolts(w, _), let .aura(_, w), let .orbit(_, w, _, _), let .streaks(_, w),
+                     let .arcs(_, w, _), let .firestorm(w), let .clock(w), let .portal(_, w), let .meteor(w, _),
+                     let .vflame(w), let .gust(w, _), let .iceblock(w, _), let .drift(w), let .greatsword(w), let .jabs(w, _): w.to
+                case let .burst(_, at, _), let .thunderclap(at, _): at
                 }
                 #expect(end <= recipe.duration, "\(id)")
             }
@@ -253,6 +255,43 @@ struct StatMovesTests {
                 #expect(abs(peak - recipe.impact) <= 0.06, "\(id)")
             }
         }
+    }
+
+    @Test func legendaryMovesHaveTheirOwnLook() throws {
+        // Each of these big moves has a piece nothing else uses.
+        let own: [String: (FXElement) -> Bool] = [
+            "bolt-strike": { if case .thunderclap = $0 { true } else { false } },
+            "blue-flare": { if case .firestorm = $0 { true } else { false } },
+            "roar-of-time": { if case .clock = $0 { true } else { false } },
+            "shadow-force": { if case .portal = $0 { true } else { false } },
+            "dragon-ascent": { if case .meteor = $0 { true } else { false } },
+            "v-create": { if case .vflame = $0 { true } else { false } },
+            "freeze-shock": { if case .iceblock = $0 { true } else { false } },
+            "electro-drift": { if case .drift = $0 { true } else { false } },
+            "behemoth-blade": { if case .greatsword = $0 { true } else { false } },
+            "plasma-fists": { if case .jabs = $0 { true } else { false } },
+            "psystrike": { if case .volley(_, _, _, .converge, _) = $0 { true } else { false } },
+            "thousand-arrows": { if case .volley(_, _, _, .rise, _) = $0 { true } else { false } },
+            "glaciate": { if case .gust(_, .flake) = $0 { true } else { false } },
+            "ice-burn": { if case .gust(_, .flame) = $0 { true } else { false } },
+        ]
+        for (id, test) in own {
+            let recipe = try #require(MoveFXLibrary.recipe(for: id))
+            #expect(recipe.elements.contains(where: test), "\(id)")
+            for other in SignatureMoves.owners.keys where other != id && own[other] == nil {
+                #expect(MoveFXLibrary.recipe(for: other)?.elements.contains(where: test) != true, "\(other) borrows \(id)'s look")
+            }
+        }
+    }
+
+    @Test func dragonAscentFliesUpAndComesBack() throws {
+        let recipe = try #require(MoveFXLibrary.recipe(for: "dragon-ascent"))
+        #expect(recipe.ascent(0).visible == 1)
+        // Out of sight while the comet comes down…
+        #expect(recipe.ascent(recipe.impact).visible == 0)
+        // …and back in place at the end.
+        let end = recipe.ascent(recipe.duration)
+        #expect(end.lift == 0 && end.visible == 1)
     }
 
     @Test func animationsPlayAtTheRightMoment() {
