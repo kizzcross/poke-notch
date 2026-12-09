@@ -138,6 +138,29 @@ nonisolated enum LeagueRules {
 
     /// League Pokémon are fully trained: Elite Four +10% stats, Champion +20%.
     static func training(isChampion: Bool) -> Double { isChampion ? 0.20 : 0.10 }
+
+    /// How much weaker than fully trained a member's Pokémon are (the League was too
+    /// hard, Unova on): the Champion and the Elite Four member highest in the world
+    /// ranking lose 5%, the lowest one 8%, and the others fall in between.
+    static let easeStrongest = 0.05
+    static let easeWeakest = 0.08
+
+    /// The ease for the member at `stage`. `ratings`: the Elite Four's world-ranking
+    /// ratings in League order (LeagueHierarchy.eliteRatings); seat order without them.
+    static func ease(stage: Int, in league: League, ratings: [Int]) -> Double {
+        guard stage < league.finalStage else { return easeStrongest }
+        let ratings = ratings.count == league.finalStage ? ratings : Array(0..<league.finalStage)
+        // Strongest first; a tie goes to the later seat, as in the games.
+        let order = ratings.indices.sorted { ratings[$0] != ratings[$1] ? ratings[$0] > ratings[$1] : $0 > $1 }
+        let place = Double(order.firstIndex(of: stage) ?? 0) / Double(max(1, order.count - 1))
+        return easeStrongest + (easeWeakest - easeStrongest) * place
+    }
+
+    /// The stat bonus of the member at `stage`'s Pokémon: fully trained, then eased.
+    static func strength(stage: Int, in league: League, ratings: [Int]) -> Double {
+        let trained = 1 + training(isChampion: stage == league.finalStage)
+        return trained * (1 - ease(stage: stage, in: league, ratings: ratings)) - 1
+    }
     /// They also play better: the Champion always picks its best move.
     static func variety(isChampion: Bool) -> Double { isChampion ? 0 : 0.12 }
 

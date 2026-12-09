@@ -74,6 +74,9 @@ extension GameStore {
 
         let opponentGym = league.opponent(at: run.stage)
         let isChampion = run.stage == league.finalStage
+        // Fully trained, eased by where the member stands in the world ranking.
+        let training = LeagueRules.strength(stage: run.stage, in: league, ratings:
+            LeagueHierarchy.eliteRatings(league, state: extras.state.leagueNetwork.region(region)))
         var opponents: [Combatant] = []
         for (i, speciesID) in opponentGym.roster.enumerated() {
             let resolved = try? await repository.resolve(idOrName: String(speciesID), shiny: false)
@@ -81,7 +84,6 @@ extension GameStore {
             let types = resolved?.types ?? [opponentGym.type]
             let base = await baseStats(pokemonID: pokemonID)
             let moves = await moveset(pokemonID: pokemonID, level: opponentGym.level, types: types, trainer: true)
-            let training = LeagueRules.training(isChampion: isChampion)
             // Diantha's Gardevoir Mega Evolves, as in Pokémon X & Y.
             let mega = (region == .kalos && isChampion && speciesID == 282)
                 ? await opponentMegaTransform(speciesID: 282, name: resolved?.name ?? "Gardevoir",

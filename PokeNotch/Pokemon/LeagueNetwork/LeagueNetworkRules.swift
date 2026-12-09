@@ -131,6 +131,15 @@ nonisolated enum LeagueHierarchy {
 
     static func npc(_ id: String, in region: GymRegion) -> LeagueNPC? { npcs(region).first { $0.id == id } }
 
+    /// The Elite Four's ratings in the world ranking, in League order (Galar: its
+    /// Champion Cup finalists). They decide who of them is eased the most (LeagueRules.ease).
+    static func eliteRatings(_ league: League, state: RegionLeagueState) -> [Int] {
+        let elite = npcs(league.region).filter { $0.rank == .eliteFour }
+        return league.members.dropLast().enumerated().map { i, member in
+            elite.first { $0.name == member.name }.map { rating($0, in: state) } ?? 320 + i * 140
+        }
+    }
+
     /// Showdown sprite id for a named League member ("Lt. Surge" → "ltsurge").
     static func spriteID(_ name: String) -> String {
         let overrides = ["Lorelei": "lorelei-gen3", "Agatha": "agatha-gen3", "Phoebe": "phoebe-gen3",
