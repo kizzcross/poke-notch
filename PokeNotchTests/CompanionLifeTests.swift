@@ -173,6 +173,31 @@ struct CompanionStoreTests {
         #expect(store.petsLeftToday == 0)
     }
 
+    /// Working together has no daily cap: a long day keeps paying off.
+    @Test func workingTogetherHasNoDailyCap() throws {
+        let (store, ctx) = try makeStore()
+        let mon = addMon(ctx, level: 1)
+        store.setActive(mon)
+        store.setAffection(50, for: mon.uuid)
+        let start = Date()
+        // Eight hours, typing every minute: +1 each 10 minutes = +48.
+        for minute in 0..<(8 * 60) {
+            let now = start.addingTimeInterval(Double(minute) * 60)
+            store.companionClock.recordInput(5, at: now, wasResting: false)
+            store.bondTick(now: now)
+        }
+        #expect(store.affection(of: mon) == 50 + 8 * 60 / BondRules.minutesPerTimeGain)
+    }
+
+    @Test func manyLevelsAtOnceAllCount() throws {
+        let (store, ctx) = try makeStore()
+        let mon = addMon(ctx, level: 1)
+        store.setActive(mon)
+        store.setAffection(50, for: mon.uuid)
+        store.bondForLevelUp(levels: 5)
+        #expect(store.affection(of: mon) == 50 + 5 * BondRules.levelUpGain)
+    }
+
     @Test func thePartnerCriesOnEveryPet() throws {
         let (store, ctx) = try makeStore()
         let mon = addMon(ctx, level: 1)
