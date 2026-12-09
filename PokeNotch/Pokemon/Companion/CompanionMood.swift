@@ -175,14 +175,14 @@ nonisolated enum BondRules {
 
     static let petGain = 2
     static let petsCountedPerDay = 5
+    /// Per level your work brings the partner, however many at once.
     static let levelUpGain = 2
-    static let levelUpGainCapPerAward = 6
     static let candyGain = 3
     static let battleWinGain = 1
     static let hatchPartnerGain = 1
-    /// +1 per this many ACTIVE minutes as partner, capped per day.
+    /// +1 per this many ACTIVE minutes as partner. No daily cap: the more you
+    /// work together, the closer you get.
     static let minutesPerTimeGain = 10
-    static let timeGainCapPerDay = 12
 
     /// Pokémon from saves made before friendship existed: long-time companions
     /// start a little closer to you.

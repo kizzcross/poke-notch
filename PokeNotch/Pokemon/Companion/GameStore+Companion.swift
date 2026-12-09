@@ -113,7 +113,7 @@ extension GameStore {
     }
 
     /// Every minute: an ACTIVE minute together (you typed in the last 5 minutes)
-    /// counts toward +1 friendship every 10 minutes, capped per day.
+    /// counts toward +1 friendship every 10 minutes, with no daily cap.
     func bondTick(now: Date = Date()) {
         guard let mon = activePokemon(),
               let idle = secondsSinceInput(now: now), idle < 5 * 60 else { return }
@@ -127,10 +127,8 @@ extension GameStore {
             state.bond.partnerMinutes += 1
             if state.bond.partnerMinutes >= BondRules.minutesPerTimeGain {
                 state.bond.partnerMinutes = 0
-                if state.bond.timeGainToday < BondRules.timeGainCapPerDay {
-                    state.bond.timeGainToday += 1
-                    gain = true
-                }
+                state.bond.timeGainToday += 1
+                gain = true
             }
         }
         if gain { addAffection(1, to: mon) }
@@ -139,7 +137,7 @@ extension GameStore {
     /// Level-ups bring you closer (partner only).
     func bondForLevelUp(levels: Int) {
         guard levels > 0, let mon = activePokemon() else { return }
-        addAffection(min(BondRules.levelUpGainCapPerAward, BondRules.levelUpGain * levels), to: mon)
+        addAffection(BondRules.levelUpGain * levels, to: mon)
     }
 
     // MARK: - Cries
