@@ -946,6 +946,14 @@ struct FloatingNotchView: View {
                 .id(egg.id)
                 .padding(.top, Self.pokemonTopInset)
             }
+        case "expanded-legend-choice":
+            if let scene = game.pendingLegendChoice {
+                LegendChoiceView(scene: scene,
+                                 loadSprite: { id in await game.legendSpritePath(id: id) },
+                                 onChoose: { id in await game.chooseLegend(id) })
+                    .id(scene.region.rawValue + "-\(scene.legends.count)")
+                    .padding(.top, Self.pokemonTopInset)
+            }
         case "expanded-challenge":
             TrainerChallengeView(onClose: { appState.collapse() })
                 .padding(.top, Self.pokemonTopInset)

@@ -14,6 +14,8 @@ enum NotchCard: String, CaseIterable {
     case challenge = "expanded-challenge"
     case evolution = "expanded-evolution"
     case hatch = "expanded-hatch"
+    /// A new Champion choosing the region's legend (LegendChoiceView).
+    case legendChoice = "expanded-legend-choice"
     case encounter = "expanded-encounter"
     case eventDetail = "expanded-event-detail"
     case music = "expanded-music"
@@ -23,11 +25,12 @@ enum NotchCard: String, CaseIterable {
     /// ends, and everything in the game comes before meetings and music.
     /// `music` is the PokéGear Radio being open (`NowPlayingService.showsRadio`), not
     /// just music playing: once you go Back to the menu, music never pins the notch.
-    static func showing(fighting: Bool, challenge: Bool, evolution: Bool, hatch: Bool, encounter: Bool,
-                        eventDetail: Bool, music: Bool) -> NotchCard {
+    static func showing(fighting: Bool, challenge: Bool, evolution: Bool, hatch: Bool, legendChoice: Bool = false,
+                        encounter: Bool, eventDetail: Bool, music: Bool) -> NotchCard {
         if fighting { return .challenge }
         if evolution { return .evolution }
         if hatch { return .hatch }
+        if legendChoice { return .legendChoice }
         if challenge { return .challenge }
         if encounter { return .encounter }
         if eventDetail { return .eventDetail }
@@ -37,7 +40,7 @@ enum NotchCard: String, CaseIterable {
     /// A game moment waiting for you (not a meeting, music or the home).
     var isGameMoment: Bool {
         switch self {
-        case .challenge, .evolution, .hatch, .encounter: true
+        case .challenge, .evolution, .hatch, .legendChoice, .encounter: true
         case .eventDetail, .music, .home: false
         }
     }
@@ -46,7 +49,7 @@ enum NotchCard: String, CaseIterable {
     func size(expandedWidth: CGFloat, expandedHeight: CGFloat) -> CGSize {
         let width = max(expandedWidth, CalendarNotchMetrics.expandedSize.width)
         switch self {
-        case .challenge, .home:
+        case .challenge, .home, .legendChoice:
             return CGSize(width: width, height: max(expandedHeight, CalendarNotchMetrics.expandedSize.height,
                                                     FloatingNotchView.pokemonExpandedHeight))
         case .evolution, .hatch, .encounter:
@@ -79,6 +82,8 @@ extension GameStore {
                           // Like in the games, it waits for the battle to end.
                           evolution: pendingEvolution != nil && battle == nil,
                           hatch: pendingHatch != nil,
+                          // After the League's last pages, like an evolution.
+                          legendChoice: pendingLegendChoice != nil && battle == nil,
                           encounter: currentEncounter != nil,
                           eventDetail: eventDetail,
                           music: music)
