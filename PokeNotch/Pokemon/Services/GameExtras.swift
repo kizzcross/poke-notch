@@ -93,6 +93,13 @@ nonisolated struct GameExtrasState: Codable, Sendable {
     /// When the last wild legendary came (see LegendaryClock). Nil until the first
     /// check, which starts it at your newest legendary (GameStore.legendaryClock).
     var legendaryClock: LegendaryClock?
+    /// A new Champion's legends waiting for you to choose one (GymRegion raw value;
+    /// see LegendChoiceCatalog). Nil when none is waiting.
+    var legendChoice: String?
+    /// The legends each region's League gave you (GymRegion raw value → species).
+    /// A region you're Champion of with no entry is from before the choice: it gave
+    /// its cover legendary (LeagueRules.prizeLegendary).
+    var legendsTaken: [String: [Int]] = [:]
 
     init() {}
 
@@ -147,6 +154,8 @@ nonisolated struct GameExtrasState: Codable, Sendable {
         evolutionLater = c.value(.evolutionLater, or: [:])
         bag = c.value(.bag, or: BagState())
         legendaryClock = try? c.decodeIfPresent(LegendaryClock.self, forKey: .legendaryClock)
+        legendChoice = try? c.decodeIfPresent(String.self, forKey: .legendChoice)
+        legendsTaken = c.value(.legendsTaken, or: [:])
     }
 
     /// Adds to today's activity log.
