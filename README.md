@@ -190,7 +190,7 @@ Battles look like the DS games: a real battle background, your Pokémon seen fro
 - **Moves from Gym Leaders:** all 64 leaders teach a different move. Use it as many times as you like, on any Pokémon that can learn it in the games. Badges you already have count too.
 - **Starter Eggs:** earn a region's eight badges and choose your Egg in Gyms. There's one for every region.
 - **Raids:** shields that only commits break, enrage at 25% HP and a 72h timer. Catch the boss when it falls, at its raid level: 12 for 1★, 20 for 2★, 35 for 3★, 50 for 4★ and 65 for 5★. The stronger raids open as you go. You need your first badge for 2★, three badges for 3★, eight for 4★ and a Champion title for 5★.
-- **Gyms and the League:** set who leads with **Order**. In the League, your HP carries over from battle to battle.
+- **Gyms and the League:** set who leads with **Order**. In the League, your HP carries over from battle to battle. The Elite Four's strength follows the world ranking: the member ranked lowest is the easiest to beat, the highest is the toughest, and the Champion is the toughest of all.
 - **Trainers on the road:** while you type, a trainer may challenge you. Every Pokémon you defeat pays EXP, and a win brings items such as X Attack, X Speed and Lucky Egg, or an Egg.
 - **The Bag:** pick a Key Item, pick a Pokémon and click **Use**. Separate them any time, and the one inside comes back exactly as it was. See [every Key Item and where to find it](docs/KEY_ITEMS.md). (🇧🇷 [em português](docs/ITENS-CHAVE-pt-BR.md))
 - **Special raids:** once you're a Champion, Kyurem comes for a 5-star raid when Zekrom or Reshiram is on your side. Necrozma and Calyrex have theirs too.
