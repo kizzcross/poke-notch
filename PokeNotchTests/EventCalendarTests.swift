@@ -225,3 +225,30 @@ struct EventCalendarTests {
         #expect(StatusRotation.turn(at: start, of: 1) == 0)
     }
 }
+
+/// The day's outbreak is picked once and kept: leveling up mid-day used to swap it
+/// (a Zorua outbreak turned into a Gible one).
+@MainActor
+struct OutbreakPinTests {
+    @Test func theDaysOutbreakStaysWhenTheTeamLevelsUp() throws {
+        let (store, ctx) = try makeStore()
+        let mon = addMon(ctx, level: 5)
+        mon.inTeam = true
+        store.setActive(mon)
+        let now = Date()
+        store.pinOutbreak(now: now)
+        let first = try #require(store.pinnedOutbreak(now: now))
+        mon.level = 100
+        store.pinOutbreak(now: now)
+        #expect(store.pinnedOutbreak(now: now) == first)
+        #expect(store.activeEvents(now: now).first { $0.name == "Outbreak" }?.featuredSpecies == [first])
+        // A new day picks again.
+        #expect(store.pinnedOutbreak(now: now.addingTimeInterval(86_400)) == nil)
+    }
+
+    @Test func aPinnedSpeciesWins() {
+        let event = SeasonalEvents.outbreak(on: Date(), level: 1, pinned: 570)
+        #expect(event.featuredSpecies == [570])
+        #expect(event.regionalForms == [570])
+    }
+}
