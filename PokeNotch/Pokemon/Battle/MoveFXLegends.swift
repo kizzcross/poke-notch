@@ -427,4 +427,106 @@ extension MoveFXDraw.Painter {
             crackle(point, r * 1.1, count: 2, color: main, alpha: alpha, salt: 1300 + i * 17)
         }
     }
+
+    // MARK: Sleep
+
+    /// A ball of darkness with its red rim and a slow swirl inside.
+    private func voidBall(_ c: CGPoint, _ r: CGFloat, alpha: Double) {
+        guard r > 0.5, alpha > 0 else { return }
+        glow(c, r * 1.7, main, 0.35 * alpha)
+        let ball = circle(c, r)
+        ctx.fill(ball, with: .radialGradient(Gradient(colors: [edge.opacity(alpha), edge.opacity(alpha), deep.opacity(alpha)]),
+                                             center: c, startRadius: 0, endRadius: r))
+        for k in 0..<3 {
+            var swirl = Path()
+            let a0 = t * 2.5 + Double(k) * 2.1
+            for j in 0...8 {
+                let u = Double(j) / 8
+                let a = a0 + u * 2.2, radius = r * CGFloat(0.2 + 0.65 * u)
+                let point = CGPoint(x: c.x + CGFloat(cos(a)) * radius, y: c.y + CGFloat(sin(a)) * radius)
+                if j == 0 { swirl.move(to: point) } else { swirl.addLine(to: point) }
+            }
+            light.stroke(swirl, with: .color(main.opacity(0.35 * alpha)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+        }
+        light.stroke(ball, with: .color(main.opacity(0.9 * alpha)), lineWidth: 2)
+        light.stroke(circle(c, r * 0.94), with: .color(color(4).opacity(0.35 * alpha)), lineWidth: 1)
+    }
+
+    /// Dark Void: darkness gathers in front of the user into a ball, which is flung
+    /// at the foe and swallows it whole, then breaks up into smoke.
+    func darkvoid(_ w: FXWindow) {
+        guard let p = w.progress(t) else { return }
+        let start = home.muzzle, goal = home.target
+        let small = home.targetSize * 0.3, big = home.targetSize * 0.85
+        if p < 0.3 {
+            // Shadows drawn in from all round.
+            let k = p / 0.3
+            for i in 0..<(reduced ? 4 : 9) {
+                let cycle = (k * 1.5 + noise(i, 90)).truncatingRemainder(dividingBy: 1)
+                let a = noise(i, 91) * 2 * .pi + t * 2
+                let d = home.userSize * CGFloat(0.9 * (1 - cycle))
+                let point = CGPoint(x: start.x + CGFloat(cos(a)) * d, y: start.y + CGFloat(sin(a)) * d * 0.8)
+                let r = CGFloat(2.5 + 2 * cycle)
+                ctx.fill(circle(point, r), with: .color(edge.opacity(0.85 * sin(cycle * .pi))))
+                light.stroke(circle(point, r), with: .color(main.opacity(0.5 * sin(cycle * .pi))), lineWidth: 1)
+            }
+            voidBall(start, small * CGFloat(FXCurve.easeOutBack(k)), alpha: 1)
+            return
+        }
+        if p < 0.55 {
+            // Flung in an arc, smoke trailing behind.
+            let k = (p - 0.3) / 0.25
+            func along(_ u: Double) -> CGPoint {
+                let point = lerp(start, goal, u)
+                return CGPoint(x: point.x, y: point.y - CGFloat(sin(u * .pi)) * home.distance * 0.18)
+            }
+            let head = along(FXCurve.easeIn(k))
+            for j in 1...(reduced ? 3 : 6) {
+                let u = max(0, FXCurve.easeIn(k) - Double(j) * 0.06)
+                let puff = along(u)
+                let fade = 0.7 * (1 - Double(j) / 7)
+                ctx.fill(circle(puff, small * CGFloat(0.8 - 0.09 * Double(j))), with: .color(deep.opacity(fade)))
+            }
+            voidBall(head, small * CGFloat(1 + 0.4 * k), alpha: 1)
+            return
+        }
+        // Swallowing the target, then breaking up.
+        let k = (p - 0.55) / 0.45
+        let grow = FXCurve.easeOutBack(min(1, k / 0.25))
+        let fade = k > 0.65 ? 1 - (k - 0.65) / 0.35 : 1
+        let wobble = CGFloat(1 + 0.04 * sin(t * 14))
+        voidBall(goal, big * CGFloat(grow) * wobble * CGFloat(0.85 + 0.15 * fade), alpha: fade)
+        guard !reduced, k > 0.55 else { return }
+        for i in 0..<10 {
+            let rise = (k - 0.55) / 0.45
+            let a = Double(i) / 10 * 2 * .pi + noise(i, 92)
+            let d = big * CGFloat(0.6 + 0.6 * rise)
+            let point = CGPoint(x: goal.x + CGFloat(cos(a)) * d, y: goal.y + CGFloat(sin(a)) * d * 0.7 - CGFloat(rise) * 10)
+            ctx.fill(circle(point, CGFloat(3 + 3 * noise(i, 93))), with: .color(edge.opacity(0.7 * (1 - rise))))
+        }
+    }
+
+    /// "Z z z": letters drifting up off a sleeping Pokémon, each bigger than the last.
+    func snooze(_ anchor: FXAnchor, _ w: FXWindow) {
+        guard let p = w.progress(t) else { return }
+        let c = s.point(anchor), sc = s.scale(anchor)
+        let base = CGPoint(x: c.x + sc * 0.4, y: c.y - sc * 0.3)
+        for i in 0..<3 {
+            let q = (p - Double(i) * 0.22) / 0.56
+            guard q > 0, q < 1 else { continue }
+            let size = CGFloat(4 + 3 * Double(i)) * CGFloat(0.6 + 0.4 * FXCurve.easeOut(q * 2))
+            // Kept on screen for a Pokémon standing high up.
+            let point = CGPoint(x: base.x + CGFloat(i) * sc * 0.18 + CGFloat(sin(q * 5 + Double(i))) * 3,
+                                y: max(size + 3, base.y - CGFloat(q) * sc * 0.4 - CGFloat(i) * sc * 0.1))
+            let alpha = min(1, q * 5) * (q > 0.7 ? (1 - q) / 0.3 : 1)
+            var z = Path()
+            z.move(to: CGPoint(x: point.x - size, y: point.y - size))
+            z.addLine(to: CGPoint(x: point.x + size, y: point.y - size))
+            z.addLine(to: CGPoint(x: point.x - size, y: point.y + size))
+            z.addLine(to: CGPoint(x: point.x + size, y: point.y + size))
+            let style = { (width: CGFloat) in StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
+            ctx.stroke(z, with: .color(edge.opacity(0.9 * alpha)), style: style(max(3, size * 0.6)))
+            ctx.stroke(z, with: .color(Color.white.opacity(alpha)), style: style(max(1.5, size * 0.28)))
+        }
+    }
 }

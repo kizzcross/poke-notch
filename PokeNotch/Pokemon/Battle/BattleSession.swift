@@ -100,6 +100,8 @@ final class BattleSession: ObservableObject, Identifiable {
     private var runTask: Task<Void, Never>?
     /// This action's move animation already played (a multi-hit move plays it once).
     private var fxPlayed = false
+    /// The move being narrated and who used it (Dark Void plays when it lands).
+    private var lastUsed: (move: BattleMove, side: BattleSide)?
     private var replacementChoice: Int?
     private var skipRequested = false
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
@@ -424,6 +426,7 @@ final class BattleSession: ObservableObject, Identifiable {
             }
             await say("\(who(side, index)) used \(move.displayName)!", 650)
             fxPlayed = false
+            lastUsed = (move, side)
             if MoveFXLibrary.trigger(for: move.id) == .onUse { await playFX(move, by: side) }
 
         case let .attack(side, _, target, move, _, _, critical, hp):
@@ -478,6 +481,7 @@ final class BattleSession: ObservableObject, Identifiable {
             case .recharge: "\(name) must recharge!"
             case .asleep: "\(name) is fast asleep."
             }
+            if reason == .asleep { await playFX(MoveFXLibrary.asleep, by: side) }
             await say(text, 1150)
 
         case let .wokeUp(side, index):
@@ -489,6 +493,9 @@ final class BattleSession: ObservableObject, Identifiable {
             await say("\(who(side, index)) thawed out!")
 
         case let .status(side, index, status):
+            if !fxPlayed, let used = lastUsed, MoveFXLibrary.trigger(for: used.move.id) == .onStatus {
+                await playFX(used.move, by: used.side)
+            }
             setStatus(side, index, status)
             hitColor = TypePalette.color(status.colorType)
             burstCritical = false

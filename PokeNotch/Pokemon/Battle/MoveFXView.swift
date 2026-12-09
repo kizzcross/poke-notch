@@ -221,6 +221,8 @@ enum MoveFXDraw {
             case let .drift(w): fx.drift(w)
             case let .greatsword(w): fx.greatsword(w)
             case let .jabs(w, count): fx.jabs(w, count)
+            case let .darkvoid(w): fx.darkvoid(w)
+            case let .snooze(anchor, w): fx.snooze(anchor, w)
             }
         }
         let flash = recipe.flashLevel(t)

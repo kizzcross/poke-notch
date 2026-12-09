@@ -85,6 +85,8 @@ nonisolated enum FXTrigger: Sendable, Equatable {
     case onUse
     /// On the charging turn of a two-turn move (Geomancy).
     case onCharge
+    /// When it gives its condition (Dark Void: not on a miss).
+    case onStatus
 }
 
 /// A block's time window, in seconds from the start.
@@ -158,6 +160,10 @@ nonisolated enum FXElement: Sendable, Equatable {
     case greatsword(FXWindow)
     /// Punches landing all over the target, one after another (Plasma Fists).
     case jabs(FXWindow, count: Int)
+    /// A ball of darkness flung at the target, swallowing it whole (Dark Void).
+    case darkvoid(FXWindow)
+    /// "Z z z" drifting up off a Pokémon that's asleep.
+    case snooze(FXAnchor, FXWindow)
 }
 
 nonisolated struct MoveFXRecipe: Sendable, Equatable {
@@ -277,7 +283,7 @@ nonisolated enum SignatureMoves {
         "fiery-wrath": "Galarian Moltres", "springtide-storm": "Enamorus",
         "ruination": "Ting-Lu, Chien-Pao, Wo-Chien and Chi-Yu", "collision-course": "Koraidon",
         "electro-drift": "Miraidon", "ivy-cudgel": "Ogerpon", "tera-starstorm": "Terapagos",
-        "malignant-chain": "Pecharunt",
+        "malignant-chain": "Pecharunt", "dark-void": "Darkrai",
     ]
 }
 
@@ -287,8 +293,12 @@ nonisolated enum MoveFXLibrary {
     /// Status moves with their own animation (they play right after "X used Y!").
     static let statusMoves: Set<String> = Set(MoveCatalog.statusMoves.map(\.id))
 
+    /// Not a move: the "Z z z" over a Pokémon that's fast asleep.
+    static let asleep = BattleMove(id: "asleep", type: "normal", power: 0, physical: false)
+
     static func trigger(for move: String) -> FXTrigger {
         if move == "geomancy" { return .onCharge }
+        if MoveRules.data(for: move).inflicts != nil { return .onStatus }
         return statusMoves.contains(move) ? .onUse : .onHit
     }
 
@@ -630,6 +640,15 @@ nonisolated enum MoveFXLibrary {
                        .rings(.target, W(0.5, 1.1), count: 3, inward: true, travel: false, size: 1),
                        .burst(.target, at: 0.6, size: 0.9)],
             tint: 0x14051E, tintAmount: 0.4),
+        "dark-void": MoveFXRecipe(
+            palette: [0xFFFFFF, 0xE8304A, 0x3A1446, 0x07050B, 0x5FE3FF], duration: 1.9, impact: 1.15,
+            elements: [.darkvoid(W(0, 1.45)), .snooze(.target, W(1.1, 1.9))],
+            tint: 0x000000, tintAmount: 0.55),
+
+        // Not a move: over a Pokémon that's fast asleep (`impact` = when the text comes).
+        "asleep": MoveFXRecipe(
+            palette: [0xFFFFFF, 0xDCE6FF, 0x8FA3E8, 0x3A4A8F], duration: 1.3, impact: 0.45,
+            elements: [.snooze(.user, W(0, 1.3))]),
 
         // Status moves (on the user; `impact` = when the stat text comes)
         "swords-dance": MoveFXRecipe(
