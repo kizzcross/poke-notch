@@ -236,6 +236,16 @@ extension GameStore {
         return partner.spriteLocalPath
     }
 
+    /// How a Pokémon walking in your gym looks: your partner in its Mega form during
+    /// a Mega Surge (once its sequence has burst), everyone else as they are. The id
+    /// is the one its real height is looked up by.
+    func gymLook(of mon: OwnedPokemon, revealed: Bool = true, now: Date = Date()) -> (spritePath: String?, pokemonID: Int) {
+        guard revealed, mon.uuid == activePokemon()?.uuid, let form = activeMegaForm(now: now) else {
+            return (mon.spriteLocalPath, mon.pokemonID)
+        }
+        return (megaSpritePath(form, shiny: mon.isShiny) ?? mon.spriteLocalPath, form.pokemonID)
+    }
+
     func megaSpritePath(_ form: MegaForm, shiny: Bool) -> String? {
         (shiny ? form.shinySpritePath : nil) ?? form.spritePath
     }

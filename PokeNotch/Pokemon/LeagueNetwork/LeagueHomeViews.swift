@@ -162,6 +162,11 @@ struct GymScene: View {
     let onEdit: () -> Void
     /// "+2" over the garden, right after you pick it.
     @State private var picked = 0
+    /// The Mega Evolution playing after Mega Evolve is pressed here (MegaEvolutionFX).
+    @State private var megaScene: MegaScene?
+    /// Until the sequence bursts, the old form stays on screen.
+    @State private var megaRevealed = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Tallest figure, in points (the scene's free height).
     private static let budget: CGFloat = 64
@@ -171,16 +176,34 @@ struct GymScene: View {
     var body: some View {
         let partner = game.activePokemon()
         let walkers = Self.walkers(partner: partner, team: team)
+        let looks = walkers.map { game.gymLook(of: $0, revealed: megaRevealed) }
         ZStack {
             LeagueRoomBackdrop(rank: rank, room: gym.room(for: rank), color: TypeArt.color(gym.type))
+            // The room darkens while your partner gathers Mega power (it stays lit).
+            MegaSceneLight(scene: megaScene, layer: .dim)
             VStack(spacing: 0) {
                 header
-                stage(walkers: walkers, partner: partner)
+                stage(walkers: walkers, looks: looks, partner: partner)
                 footer(partner: partner)
             }
+            MegaSceneLight(scene: megaScene, layer: .flash)
         }
+        .modifier(MegaShake(scene: megaScene))
         .pokeWindow()
-        .task(id: walkers.map(\.pokemonID)) { await game.ensureHeights(walkers.map(\.pokemonID)) }
+        .task(id: looks.map(\.pokemonID)) { await game.ensureHeights(looks.map(\.pokemonID)) }
+        // Mega Evolve pressed in the footer: the same sequence as on the Partner screen.
+        .onChange(of: game.megaFlashTick) { _, _ in
+            megaRevealed = false
+            megaScene = MegaScene(start: Date(), reduced: reduceMotion)
+        }
+        .task(id: megaScene?.start) {
+            guard let scene = megaScene else { return }
+            try? await Task.sleep(for: .seconds(MegaTimeline.revealDelay(reduced: scene.reduced)))
+            megaRevealed = true
+            try? await Task.sleep(for: .seconds(MegaTimeline.endDelay(reduced: scene.reduced)
+                - MegaTimeline.revealDelay(reduced: scene.reduced)))
+            if megaScene == scene { megaScene = nil }
+        }
     }
 
     /// Your partner first, then up to three of your team.
@@ -220,9 +243,11 @@ struct GymScene: View {
         .padding(.horizontal, 8).padding(.top, 6)
     }
 
-    private func stage(walkers: [OwnedPokemon], partner: OwnedPokemon?) -> some View {
-        // To scale: you (1.8 m) and everyone's real height; unknown ones count as 1 m until fetched.
-        let meters = [RealSize.trainerMeters] + walkers.map { game.heightMeters(pokemonID: $0.pokemonID) ?? 1 }
+    private func stage(walkers: [OwnedPokemon], looks: [(spritePath: String?, pokemonID: Int)],
+                       partner: OwnedPokemon?) -> some View {
+        // To scale: you (1.8 m) and everyone's real height (a Mega form's own); unknown
+        // ones count as 1 m until fetched.
+        let meters = [RealSize.trainerMeters] + looks.map { game.heightMeters(pokemonID: $0.pokemonID) ?? 1 }
         let heights = RealSize.heights(meters, budget: Self.budget)
         return TimelineView(.periodic(from: .now, by: Wander.step)) { timeline in
             let tick = Int64((timeline.date.timeIntervalSince1970 / Wander.step).rounded(.down))
@@ -240,7 +265,7 @@ struct GymScene: View {
                             .zIndex(1.5)
                             .transition(.offset(y: 8).combined(with: .opacity))
                     }
-                    let homes = Self.homes(walkers: walkers, heights: heights)
+                    let homes = Self.homes(walkers: walkers, looks: looks, heights: heights)
                     // A visitor waits by the door, facing you, until you talk.
                     if let visitor {
                         TrainerSprite(id: visitor.look, figureHeight: heights[0])
@@ -262,9 +287,13 @@ struct GymScene: View {
                         let isPartner = mon.uuid == partner?.uuid
                         walker(seed: 101 + i * 37, home: homes[i + 1], tick: tick, in: geo.size, height: heights[i + 1],
                                inFront: isPartner) { right in
-                            HeightSprite(path: mon.spriteLocalPath, height: heights[i + 1], maxWidth: 90, flipped: right)
+                            let scene = isPartner ? megaScene : nil
+                            HeightSprite(path: looks[i].spritePath, height: heights[i + 1], maxWidth: 90, flipped: right)
                                 // Turning around is instant (an animated flip squashed the sprite).
                                 .transaction { $0.animation = nil }
+                                .modifier(MegaSpriteLook(scene: scene))
+                                .background { MegaEvolutionEffect(scene: scene, layer: .behind, creature: heights[i + 1]) }
+                                .overlay { MegaEvolutionEffect(scene: scene, layer: .front, creature: heights[i + 1]) }
                                 .overlay(alignment: .top) {
                                     if isPartner {
                                         MoodBubble(reaction: game.partnerReaction,
@@ -284,12 +313,13 @@ struct GymScene: View {
 
     /// Where everyone strolls: you and your partner in the middle of the room, your
     /// team on both sides. You first, then the walkers in their order.
-    private static func homes(walkers: [OwnedPokemon], heights: [CGFloat]) -> [Double] {
+    private static func homes(walkers: [OwnedPokemon], looks: [(spritePath: String?, pokemonID: Int)],
+                              heights: [CGFloat]) -> [Double] {
         // Left to right, as places in `walkers` (-1 is you; 0 is your partner).
         let order = (walkers.count > 1 ? [1] : []) + [-1] + (walkers.isEmpty ? [] : [0]) + Array(walkers.indices.dropFirst(2))
         let widths = order.map { i -> Double in
             guard i >= 0 else { return Double(heights[0]) * 0.75 }
-            let image = walkers[i].spriteLocalPath.flatMap(SpriteImage.cachedTrimmed)
+            let image = looks[i].spritePath.flatMap(SpriteImage.cachedTrimmed)
             let aspect = image.map { $0.size.width / max(1, $0.size.height) } ?? 1
             return Double(min(90, max(30, heights[i + 1] * aspect)))
         }
