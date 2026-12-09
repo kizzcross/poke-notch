@@ -44,6 +44,49 @@ struct LeagueRuleTests {
                 > BattleStats.compute(base: base, level: 60).attack)
     }
 
+    @Test func theLeagueIsFiveToEightPercentEasier() {
+        for league in LeagueCatalog.all {
+            let ratings = LeagueHierarchy.eliteRatings(league, state: RegionLeagueState())
+            for stage in 0...league.finalStage {
+                let isChampion = stage == league.finalStage
+                let before = 1 + LeagueRules.training(isChampion: isChampion)
+                let now = 1 + LeagueRules.strength(stage: stage, in: league, ratings: ratings)
+                let eased = 1 - now / before
+                #expect(eased >= 0.05 - 1e-9 && eased <= 0.08 + 1e-9, "\(league.region) \(stage)")
+                // Still trained: stronger than an untrained team.
+                #expect(now > 1)
+            }
+            // The Champion stays the toughest.
+            #expect(LeagueRules.strength(stage: league.finalStage, in: league, ratings: ratings)
+                    > LeagueRules.strength(stage: 0, in: league, ratings: ratings))
+        }
+    }
+
+    @Test func theWorldRankingDecidesWhoIsEasedMost() throws {
+        let unova = try #require(LeagueCatalog.league(for: .unova))
+        // By default the ranking follows the seats: Marshal (4th) is the strongest.
+        let seats = LeagueHierarchy.eliteRatings(unova, state: RegionLeagueState())
+        #expect(seats == seats.sorted())
+        #expect(LeagueRules.ease(stage: 0, in: unova, ratings: seats) == 0.08)
+        #expect(LeagueRules.ease(stage: 3, in: unova, ratings: seats) == 0.05)
+        #expect(abs(LeagueRules.ease(stage: 1, in: unova, ratings: seats) - 0.07) < 1e-9)
+        #expect(LeagueRules.ease(stage: unova.finalStage, in: unova, ratings: seats) == 0.05)
+
+        // Shauntal climbs past Grimsley in the world ranking: now he's eased the most.
+        var state = RegionLeagueState()
+        state.npcRating["unova-e4-shauntal"] = 200
+        let moved = LeagueHierarchy.eliteRatings(unova, state: state)
+        #expect(abs(LeagueRules.ease(stage: 0, in: unova, ratings: moved) - 0.07) < 1e-9)
+        #expect(LeagueRules.ease(stage: 1, in: unova, ratings: moved) == 0.08)
+
+        // Galar's three finalists: 5%, 6.5% and 8%.
+        let galar = try #require(LeagueCatalog.league(for: .galar))
+        let finalists = LeagueHierarchy.eliteRatings(galar, state: RegionLeagueState())
+        #expect(finalists.count == 3)
+        let eases = (0..<3).map { LeagueRules.ease(stage: $0, in: galar, ratings: finalists) }.sorted()
+        #expect(abs(eases[1] - 0.065) < 1e-9)
+    }
+
     @Test func unlockNeedsAllEightBadges() {
         let kanto = Set(GymCatalog.gyms(in: .kanto).map(\.id))
         #expect(LeagueRules.isUnlocked(.kanto, badges: kanto))
