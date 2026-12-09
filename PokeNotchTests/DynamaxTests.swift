@@ -224,3 +224,53 @@ struct DynamaxTests {
         #expect(moves.dropFirst().allSatisfy { $0 == "flamethrower" })
     }
 }
+
+// MARK: - The rule in your battles
+
+@MainActor
+struct BattleRuleTests {
+    @Test func yoursAgainstTheirsAndEverythingAgainstLeon() {
+        #expect(DynamaxRules.mechanics(yours: .zMove, trainerRegion: .kanto, leon: false) == [.player: [.zMove], .opponent: [.mega]])
+        #expect(DynamaxRules.mechanics(yours: .mega, trainerRegion: .galar, leon: false) == [.player: [.mega], .opponent: [.dynamax]])
+        let all = Set(BattleMechanic.allCases)
+        #expect(DynamaxRules.mechanics(yours: .mega, trainerRegion: .galar, leon: true) == [.player: all, .opponent: all])
+    }
+
+    @Test func aLeagueNPCsRegion() {
+        #expect(DynamaxRules.region(ofNPC: "galar-gym-raihan") == .galar)
+        #expect(DynamaxRules.region(ofNPC: DynamaxRules.leon) == .galar)
+        #expect(DynamaxRules.region(ofNPC: "kalos-champion-diantha") == .kalos)
+        #expect(DynamaxRules.region(ofNPC: nil) == nil)
+    }
+
+    @Test func thePartyButtonGoesRound() {
+        #expect(BattleMechanic.mega.next == .dynamax)
+        #expect(BattleMechanic.dynamax.next == .zMove)
+        #expect(BattleMechanic.zMove.next == .mega)
+        #expect(BattleMechanic.allCases.allSatisfy { $0.partyLine.contains("Leon") })
+    }
+
+    @Test func yourPickIsSavedAndOldSavesMegaEvolve() throws {
+        let old = try JSONDecoder().decode(GameExtrasState.self, from: Data("{}".utf8))
+        #expect(old.battleMechanic == .mega)
+        var state = GameExtrasState()
+        state.battleMechanic = .dynamax
+        let again = try JSONDecoder().decode(GameExtrasState.self, from: try JSONEncoder().encode(state))
+        #expect(again.battleMechanic == .dynamax)
+        // It's a preference, not progress: a new game keeps it.
+        #expect(state.newGame().battleMechanic == .dynamax)
+    }
+
+    @Test func aTrainerBattleFollowsTheRule() async throws {
+        let (store, _) = try makeStore()
+        store.setBattleMechanic(.zMove)
+        #expect(store.battleMechanic == .zMove)
+        let stats = BattleStats(maxHP: 100, attack: 50, defense: 50, spAttack: 50, spDefense: 50, speed: 50)
+        let you = Combatant(id: "you", name: "You", types: ["normal"], level: 20, stats: stats, spritePath: nil,
+                            moves: [MoveCatalog.move("tackle")!])
+        let gym = Gym(region: .galar, leader: "Milo", type: "grass", badge: "", aceLevel: 0, roster: [1], title: "Gym Leader")
+        let session = try #require(await store.trainerSession(gym: gym, player: [you], opponent: [you], trainerRegion: .galar))
+        #expect(session.engine.mechanics == [.player: [.zMove], .opponent: [.dynamax]])
+        #expect(session.engine.partnerID == store.battlePartnerID)
+    }
+}
