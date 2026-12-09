@@ -63,6 +63,7 @@ struct BattleArenaView: View {
                       let o = game.heightMeters(spritePath: opponent.flatMap(session.shownSpritePath)) else { return nil }
                 return RealSize.heights([p, o * 0.85], budget: 82)
             }()
+            let stage = fxStage(w: w, h: h, scaled: scaled)
             ZStack {
                 background(player: player, opponent: opponent)
                     .frame(width: w, height: h)
@@ -74,6 +75,8 @@ struct BattleArenaView: View {
                 // The arena darkens while a Pokémon gathers Mega power (it stays lit).
                 MegaSceneLight(scene: session.megaScene, layer: .dim)
                     .zIndex(1)
+                // The arena darkens under a legendary's move (the Pokémon stay lit).
+                MoveFXTint(scene: session.moveFX)
 
                 if session.isChampion {
                     ChampionAura().position(x: w * 0.74, y: h * 0.4)
@@ -86,7 +89,7 @@ struct BattleArenaView: View {
                 // Opponent (top-right).
                 GroundBase(width: 124)
                     .position(x: w * 0.74, y: h * 0.55)
-                fighter(opponent, side: .opponent, size: 72, visibleHeight: scaled?[1])
+                fighter(opponent, side: .opponent, size: 72, visibleHeight: scaled?[1], stage: stage)
                     .position(x: w * 0.74, y: h * 0.36)
                     .zIndex(session.megaSide == .opponent ? 2 : 0)
                 HitBurst(tick: session.burstTicks[.opponent] ?? 0,
@@ -99,7 +102,7 @@ struct BattleArenaView: View {
                 // You (bottom-left), seen from behind, standing low like the DS.
                 GroundBase(width: 160)
                     .position(x: w * 0.25, y: h * 0.97)
-                fighter(player, side: .player, size: 86, visibleHeight: scaled?[0])
+                fighter(player, side: .player, size: 86, visibleHeight: scaled?[0], stage: stage)
                     .position(x: w * 0.25, y: h * 0.74)
                     .zIndex(session.megaSide == .player ? 2 : 0)
                 HitBurst(tick: session.burstTicks[.player] ?? 0,
@@ -114,6 +117,11 @@ struct BattleArenaView: View {
                         .transition(.opacity)
                 }
 
+                // The move's own animation (legendaries' moves, Swords Dance…).
+                MoveFXLayer(scene: session.moveFX, stage: stage)
+                    .frame(width: w, height: h)
+                    .zIndex(1.5)
+
                 // The white flash of the burst.
                 MegaSceneLight(scene: session.megaScene, layer: .flash)
                     .zIndex(3)
@@ -124,14 +132,17 @@ struct BattleArenaView: View {
                         showParty = false
                     }
                     .transition(.opacity)
+                    .zIndex(4)
                 }
 
                 if case let .finished(won) = session.phase {
                     resultOverlay(won: won)
                         .transition(.scale(scale: 0.85).combined(with: .opacity))
+                        .zIndex(4)
                 }
             }
             .modifier(MegaShake(scene: session.megaScene))
+            .modifier(MoveFXShake(scene: session.moveFX))
             .frame(width: w, height: h)
             // The same white window frame as every screen; gold for the League.
             .pokeStage()
@@ -168,9 +179,22 @@ struct BattleArenaView: View {
                        fallbackLeft: typeColor(player), fallbackRight: typeColor(opponent))
     }
 
+    /// Where the two creatures stand, for the move animations: the sprites sit on the
+    /// bottom of their square frames (see `fighter`).
+    private func fxStage(w: CGFloat, h: CGFloat, scaled: [CGFloat]?) -> FXStage {
+        let opponentFrame: CGFloat = 72, playerFrame: CGFloat = 86
+        let opponentBody = max(34, scaled?[1] ?? opponentFrame * 0.8)
+        let playerBody = max(34, scaled?[0] ?? playerFrame * 0.8)
+        return FXStage(player: CGPoint(x: w * 0.25, y: h * 0.74 + (playerFrame - playerBody) / 2),
+                       opponent: CGPoint(x: w * 0.74, y: h * 0.36 + (opponentFrame - opponentBody) / 2),
+                       playerSize: playerBody, opponentSize: opponentBody,
+                       playerFeet: h * 0.74 + playerFrame / 2, opponentFeet: h * 0.36 + opponentFrame / 2)
+    }
+
     @ViewBuilder
     /// `visibleHeight`: the creature drawn to scale (see RealSize); nil = its sprite at `size`.
-    private func fighter(_ c: Combatant?, side: BattleSide, size: CGFloat, visibleHeight: CGFloat? = nil) -> some View {
+    private func fighter(_ c: Combatant?, side: BattleSide, size: CGFloat, visibleHeight: CGFloat? = nil,
+                         stage: FXStage) -> some View {
         let isHit = session.hitSide == side
         let lunging = session.lunge == side
         let fainting = session.fainting == side
@@ -184,7 +208,11 @@ struct BattleArenaView: View {
             let creature = max(34, visibleHeight ?? size * 0.8)
             let toBody = (size - creature) / 2
             BattleSprite(frontPath: session.shownSpritePath(c), back: side == .player, size: size, visibleHeight: visibleHeight)
+                // A stat rising or falling: stripes inside the sprite only.
+                .overlay { StatFXOverlay(scene: session.statFX[side]).blendMode(.sourceAtop) }
+                .compositingGroup()
                 .pokemonIdle(amplitude: 1.5, period: side == .player ? 1.4 : 1.7)
+                .modifier(MoveFXPose(scene: session.moveFX, side: side, stage: stage))
                 .modifier(MegaSpriteLook(scene: mega))
                 .brightness(recalling ? 0.8 : 0)
                 // Called back: shrinks into the Poké Ball's red beam.

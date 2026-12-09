@@ -56,6 +56,10 @@ final class BattleSession: ObservableObject, Identifiable {
     /// Combatants that have Mega Evolved in the engine but still look like their
     /// old selves on screen, until their sequence reaches the burst.
     @Published private(set) var megaUnrevealed: Set<String> = []
+    /// The move animation playing now (MoveFX: legendaries' own moves, status moves).
+    @Published private(set) var moveFX: MoveFXScene?
+    /// Stat stripes playing on a side's Pokémon (a stat rose or fell).
+    @Published private(set) var statFX: [BattleSide: StatFXScene] = [:]
     @Published private(set) var fainting: BattleSide?
     /// Sides whose Pokémon is out of sight (flying up high, underground…).
     @Published private(set) var offField: Set<BattleSide> = []
@@ -94,6 +98,8 @@ final class BattleSession: ObservableObject, Identifiable {
     private var lastAttacker: Int?
 
     private var runTask: Task<Void, Never>?
+    /// This action's move animation already played (a multi-hit move plays it once).
+    private var fxPlayed = false
     private var replacementChoice: Int?
     private var skipRequested = false
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
@@ -340,6 +346,8 @@ final class BattleSession: ObservableObject, Identifiable {
         megaScene = nil
         megaSide = nil
         megaUnrevealed = []
+        moveFX = nil
+        statFX = [:]
         // Skipped narration: the bars jump to where they ended up.
         expToTell = []
         if let expLedger { expShown = expLedger.standing }
@@ -415,11 +423,19 @@ final class BattleSession: ObservableObject, Identifiable {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { _ = offField.remove(side) }
             }
             await say("\(who(side, index)) used \(move.displayName)!", 650)
+            fxPlayed = false
+            if MoveFXLibrary.trigger(for: move.id) == .onUse { await playFX(move, by: side) }
 
         case let .attack(side, _, target, move, _, _, critical, hp):
-            withAnimation(.easeOut(duration: 0.14)) { lunge = side }
-            await pause(170)
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { lunge = nil }
+            var rushed = false
+            if !fxPlayed, MoveFXLibrary.trigger(for: move.id) == .onHit {
+                rushed = await playFX(move, by: side) == .dash
+            }
+            if !rushed {
+                withAnimation(.easeOut(duration: 0.14)) { lunge = side }
+                await pause(170)
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { lunge = nil }
+            }
             let targetSide = side.other
             hitColor = TypePalette.color(move.type)
             burstCritical = critical
@@ -490,6 +506,9 @@ final class BattleSession: ObservableObject, Identifiable {
             await pause(1100)
 
         case let .stat(side, index, stat, stages):
+            let stripes = StatFXScene(stat: stat, up: stages > 0, start: Date(), reduced: reduceMotion)
+            statFX[side] = stripes
+            defer { if statFX[side] == stripes { statFX[side] = nil } }
             let change = switch stages {
             case 3...: "rose drastically!"
             case 2: "sharply rose!"
@@ -562,7 +581,9 @@ final class BattleSession: ObservableObject, Identifiable {
             if case .charge(true, _) = move.rules.special {
                 withAnimation(.easeIn(duration: 0.3)) { _ = offField.insert(side) }
             }
-            await say(text, 1150)
+            message = text
+            if MoveFXLibrary.trigger(for: move.id) == .onCharge { await playFX(move, by: side) }
+            await pause(1150)
 
         case let .bound(side, index, move):
             let text = switch move.id {
@@ -637,6 +658,29 @@ final class BattleSession: ObservableObject, Identifiable {
         case .victory:
             break
         }
+    }
+
+    // MARK: Move animations
+
+    /// Plays the move's own animation (if it has one) and waits until it lands;
+    /// the rest plays on while the hit is narrated. Returns how the user moves.
+    @discardableResult
+    private func playFX(_ move: BattleMove, by side: BattleSide) async -> FXPose? {
+        guard let recipe = MoveFXLibrary.recipe(for: move.id), !skipRequested else { return nil }
+        fxPlayed = true
+        let scene = MoveFXScene(move: move.id, type: move.type, user: side, start: Date(), reduced: reduceMotion)
+        if offField.contains(side) {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { _ = offField.remove(side) }
+        }
+        moveFX = scene
+        // Off when it's done, so its clock stops.
+        let left = recipe.duration / (scene.reduced ? 2 : 1) + 0.05
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(left))
+            if self?.moveFX == scene { self?.moveFX = nil }
+        }
+        await pause(Int(recipe.impact * 1000))
+        return recipe.pose
     }
 
     // MARK: EXP narration
