@@ -57,7 +57,8 @@ nonisolated struct RaidHit: Sendable, Equatable {
 
 nonisolated enum RaidRules {
     static let duration: TimeInterval = 72 * 3600
-    static let damagePerCharacter = 1.0
+    /// Typing hits 15% harder than one point a key: a day of typing should matter.
+    static let damagePerCharacter = 1.15
     static let damagePerCommit = 180.0
     static let enrageKeyboardFactor = 0.5
     static let shieldThreshold = 0.5
