@@ -56,6 +56,13 @@ final class BattleSession: ObservableObject, Identifiable {
     /// Combatants that have Mega Evolved in the engine but still look like their
     /// old selves on screen, until their sequence reaches the burst.
     @Published private(set) var megaUnrevealed: Set<String> = []
+    /// Combatants the screen shows giant (it follows the narration, not the engine).
+    @Published private(set) var giants: Set<String> = []
+    /// The Dynamax playing now (DynamaxFX).
+    @Published private(set) var dynamaxScene: DynamaxScene?
+    /// Weather and terrain as the narration has told them.
+    @Published private(set) var shownWeather: BattleWeather?
+    @Published private(set) var shownTerrain: BattleTerrain?
     /// The move animation playing now (MoveFX: legendaries' own moves, status moves).
     @Published private(set) var moveFX: MoveFXScene?
     /// Stat stripes playing on a side's Pokémon (a stat rose or fell).
@@ -117,10 +124,12 @@ final class BattleSession: ObservableObject, Identifiable {
     private var trainer: String { gym.title.isEmpty ? gym.leader : "\(gym.title) \(gym.leader)" }
 
     init(gym: Gym, player: [Combatant], opponent: [Combatant], seed: UInt64,
-         opponentVariety: Double = BattleEngine.secondChoiceChance, intro: [String] = []) {
+         opponentVariety: Double = BattleEngine.secondChoiceChance, intro: [String] = [],
+         mechanics: [BattleSide: Set<BattleMechanic>] = [.player: [.mega], .opponent: [.mega]], partnerID: String? = nil) {
         self.gym = gym
         self.intro = intro
-        self.engine = BattleEngine(player: player, opponent: opponent, seed: seed, opponentVariety: opponentVariety)
+        self.engine = BattleEngine(player: player, opponent: opponent, seed: seed, opponentVariety: opponentVariety,
+                                   mechanics: mechanics, partnerID: partnerID)
         for c in player + opponent {
             displayHP[c.id] = c.hpFraction
             if let status = c.status { displayStatus[c.id] = status }
@@ -161,8 +170,21 @@ final class BattleSession: ObservableObject, Identifiable {
     }
 
     func shownSpritePath(_ c: Combatant) -> String? {
-        megaUnrevealed.contains(c.id) ? (c.preMega?.spritePath ?? c.spritePath) : c.spritePath
+        if megaUnrevealed.contains(c.id) { return c.preMega?.spritePath ?? c.spritePath }
+        // Gigantamax: its own sprite from the moment it grows until it shrinks back.
+        if giants.contains(c.id), let gigantamax = c.gigantamax?.spritePath { return gigantamax }
+        return c.isDynamaxed ? (c.preDynamaxSpritePath ?? c.spritePath) : c.spritePath
     }
+
+    /// Its sprite at its normal size (what the arena scales the pair by).
+    func normalSpritePath(_ c: Combatant) -> String? {
+        if megaUnrevealed.contains(c.id) { return c.preMega?.spritePath ?? c.spritePath }
+        return c.isDynamaxed ? (c.preDynamaxSpritePath ?? c.spritePath) : c.spritePath
+    }
+
+    /// Drawn giant right now.
+    func isGiant(_ c: Combatant) -> Bool { giants.contains(c.id) }
+
 
     /// The Mega Evolution playing on `side`, if any.
     func megaScene(on side: BattleSide) -> MegaScene? { megaSide == side ? megaScene : nil }
@@ -208,6 +230,7 @@ final class BattleSession: ObservableObject, Identifiable {
     }
 
     func cancelSwitch() { pendingSwitch = nil }
+
 
     func skip() { skipRequested = true }
 
@@ -348,6 +371,10 @@ final class BattleSession: ObservableObject, Identifiable {
         megaScene = nil
         megaSide = nil
         megaUnrevealed = []
+        giants = Set([BattleSide.player, .opponent].map { engine.active($0) }.filter(\.isDynamaxed).map(\.id))
+        dynamaxScene = nil
+        shownWeather = engine.field.weather
+        shownTerrain = engine.field.terrain
         moveFX = nil
         statFX = [:]
         // Skipped narration: the bars jump to where they ended up.
@@ -389,6 +416,33 @@ final class BattleSession: ObservableObject, Identifiable {
         let name = team.indices.contains(index) ? team[index].name : "?"
         guard side == .opponent else { return name }
         return (start ? "The foe's " : "the foe's ") + name
+    }
+
+    /// "Your team" / "The foe's team".
+    private func teamName(_ side: BattleSide, start: Bool = true) -> String {
+        side == .player ? (start ? "Your team" : "your team") : (start ? "The foe's team" : "the foe's team")
+    }
+
+    /// Dynamax: the trainer's band overflows, red energy surges up, the Pokémon grows
+    /// giant (its Gigantamax form, if it has one).
+    private func playDynamax(_ side: BattleSide, _ index: Int, gigantamax: Bool) async {
+        let team = engine.team(side)
+        guard team.indices.contains(index) else { return }
+        let c = team[index]
+        if side == .opponent, let line = DynamaxRules.callout(trainer: gym.leader, pokemon: c.name, gigantamax: gigantamax) {
+            await say(line, max(1900, 1000 + line.count * 34))
+        }
+        message = side == .player
+            ? "Your Dynamax Band is overflowing with energy!"
+            : "\(gym.leader)'s Dynamax Band is overflowing with energy!"
+        let scene = DynamaxScene(start: Date(), side: side, reduced: reduceMotion)
+        dynamaxScene = scene
+        await pause(Int(DynamaxTimeline.grow * 1000))
+        withAnimation(.spring(response: 0.7, dampingFraction: 0.62)) { _ = giants.insert(c.id) }
+        await pause(800)
+        message = "\(who(side, index)) \(gigantamax ? "Gigantamaxed" : "Dynamaxed")!"
+        await pause(1300)
+        if dynamaxScene == scene { dynamaxScene = nil }
     }
 
     private func setHP(_ side: BattleSide, _ index: Int, _ fraction: Double) {
@@ -623,6 +677,7 @@ final class BattleSession: ObservableObject, Identifiable {
             offField.remove(side)
             withAnimation(.easeIn(duration: 0.45)) { fainting = side }
             await pause(1100)
+            if engine.team(side).indices.contains(index) { giants.remove(engine.team(side)[index].id) }
             if side == .opponent, !expToTell.isEmpty, let batch = expToTell.removeFirst() {
                 await tell(batch)
             }
@@ -631,6 +686,7 @@ final class BattleSession: ObservableObject, Identifiable {
             let name = engine.team(side)[index].name
             message = side == .player ? "\(name), come back!" : "\(trainer) withdrew \(name)!"
             offField.remove(side)
+            giants.remove(engine.team(side)[index].id)
             withAnimation(.easeIn(duration: 0.35)) { recalling = side }
             await pause(700)
 
@@ -668,6 +724,112 @@ final class BattleSession: ObservableObject, Identifiable {
                 megaScene = nil
                 megaSide = nil
             }
+
+        case let .dynamax(side, index, gigantamax):
+            await playDynamax(side, index, gigantamax: gigantamax)
+
+        case let .zPower(side, index):
+            // The Z-Ring lights up and the Pokémon glows gold (the move follows).
+            message = side == .player ? "Your Z-Ring is shining!" : "\(gym.leader)'s Z-Ring is shining!"
+            hitColor = Color(hex: 0xFBBF24)
+            burstCritical = true
+            burstTicks[side, default: 0] &+= 1
+            await pause(900)
+            await say("\(who(side, index)) surrounded itself with its Z-Power!", 1200)
+            await say("\(who(side, index)) unleashes its full-force Z-Move!", 1100)
+
+        case let .dynamaxEnded(side, index):
+            if engine.team(side).indices.contains(index) {
+                let id = engine.team(side)[index].id
+                withAnimation(.easeInOut(duration: 0.6)) { _ = giants.remove(id) }
+            }
+            await say("\(who(side, index)) returned to its normal size!", 1300)
+
+        case let .weather(weather):
+            withAnimation(.easeIn(duration: 0.5)) { shownWeather = weather }
+            let text = switch weather {
+            case .sun: "The sunlight turned harsh!"
+            case .rain: "It started to rain!"
+            case .sand: "A sandstorm kicked up!"
+            case .hail: "It started to hail!"
+            }
+            await say(text, 1200)
+
+        case let .weatherEnded(weather):
+            withAnimation(.easeOut(duration: 0.6)) { shownWeather = nil }
+            let text = switch weather {
+            case .sun: "The harsh sunlight faded."
+            case .rain: "The rain stopped."
+            case .sand: "The sandstorm subsided."
+            case .hail: "The hail stopped."
+            }
+            await say(text, 1100)
+
+        case let .weatherDamage(side, index, weather, hp):
+            message = weather == .sand ? "\(who(side, index)) is buffeted by the sandstorm!" : "\(who(side, index)) is pelted by hail!"
+            await blink(side)
+            setHP(side, index, hp)
+            await pause(900)
+
+        case let .terrain(terrain):
+            withAnimation(.easeIn(duration: 0.5)) { shownTerrain = terrain }
+            let text = switch terrain {
+            case .electric: "An electric current ran across the battlefield!"
+            case .grassy: "Grass grew to cover the battlefield!"
+            case .psychic: "The battlefield got weird!"
+            case .misty: "Mist swirled around the battlefield!"
+            }
+            await say(text, 1200)
+
+        case let .terrainEnded(terrain):
+            withAnimation(.easeOut(duration: 0.6)) { shownTerrain = nil }
+            let text = switch terrain {
+            case .electric: "The electricity disappeared from the battlefield."
+            case .grassy: "The grass disappeared from the battlefield."
+            case .psychic: "The weirdness disappeared from the battlefield!"
+            case .misty: "The mist disappeared from the battlefield."
+            }
+            await say(text, 1100)
+
+        case let .terrainHeal(side, index, hp):
+            message = "\(who(side, index))'s HP was restored by the grass."
+            setHP(side, index, hp)
+            await pause(900)
+
+        case let .residual(side, move):
+            await say("\(teamName(side)) is caught in \(move.displayName)!", 1200)
+
+        case let .residualDamage(side, index, move, hp):
+            message = "\(who(side, index)) is hurt by \(move.displayName)!"
+            hitColor = TypePalette.color(move.type)
+            burstCritical = false
+            burstTicks[side, default: 0] &+= 1
+            await blink(side)
+            setHP(side, index, hp)
+            await pause(900)
+
+        case let .residualEnded(side, move):
+            await say("\(teamName(side)) is free of \(move.displayName)!", 1100)
+
+        case let .veil(side):
+            await say("Aurora Veil made \(teamName(side, start: false)) stronger against attacks!", 1200)
+
+        case let .veilEnded(side):
+            await say("\(teamName(side))'s Aurora Veil wore off!", 1100)
+
+        case let .pumped(side, index):
+            await say("\(who(side, index)) is getting pumped!", 1100)
+
+        case let .drowsy(side, index):
+            await say("\(who(side, index)) grew drowsy!", 1100)
+
+        case let .healed(side, index, hp):
+            setHP(side, index, hp)
+            await say("\(who(side, index))'s HP was restored.", 1100)
+
+        case let .cured(side, index):
+            setStatus(side, index, nil)
+            await say("\(who(side, index)) was cured of its status condition!", 1100)
 
         case .victory:
             break
