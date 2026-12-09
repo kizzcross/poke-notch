@@ -241,7 +241,7 @@ Battles look like the DS games: a real battle background, your Pokémon seen fro
 Some Pokémon only show their strongest form to a trainer they trust completely. In PokeNotch, that trust grows while you work, and your work is what sets it off. Here's the quest:
 
 - [ ] 🏅 Win eight Gym Badges, and the **Mega Ring** is yours.
-- [ ] 💎 Find your Pokémon's **Mega Stone**. Mega Raid bosses drop their own, Battle Tower streaks bring one every seven wins, Korrina gives you her Lucario with its Lucarionite, and a Pokémon at the very top of friendship may find its own.
+- [ ] 💎 Find your Pokémon's **Mega Stone**. Mega Raid bosses drop their own, Battle Tower streaks bring one every seven wins, Korrina gives you her Lucario with its Lucarionite, and a Pokémon at the very top of friendship may find its own. Rayquaza needs no stone: as in the games, it Mega Evolves when it knows Dragon Ascent.
 - [ ] ❤️ Grow your bond to **four hearts**. Pet your partner, keep it by your side while you work and win battles together.
 - [ ] ⚡ Fill the **Mega Gauge** by typing, committing and merging pull requests, then press **Mega Evolve**.
 

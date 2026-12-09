@@ -43,6 +43,8 @@ Mega Raids are the most common way. The game tells you when a Mega Raid starts a
 
 The Tower opens after your first Champion title, so it's the second step of the journey.
 
+**Rayquaza needs no stone.** As in the games, it Mega Evolves when it knows Dragon Ascent. Leave its moves on automatic, or pick Dragon Ascent as one of its four on the Party screen (Party ▸ Moves). It still needs the Mega Ring and four hearts.
+
 ## ❤️ Stop 3: the bond
 
 Mega Evolution only answers a Pokémon that truly trusts you. That means a friendship of four hearts. You can see the hearts under your partner in the Partner tab.
@@ -110,6 +112,7 @@ Look under your partner's hearts in the Partner tab. It always tells you what's 
 | --- | --- |
 | Nothing at all | Either you don't have the Mega Ring yet, or this Pokémon has no Mega form. Regional forms don't have one either, so a Galarian Slowbro can't become Mega Slowbro. |
 | *Needs Charizardite X* (or another stone) | Go find that stone: Mega Raids, the Battle Tower, Korrina or a friendship at the very top. |
+| *Must know Dragon Ascent* | Only Rayquaza shows this. Put Dragon Ascent among its four moves on the Party screen. |
 | *Bond 4 hearts to Mega Evolve* | Pet it, work with it as your partner and win battles together. |
 | The gauge, still filling | Keep working. Typing, commits and pull requests all fill it. Hover over it to see how full it is. |
 | *MEGA · 20 MIN* | It's Mega Evolved right now, and that's how long the surge has left. |

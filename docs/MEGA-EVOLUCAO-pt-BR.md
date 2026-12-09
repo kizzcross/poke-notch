@@ -43,6 +43,8 @@ As Mega Raids são o jeito mais comum. O jogo avisa quando uma Mega Raid começa
 
 A Tower abre depois do seu primeiro título de Campeão, então ela é a segunda etapa da jornada.
 
+**O Rayquaza não precisa de pedra.** Como nos jogos, ele Mega Evolui quando sabe o Dragon Ascent. Deixe os golpes dele no automático, ou escolha o Dragon Ascent como um dos quatro na tela da Party (Party ▸ Moves). Ele continua precisando do Mega Ring e dos quatro corações.
+
 ## ❤️ Parada 3: o laço
 
 A Mega Evolução só responde a um Pokémon que confia de verdade em você. Isso quer dizer uma amizade de quatro corações. Você vê os corações embaixo do seu parceiro, na aba Partner.
@@ -110,6 +112,7 @@ Olhe embaixo dos corações do seu parceiro, na aba Partner. Ali sempre diz o qu
 | --- | --- |
 | Nada | Ou você ainda não tem o Mega Ring, ou esse Pokémon não tem forma Mega. Formas regionais também não têm, então um Slowbro de Galar não vira Mega Slowbro. |
 | *Needs Charizardite X* (ou outra pedra) | Vá atrás dessa pedra: Mega Raids, Battle Tower, Korrina ou uma amizade no topo. |
+| *Must know Dragon Ascent* | Só o Rayquaza mostra isso. Coloque o Dragon Ascent entre os quatro golpes dele na tela da Party. |
 | *Bond 4 hearts to Mega Evolve* | Faça carinho, trabalhe com ele como parceiro e vençam batalhas juntos. |
 | A barra, ainda enchendo | Continue trabalhando. Digitar, commits e pull requests enchem a barra. Passe o mouse em cima para ver quanto já encheu. |
 | *MEGA · 20 MIN* | Ele está Mega Evoluído agora, e esse é o tempo que ainda falta no surge. |
