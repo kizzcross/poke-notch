@@ -81,6 +81,9 @@ nonisolated enum LeagueBalance {
     static func npcTraining(_ rank: LeagueRank) -> Double { rank == .champion ? 0.25 : 0.15 }
     static let hardLevelBonus = 2
     static let hardTraining = 0.08
+    /// A promotion battle is even (your level, your number of Pokémon, your strength);
+    /// the one defending the seat only gets this small edge on top.
+    static func promotionEdge(_ rank: LeagueRank) -> Double { rank == .champion ? 0.05 : 0.02 }
 
     static func pdlDelta(kind: LeagueChallengeKind, won: Bool) -> Int {
         if won { return kind.isHard ? hardWinPDL : winPDL }
@@ -429,6 +432,22 @@ nonisolated enum LeagueChallengers {
         return LeagueFoe(name: npc.name, title: npc.rank.title, sprite: npc.sprite, archetype: .balanced,
                          team: npc.roster.map { FoeMon(species: $0, level: level) },
                          training: LeagueBalance.npcTraining(npc.rank), stars: 5, line: line, npcID: npc.id)
+    }
+
+    /// The one whose seat you're taking, evened out with your party: your level, as many
+    /// Pokémon as you (their ace still last), as strong as yours (`teamBoost`: how much
+    /// your prestige and gym bonus add, ×1.1 = 10%) plus a defender's small edge.
+    static func promotionFoe(_ npc: LeagueNPC, teamLevel: Int, teamSize: Int, teamBoost: Double) -> LeagueFoe {
+        let level = min(100, max(1, teamLevel))
+        let size = min(npc.roster.count, max(1, teamSize))
+        let roster = size < npc.roster.count ? Array(npc.roster.prefix(size - 1)) + [npc.roster.last!] : npc.roster
+        let line = npc.rank == .champion
+            ? "\(npc.name) has held the title for a long time. Beat them and the region is yours."
+            : "\(npc.name) of the Elite Four won't give up their seat without a fight."
+        return LeagueFoe(name: npc.name, title: npc.rank.title, sprite: npc.sprite, archetype: .balanced,
+                         team: roster.map { FoeMon(species: $0, level: level) },
+                         training: max(0, teamBoost - 1) + LeagueBalance.promotionEdge(npc.rank),
+                         stars: 5, line: line, npcID: npc.id)
     }
 }
 

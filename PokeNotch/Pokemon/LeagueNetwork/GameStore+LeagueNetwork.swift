@@ -222,6 +222,34 @@ extension GameStore {
 
     /// Your party defends your gym — there's no separate League team. Party order is
     /// battle order: the first one goes out first.
+    /// Who you face in a challenge. A promotion battle is evened out with your party as
+    /// it is now (it may have grown since the challenge came).
+    func challengeFoe(_ challenge: LeagueChallenge, region: GymRegion) -> LeagueFoe {
+        guard challenge.kind == .promotion, let npc = challenge.foe.npcID.flatMap({ LeagueHierarchy.npc($0, in: region) })
+        else { return challenge.foe }
+        return promotionFoe(npc, region: region)
+    }
+
+    private func promotionFoe(_ npc: LeagueNPC, region: GymRegion) -> LeagueFoe {
+        LeagueChallengers.promotionFoe(npc, teamLevel: leagueTeamLevel(), teamSize: teamMembers().count,
+                                       teamBoost: leagueTeamBoost(region))
+    }
+
+    /// How much stronger your party fights than plain stats, on average: prestige and
+    /// your gym's type bonus (1.1 = 10%).
+    func leagueTeamBoost(_ region: GymRegion) -> Double {
+        let team = teamMembers()
+        guard !team.isEmpty else { return 1 }
+        let r = regionLeague(region)
+        let floor = r.build.level(.floor)
+        let total = team.reduce(0.0) { sum, mon in
+            let prestige = 1 + 0.03 * Double(max(0, mon.prestige))
+            let type = LeagueTypeBonus.applies(to: mon.types, gymType: r.gym?.type) ? 1 + LeagueTypeBonus.statBonus(floor: floor) : 1
+            return sum + prestige * type
+        }
+        return total / Double(team.count)
+    }
+
     func leagueTeamLevel() -> Int {
         let team = teamMembers()
         guard !team.isEmpty else { return activePokemon()?.level ?? 10 }
@@ -437,7 +465,7 @@ extension GameStore {
         guard r.isFounded else { return }
         if r.rank != .champion, r.pdl >= LeagueBalance.promotionPDL, !r.pending.contains(where: { $0.kind == .promotion }),
            let target = LeagueHierarchy.promotionTarget(region: region, state: r) {
-            let foe = LeagueChallengers.seatHolder(target, teamLevel: leagueTeamLevel())
+            let foe = promotionFoe(target, region: region)
             updateRegion(region) { $0.pending.insert(LeagueChallenge(kind: .promotion, foe: foe, createdAt: now, expiresAt: nil), at: 0) }
             let seat = target.rank == .champion ? "the title" : "a seat in the Elite Four"
             addNews(region, "1000 PDL! Beat \(target.name) to win \(seat).", personal: true, now: now)
@@ -605,7 +633,9 @@ extension GameStore {
               let gym = regionLeague(region).gym else { return }
         isBusy = true
         defer { isBusy = false }
-        let foe = challenge.foe
+        let foe = challengeFoe(challenge, region: region)
+        // League members (and the one whose seat you take) bring their own special move.
+        let npc = foe.npcID.flatMap { LeagueHierarchy.npc($0, in: region) }
 
         // Your gym's type bonus: its Pokémon are stronger, its moves hit harder.
         let floor = regionLeague(region).build.level(.floor)
@@ -625,9 +655,20 @@ extension GameStore {
                                        level: m.level, stats: BattleStats.compute(base: base, level: m.level, training: foe.training),
                                        spritePath: resolved?.spriteLocalPath, moves: moves, pokemonID: pokemonID))
         }
+        var theirs: BattleMechanic?
+        if let npc {
+            theirs = await signatureMechanic(for: &opponents, species: foe.team.map(\.species), region: region,
+                                             type: npc.type, training: foe.training)
+        }
         guard battle == nil, !players.isEmpty, !opponents.isEmpty,
               regionLeague(region).pending.contains(where: { $0.id == challengeID }) else { return }
         extras.update { $0.seenSpecies.formUnion(foe.team.map(\.species)) }
+        // The evened-out seat holder is the one the result is booked against.
+        if foe != challenge.foe {
+            updateRegion(region) { s in
+                if let i = s.pending.firstIndex(where: { $0.id == challengeID }) { s.pending[i].foe = foe }
+            }
+        }
 
         let isSeat = foe.npcID != nil
         let arena = Gym(region: region, leader: foe.name, type: gym.type, badge: "", aceLevel: 0,
@@ -636,7 +677,8 @@ extension GameStore {
         // the challenger's entrance (they came to you).
         let you = "\(leagueSpeaker(gym)): \(gym.intro)"
         let intro: [String] = switch challenge.kind {
-        case .promotion: ["This is it — a promotion battle in the \(region.name) League!", "\(foe.name): \(foe.line)", you, bonusLine]
+        case .promotion: ["This is it — a promotion battle in the \(region.name) League!", "\(foe.name): \(foe.line)",
+                          "\(foe.name) brought \(theirs?.gear ?? "a Key Stone") to this battle.", you, bonusLine]
         case .permanence: ["Your place in the \(region.name) League is on the line!", "\(foe.name): \(foe.line)", you, bonusLine]
         case .title: ["A challenger has come for the \(region.name) title!", "\(foe.name): \(foe.line)", you, bonusLine]
         case .rival: rivalIntro(foe, region: region) + [you, bonusLine]
@@ -646,6 +688,7 @@ extension GameStore {
         players = withRotation(players)
         guard let session = await trainerSession(
             gym: arena, player: players, opponent: opponents, trainerRegion: region, leon: foe.npcID == DynamaxRules.leon,
+            theirs: theirs,
             opponentVariety: isSeat ? 0.05 : max(0.05, 0.3 - 0.05 * Double(foe.stars)), intro: intro) else { return }
         let fighters = players.map(\.id)
         session.onFinish = { [weak self, weak session] won in

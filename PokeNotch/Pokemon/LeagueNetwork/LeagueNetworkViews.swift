@@ -686,7 +686,7 @@ private struct ChallengeCard: View {
     let challenge: LeagueChallenge
 
     var body: some View {
-        let foe = challenge.foe
+        let foe = game.challengeFoe(challenge, region: region)
         let block = game.leagueBattleBlockReason(region)
         HStack(spacing: 6) {
             TrainerSprite(id: foe.sprite, size: 40)
@@ -748,7 +748,11 @@ private struct ChallengeCard: View {
 
     private var stakes: String {
         switch challenge.kind {
-        case .promotion: "win: move up"
+        // The one defending the seat always brings a special move.
+        case .promotion:
+            "win: move up · " + DynamaxRules.signature(
+                region: region, type: challenge.foe.npcID.flatMap { LeagueHierarchy.npc($0, in: region) }?.type,
+                team: challenge.foe.team.map(\.species)).mechanic.short
         case .permanence: "lose: step down"
         default: "+\(LeagueBalance.hardWinPDL) / −\(lossPDL) · \(GymBuilding.money(game.gymPrize(region, kind: challenge.kind, won: true)))"
         }
