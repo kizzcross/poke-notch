@@ -239,16 +239,7 @@ struct StatMovesTests {
             #expect(recipe.impact > 0 && recipe.impact < recipe.duration, "\(id)")
             #expect(recipe.duration <= 2, "\(id) is too long")
             for element in recipe.elements {
-                let end: Double = switch element {
-                case let .charge(_, w, _), let .beam(w, _, _), let .volley(w, _, _, _, _), let .pillars(_, w, _, _, _),
-                     let .vortex(_, w, _), let .slashes(w, _), let .rings(_, w, _, _, _, _), let .trail(w),
-                     let .bolts(w, _), let .aura(_, w), let .orbit(_, w, _, _), let .streaks(_, w),
-                     let .arcs(_, w, _), let .firestorm(w), let .clock(w), let .portal(_, w), let .meteor(w, _),
-                     let .vflame(w), let .gust(w, _), let .iceblock(w, _), let .drift(w), let .greatsword(w), let .jabs(w, _),
-                     let .darkvoid(w), let .snooze(_, w): w.to
-                case let .burst(_, at, _), let .thunderclap(at, _): at
-                }
-                #expect(end <= recipe.duration, "\(id)")
+                #expect(MoveFXElementTiming.end(element) <= recipe.duration, "\(id)")
             }
             // A rush reaches the target when the hit lands.
             if recipe.pose == .dash {

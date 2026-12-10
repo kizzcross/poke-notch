@@ -223,6 +223,8 @@ enum MoveFXDraw {
             case let .jabs(w, count): fx.jabs(w, count)
             case let .darkvoid(w): fx.darkvoid(w)
             case let .snooze(anchor, w): fx.snooze(anchor, w)
+            case let .zdome(at, size): fx.zdome(at, size)
+            case let .blackhole(w): fx.blackhole(w)
             }
         }
         let flash = recipe.flashLevel(t)
@@ -387,6 +389,28 @@ enum MoveFXDraw {
                 p.move(to: CGPoint(x: -r * 2.5, y: 0))
                 p.addLine(to: CGPoint(x: r * 2.5, y: 0))
                 g.stroke(p, with: .color(color.opacity(alpha)), style: StrokeStyle(lineWidth: max(1.5, r * 0.4), lineCap: .round))
+            case .boulder:
+                // A lumpy rock, lit from the top left, tumbling as it falls.
+                g.rotate(by: .radians(t * 3))
+                var rock = Path()
+                for k in 0..<9 {
+                    let a = Double(k) / 9 * 2 * .pi
+                    let rr = r * CGFloat(0.8 + 0.25 * MegaFX.noise(k, 70))
+                    let point = CGPoint(x: CGFloat(cos(a)) * rr, y: CGFloat(sin(a)) * rr * 0.85)
+                    if k == 0 { rock.move(to: point) } else { rock.addLine(to: point) }
+                }
+                rock.closeSubpath()
+                g.fill(rock, with: .linearGradient(Gradient(colors: [core.opacity(alpha), color.opacity(alpha), edgeColor.opacity(alpha)]),
+                                                   startPoint: CGPoint(x: -r, y: -r), endPoint: CGPoint(x: r, y: r)))
+                g.stroke(rock, with: .color(edgeColor.opacity(alpha)), lineWidth: 2)
+                // Cracks.
+                var cracks = Path()
+                cracks.move(to: CGPoint(x: -r * 0.3, y: -r * 0.5))
+                cracks.addLine(to: CGPoint(x: r * 0.05, y: -r * 0.05))
+                cracks.addLine(to: CGPoint(x: -r * 0.15, y: r * 0.45))
+                cracks.move(to: CGPoint(x: r * 0.05, y: -r * 0.05))
+                cracks.addLine(to: CGPoint(x: r * 0.5, y: r * 0.1))
+                g.stroke(cracks, with: .color(edgeColor.opacity(0.8 * alpha)), lineWidth: 1.5)
             }
         }
 

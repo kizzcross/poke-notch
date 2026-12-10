@@ -3,7 +3,8 @@
 //  PokeNotchTests
 //
 //  Z-Moves: used when they count (not thrown away on the first turn), the Z-Power
-//  right before the move (kept when it can't move), and each Pokémon's own Z-Move.
+//  right before the move (kept when it can't move), each Pokémon's own Z-Move, and
+//  their animations.
 //
 
 import Foundation
@@ -138,5 +139,70 @@ struct ZMoveTests {
         }
         #expect(MoveRules.data(for: "genesis-supernova").maxEffect == .terrain(.psychic))
         #expect(MoveRules.data(for: "10000000-volt-thunderbolt").critStage == 2)
+    }
+
+    // MARK: Looks
+
+    @Test func everyZMoveHasItsBigAnimation() throws {
+        for id in ZMoveRules.names.keys {
+            let recipe = try #require(MoveFXLibrary.recipe(for: id), "\(id) has no animation")
+            #expect(recipe.palette.count >= 4, "\(id)")
+            #expect(recipe.impact > 0 && recipe.impact < recipe.duration, "\(id)")
+            #expect(recipe.duration <= 2.4, "\(id) is too long")
+            #expect(MoveFXLibrary.trigger(for: id) == .onHit, "\(id)")
+            // All of them end in the dome of light, when the hit lands.
+            let domes = recipe.elements.compactMap { if case let .zdome(at, _) = $0 { at } else { nil } }
+            #expect(domes == [recipe.impact], "\(id)")
+            for element in recipe.elements {
+                #expect(MoveFXElementTiming.end(element) <= recipe.duration, "\(id)")
+            }
+            if recipe.pose == .dash {
+                let peak = recipe.poseWindow.from + 0.7 * (recipe.poseWindow.to - recipe.poseWindow.from)
+                #expect(abs(peak - recipe.impact) <= 0.06, "\(id)")
+            }
+        }
+        // The dome and the black hole are the Z-Moves' own.
+        let zOnly: (FXElement) -> Bool = {
+            switch $0 {
+            case .zdome, .blackhole: true
+            default: false
+            }
+        }
+        for id in SignatureMoves.owners.keys {
+            #expect(MoveFXLibrary.recipe(for: id)?.elements.contains(where: zOnly) != true, "\(id)")
+        }
+    }
+
+    @Test func zPowerTimeline() {
+        typealias T = ZPowerTimeline
+        #expect(T.dim(0) == 0)
+        #expect(T.dim(1) > 0.5)
+        #expect(T.dim(T.end) == 0)
+        #expect(T.flash(T.surround - 0.01) == 0)
+        #expect(T.flash(T.surround) == 0.5)
+        #expect(T.flash(T.surround + 0.4) == 0)
+        #expect(T.glow(0.2) == 0)
+        #expect(T.glow(T.surround - 0.01) > 0.5)
+        #expect(T.crystal(0.6).alpha == 1)
+        #expect(T.crystal(T.crystalEnd).alpha == 0)
+        #expect(T.crystal(0.3).scale > 0.9)
+        #expect(T.crystalEnd > T.pourStart && T.pourStart < T.surround && T.surround < T.end)
+    }
+}
+
+/// When a move animation's block is over (shared by the animation tests).
+enum MoveFXElementTiming {
+    static func end(_ element: FXElement) -> Double {
+        switch element {
+        case let .charge(_, w, _), let .beam(w, _, _), let .volley(w, _, _, _, _), let .pillars(_, w, _, _, _),
+             let .vortex(_, w, _), let .slashes(w, _), let .rings(_, w, _, _, _, _), let .trail(w),
+             let .bolts(w, _), let .aura(_, w), let .orbit(_, w, _, _), let .streaks(_, w),
+             let .arcs(_, w, _), let .firestorm(w), let .clock(w), let .portal(_, w), let .meteor(w, _),
+             let .vflame(w), let .gust(w, _), let .iceblock(w, _), let .drift(w), let .greatsword(w), let .jabs(w, _),
+             let .darkvoid(w), let .snooze(_, w), let .blackhole(w): w.to
+        case let .burst(_, at, _), let .thunderclap(at, _): at
+        // The dome takes most of a second to swell and fade.
+        case let .zdome(at, _): at + 0.9
+        }
     }
 }

@@ -112,6 +112,10 @@ struct BattleArenaView: View {
                     .zIndex(1)
                 // The arena darkens under a legendary's move (the Pokémon stay lit).
                 MoveFXTint(scene: session.moveFX)
+                // Z-Power: the arena goes dark, rays of light turn behind the Pokémon.
+                ZPowerLight(scene: session.zPowerScene, layer: .dim)
+                ZPowerEffect(scene: session.zPowerScene, layer: .behind, stage: stage)
+                    .frame(width: w, height: h)
 
                 if session.isChampion {
                     ChampionAura().position(x: w * 0.74, y: h * 0.4)
@@ -163,6 +167,11 @@ struct BattleArenaView: View {
                         .zIndex(1.4)
                 }
 
+                // Z-Power: the Z-Crystal, its light pouring in, the golden aura.
+                ZPowerEffect(scene: session.zPowerScene, layer: .front, stage: stage)
+                    .frame(width: w, height: h)
+                    .zIndex(1.45)
+
                 // The move's own animation (legendaries' moves, Swords Dance…).
                 MoveFXLayer(scene: session.moveFX, stage: stage)
                     .frame(width: w, height: h)
@@ -170,6 +179,8 @@ struct BattleArenaView: View {
 
                 // The white flash of the burst.
                 MegaSceneLight(scene: session.megaScene, layer: .flash)
+                    .zIndex(3)
+                ZPowerLight(scene: session.zPowerScene, layer: .flash)
                     .zIndex(3)
 
                 if session.phase == .fighting, showParty || session.choosingReplacement {
@@ -254,9 +265,13 @@ struct BattleArenaView: View {
             let creature = max(34, visibleHeight ?? size * 0.8)
             let toBody = (size - creature) / 2
             let giant = session.isGiant(c)
+            let zLook = ZSpriteLook(charged: session.zCharged == side, scene: session.zPowerScene(on: side), reduced: reduceMotion)
+            let shift = CGSize(width: (lunging ? 26 * dir : 0) + (isHit ? -5 * dir : 0),
+                               height: (lunging ? -14 * dir : 0) + (fainting ? 36 : 0))
             BattleSprite(frontPath: session.shownSpritePath(c), back: side == .player, size: size, visibleHeight: visibleHeight,
                          maxWidth: giant ? size * 3.2 : nil)
                 .modifier(DynamaxOutline(on: giant))
+                .modifier(zLook)
                 // A stat rising or falling: stripes inside the sprite only.
                 .overlay { StatFXOverlay(scene: session.statFX[side]).blendMode(.sourceAtop) }
                 .compositingGroup()
@@ -268,8 +283,7 @@ struct BattleArenaView: View {
                 .scaleEffect(recalling ? 0.12 : 1, anchor: .bottom)
                 .background { MegaEvolutionEffect(scene: mega, layer: .behind, creature: creature).offset(y: toBody) }
                 .overlay { MegaEvolutionEffect(scene: mega, layer: .front, creature: creature).offset(y: toBody) }
-                .offset(x: (lunging ? 26 * dir : 0) + (isHit ? -5 * dir : 0),
-                        y: (lunging ? -14 * dir : 0) + (fainting ? 36 : 0))
+                .offset(shift)
                 .opacity(fainting || recalling || hidden ? 0 : 1)
                 .id(c.id)
                 .transition(.scale(scale: 0.2, anchor: .bottom).combined(with: .opacity))
@@ -288,6 +302,8 @@ struct BattleArenaView: View {
             HStack(spacing: 4) {
                 DSTeamBalls(alive: alive)
                 if let c, let status = session.displayStatus[c.id] { StatusTag(status: status) }
+                // Its Z-Move is still to come.
+                if let c, session.zReady(c, side: side) { ZBadge().transition(.scale.combined(with: .opacity)) }
                 Spacer(minLength: 2)
                 if side == .player, let c {
                     // Its max HP as the narration has it (doubled once it's shown giant).

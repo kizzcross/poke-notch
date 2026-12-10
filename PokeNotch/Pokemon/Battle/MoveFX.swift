@@ -36,6 +36,8 @@ nonisolated enum FXAnchor: Sendable, Equatable { case user, target }
 /// The little things that fly, circle and fall.
 nonisolated enum FXShape: Sendable, Equatable {
     case pixel, orb, shard, flame, star, blade, leaf, arrow, wisp, lance, streak, flake
+    /// A tumbling rock (Continental Crush).
+    case boulder
 }
 
 /// How a volley travels: straight at the target, in an arc, down from the sky, or
@@ -164,6 +166,13 @@ nonisolated enum FXElement: Sendable, Equatable {
     case darkvoid(FXWindow)
     /// "Z z z" drifting up off a Pokémon that's asleep.
     case snooze(FXAnchor, FXWindow)
+
+    // The Z-Moves' own pieces (ZMoveFX.swift).
+
+    /// The dome of light every Z-Move ends in, swelling over the target.
+    case zdome(at: Double, size: Double)
+    /// A black hole opening over the target and dropping onto it (Black Hole Eclipse).
+    case blackhole(FXWindow)
 }
 
 nonisolated struct MoveFXRecipe: Sendable, Equatable {
@@ -302,34 +311,34 @@ nonisolated enum MoveFXLibrary {
         return statusMoves.contains(move) ? .onUse : .onHit
     }
 
-    static func recipe(for move: String) -> MoveFXRecipe? { recipes[move] }
+    static func recipe(for move: String) -> MoveFXRecipe? { recipes[move] ?? ZMoveFXLibrary.recipes[move] }
 
     private typealias W = FXWindow
 
     // Palettes: core, main, deep, edge.
-    private static let fire: [UInt] = [0xFFF7D6, 0xFFC94A, 0xFF7A1A, 0xD7261E]
+    static let fire: [UInt] = [0xFFF7D6, 0xFFC94A, 0xFF7A1A, 0xD7261E]
     private static let sacred: [UInt] = [0xFFFBE0, 0xFFE46B, 0xFF8A1F, 0xE0262E]
     private static let blueFire: [UInt] = [0xF4FBFF, 0x9FE3FF, 0x3BA7FF, 0x2A4BD8]
-    private static let water: [UInt] = [0xF2FDFF, 0x8FE3FF, 0x2F9BFF, 0x1E4FC9]
-    private static let electric: [UInt] = [0xFFFFF2, 0xFFF36B, 0xFFD21F, 0x4FC3FF]
-    private static let psychic: [UInt] = [0xFFF0FB, 0xFF9AD8, 0xE85BC1, 0x9B4DFF]
-    private static let dragon: [UInt] = [0xF2ECFF, 0xA98BFF, 0x6A4BFF, 0x3B2B9E]
-    private static let ghost: [UInt] = [0xF3EAFF, 0xB794FF, 0x7B4BCF, 0x2E1A57]
-    private static let dark: [UInt] = [0xFFE9E9, 0xFF5A6E, 0x9E1B3A, 0x2A0A14]
-    private static let steel: [UInt] = [0xFFFFFF, 0xDDE6F0, 0x9FB2C6, 0x5B6E85]
-    private static let ice: [UInt] = [0xFFFFFF, 0xCFF6FF, 0x7FDDF5, 0x3BA8D6]
-    private static let grass: [UInt] = [0xF5FFE9, 0xB6F26B, 0x5DCB3F, 0x2E8B3A]
-    private static let lava: [UInt] = [0xFFF0C2, 0xFF9A3C, 0xD9361E, 0x5A2416]
-    private static let fairy: [UInt] = [0xFFF4FB, 0xFFB8E1, 0xFF7CC7, 0xC94BFF]
-    private static let fighting: [UInt] = [0xFFF3E6, 0xFFB36B, 0xFF6A2B, 0xB8321E]
-    private static let poison: [UInt] = [0xFBEFFF, 0xD58BFF, 0x9B3FD1, 0x4E1A6E]
-    private static let holy: [UInt] = [0xFFFFFF, 0xFFF4C2, 0xFFE07A, 0xF5B83D]
-    private static let rainbow: [UInt] = [0xFFFFFF, 0xFF5FA2, 0xFFE14D, 0x5BE37D, 0x3FD5FF, 0xB47BFF]
+    static let water: [UInt] = [0xF2FDFF, 0x8FE3FF, 0x2F9BFF, 0x1E4FC9]
+    static let electric: [UInt] = [0xFFFFF2, 0xFFF36B, 0xFFD21F, 0x4FC3FF]
+    static let psychic: [UInt] = [0xFFF0FB, 0xFF9AD8, 0xE85BC1, 0x9B4DFF]
+    static let dragon: [UInt] = [0xF2ECFF, 0xA98BFF, 0x6A4BFF, 0x3B2B9E]
+    static let ghost: [UInt] = [0xF3EAFF, 0xB794FF, 0x7B4BCF, 0x2E1A57]
+    static let dark: [UInt] = [0xFFE9E9, 0xFF5A6E, 0x9E1B3A, 0x2A0A14]
+    static let steel: [UInt] = [0xFFFFFF, 0xDDE6F0, 0x9FB2C6, 0x5B6E85]
+    static let ice: [UInt] = [0xFFFFFF, 0xCFF6FF, 0x7FDDF5, 0x3BA8D6]
+    static let grass: [UInt] = [0xF5FFE9, 0xB6F26B, 0x5DCB3F, 0x2E8B3A]
+    static let lava: [UInt] = [0xFFF0C2, 0xFF9A3C, 0xD9361E, 0x5A2416]
+    static let fairy: [UInt] = [0xFFF4FB, 0xFFB8E1, 0xFF7CC7, 0xC94BFF]
+    static let fighting: [UInt] = [0xFFF3E6, 0xFFB36B, 0xFF6A2B, 0xB8321E]
+    static let poison: [UInt] = [0xFBEFFF, 0xD58BFF, 0x9B3FD1, 0x4E1A6E]
+    static let holy: [UInt] = [0xFFFFFF, 0xFFF4C2, 0xFFE07A, 0xF5B83D]
+    static let rainbow: [UInt] = [0xFFFFFF, 0xFF5FA2, 0xFFE14D, 0x5BE37D, 0x3FD5FF, 0xB47BFF]
     private static let palkia: [UInt] = [0xFFF4FB, 0xFFB3E6, 0xE07BD4, 0x8E5BE8]
     private static let dialga: [UInt] = [0xF2FBFF, 0x9CD9FF, 0x4A8CFF, 0x2B3F8F]
     private static let giratina: [UInt] = [0xFFE9F1, 0xFF4F6E, 0x8E1B4A, 0x1A0A1E]
-    private static let sun: [UInt] = [0xFFFFFF, 0xFFF3B0, 0xFFB52E, 0xFF6A1A]
-    private static let moon: [UInt] = [0xFFFFFF, 0xE6E0FF, 0x9C8CFF, 0x4A3BA8]
+    static let sun: [UInt] = [0xFFFFFF, 0xFFF3B0, 0xFFB52E, 0xFF6A1A]
+    static let moon: [UInt] = [0xFFFFFF, 0xE6E0FF, 0x9C8CFF, 0x4A3BA8]
 
     private static let recipes: [String: MoveFXRecipe] = [
         // Gen 1–3

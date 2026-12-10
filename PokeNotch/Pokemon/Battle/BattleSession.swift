@@ -60,6 +60,12 @@ final class BattleSession: ObservableObject, Identifiable {
     @Published private(set) var giants: Set<String> = []
     /// The Dynamax playing now (DynamaxFX).
     @Published private(set) var dynamaxScene: DynamaxScene?
+    /// The Z-Power playing now (ZMoveFX), and the side glowing gold with it until
+    /// its Z-Move is done.
+    @Published private(set) var zPowerScene: ZPowerScene?
+    @Published private(set) var zCharged: BattleSide?
+    /// Sides whose Z-Move the narration has shown (their Z leaves the HP box).
+    @Published private(set) var zSpent: Set<BattleSide> = []
     /// Weather and terrain as the narration has told them.
     @Published private(set) var shownWeather: BattleWeather?
     @Published private(set) var shownTerrain: BattleTerrain?
@@ -110,6 +116,8 @@ final class BattleSession: ObservableObject, Identifiable {
     /// The move being narrated and who used it (Dark Void plays when it lands).
     private var lastUsed: (move: BattleMove, side: BattleSide)?
     private var replacementChoice: Int?
+    /// The type of each side's coming Z-Move (its Z-Crystal's color).
+    private var zTypes: [BattleSide: String] = [:]
     private var skipRequested = false
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
@@ -188,6 +196,17 @@ final class BattleSession: ObservableObject, Identifiable {
 
     /// The Mega Evolution playing on `side`, if any.
     func megaScene(on side: BattleSide) -> MegaScene? { megaSide == side ? megaScene : nil }
+
+    /// The Z-Power playing on `side`, if any.
+    func zPowerScene(on side: BattleSide) -> ZPowerScene? { zPowerScene?.side == side ? zPowerScene : nil }
+
+    /// Whether `c` still has its Z-Move to come, as the screen tells it (the Z on its
+    /// HP box): your partner, or the foe's last Pokémon standing.
+    func zReady(_ c: Combatant, side: BattleSide) -> Bool {
+        guard engine.allows(.zMove, side), !zSpent.contains(side) else { return false }
+        if side == .player { return engine.partnerID.map { c.id == $0 } ?? false }
+        return engine.team(side).allSatisfy { $0.id == c.id || (displayHP[$0.id] ?? 1) <= 0 }
+    }
 
     // MARK: Player input
 
@@ -323,7 +342,13 @@ final class BattleSession: ObservableObject, Identifiable {
     /// A foe's faint counts for whoever of yours hit it last, and pays the party its
     /// EXP (told when its faint plays).
     private func tally(_ events: [BattleEvent]) {
-        for event in events {
+        for (i, event) in events.enumerated() {
+            if case let .zPower(side, _) = event {
+                let used = events[(i + 1)...].lazy.compactMap { e -> BattleMove? in
+                    if case let .useMove(s, _, move) = e, s == side { return move } else { return nil }
+                }.first
+                if let used { zTypes[side] = used.type }
+            }
             switch event {
             case let .attack(side: .player, attacker: index, target: _, move: _, damage: _, effectiveness: _, critical: _, hp: _):
                 lastAttacker = index
@@ -373,6 +398,9 @@ final class BattleSession: ObservableObject, Identifiable {
         megaUnrevealed = []
         giants = Set([BattleSide.player, .opponent].map { engine.active($0) }.filter(\.isDynamaxed).map(\.id))
         dynamaxScene = nil
+        zPowerScene = nil
+        zCharged = nil
+        zSpent = engine.zMoveUsed
         shownWeather = engine.field.weather
         shownTerrain = engine.field.terrain
         moveFX = nil
@@ -445,6 +473,22 @@ final class BattleSession: ObservableObject, Identifiable {
         if dynamaxScene == scene { dynamaxScene = nil }
     }
 
+    /// Sun & Moon's Z-Power: the Z-Crystal lights up over the Pokémon and pours into
+    /// it, the golden aura bursts out, and it keeps glowing until its Z-Move is done.
+    private func playZPower(_ side: BattleSide, _ index: Int) async {
+        guard engine.team(side).indices.contains(index) else { return }
+        zSpent.insert(side)
+        message = side == .player ? "Your Z-Ring is shining!" : "\(gym.leader)'s Z-Ring is shining!"
+        let scene = ZPowerScene(start: Date(), side: side, type: zTypes[side] ?? "normal", reduced: reduceMotion)
+        zPowerScene = scene
+        let speed = scene.reduced ? 2.0 : 1.0
+        await pause(Int(ZPowerTimeline.surround / speed * 1000))
+        zCharged = side
+        await say("\(who(side, index)) surrounded itself with its Z-Power!", Int((ZPowerTimeline.end - ZPowerTimeline.surround) / speed * 1000) + 300)
+        if zPowerScene == scene { zPowerScene = nil }
+        await say("\(who(side, index)) unleashes its full-force Z-Move!", 1100)
+    }
+
     private func setHP(_ side: BattleSide, _ index: Int, _ fraction: Double) {
         let team = engine.team(side)
         guard team.indices.contains(index) else { return }
@@ -473,6 +517,15 @@ final class BattleSession: ObservableObject, Identifiable {
     }
 
     private func animate(_ event: BattleEvent) async {
+        // The gold glow of Z-Power lasts until its Z-Move is done.
+        if let charged = zCharged {
+            switch event {
+            case .zPower: break
+            case let .useMove(side, _, _) where side == charged: break
+            case let .attack(side, _, _, _, _, _, _, _) where side == charged: break
+            default: zCharged = nil
+            }
+        }
         switch event {
         case let .useMove(side, index, move):
             if offField.contains(side) {
@@ -502,6 +555,7 @@ final class BattleSession: ObservableObject, Identifiable {
             await blink(targetSide)
             hitSide = nil
             setHP(targetSide, target, hp)
+            if zCharged == side { zCharged = nil }
             await pause(550)
             if critical { await say("A critical hit!", 850) }
 
@@ -729,14 +783,7 @@ final class BattleSession: ObservableObject, Identifiable {
             await playDynamax(side, index, gigantamax: gigantamax)
 
         case let .zPower(side, index):
-            // The Z-Ring lights up and the Pokémon glows gold (the move follows).
-            message = side == .player ? "Your Z-Ring is shining!" : "\(gym.leader)'s Z-Ring is shining!"
-            hitColor = Color(hex: 0xFBBF24)
-            burstCritical = true
-            burstTicks[side, default: 0] &+= 1
-            await pause(900)
-            await say("\(who(side, index)) surrounded itself with its Z-Power!", 1200)
-            await say("\(who(side, index)) unleashes its full-force Z-Move!", 1100)
+            await playZPower(side, index)
 
         case let .dynamaxEnded(side, index):
             if engine.team(side).indices.contains(index) {
