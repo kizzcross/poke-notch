@@ -166,7 +166,8 @@ nonisolated enum RaidBossPicker {
                 .filter { seen.insert($0).inserted }
         }
         if stars >= 4 {
-            let legends = fitted(PokemonPool.legendaryIDs.sorted())
+            // No Mythical Pokémon: they only come in their events.
+            let legends = fitted(PokemonPool.wildLegendaryIDs.sorted())
             if !legends.isEmpty { return legends[Int(rng.next() % UInt64(legends.count))] }
         }
         let regulars = fitted(strongRegulars)

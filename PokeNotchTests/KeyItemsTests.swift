@@ -33,9 +33,10 @@ struct KeyItemCatalogTests {
         #expect(ItemForms.users(of: "reveal-glass") == [641, 642, 645, 905])
     }
 
+    /// Mythical Pokémon come in their events (MythicalEvents), one by one.
     @Test func everyUserCanBeFoundInTheGame() {
         let pool = PokemonPool(maxGeneration: 9)
-        let wild = Set(pool.allowed + pool.legendary)
+        let wild = Set(pool.allowed + pool.legendary).union(PokemonPool.mythicalIDs)
         #expect(ItemForms.species.isSubset(of: wild))
         #expect(Set(ItemForms.all.compactMap(\.partner)).isSubset(of: wild))
     }

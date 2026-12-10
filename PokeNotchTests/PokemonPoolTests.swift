@@ -6,6 +6,7 @@
 //  pure level-milestone selector.
 //
 
+import Foundation
 import Testing
 @testable import PokeNotch
 
@@ -13,6 +14,22 @@ struct PokemonPoolExtraTests {
     @Test func allowedAndLegendaryAreDisjoint() {
         let pool = PokemonPool(maxGeneration: 3)
         #expect(Set(pool.allowed).isDisjoint(with: Set(pool.legendary)))
+    }
+
+    /// Mythical Pokémon only come in their events (MythicalEvents), never in the wild.
+    @Test func noMythicalInTheWild() {
+        let pool = PokemonPool(maxGeneration: 9)
+        #expect(Set(pool.legendary).isDisjoint(with: PokemonPool.mythicalIDs))
+        #expect(Set(pool.allowed).isDisjoint(with: PokemonPool.mythicalIDs))
+        #expect(pool.legendary.contains(150) && !pool.legendary.contains(151))
+        for roll in stride(from: 0.0, to: 1.0, by: 0.01) {
+            #expect(!PokemonPool.mythicalIDs.contains(pool.pickLegendary(level: 70, indexRoll: roll) ?? 0))
+        }
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+        for day in 0..<120 {
+            let boss = RaidBossPicker.boss(stars: 5, day: t0.addingTimeInterval(Double(day) * 86_400))
+            #expect(!PokemonPool.mythicalIDs.contains(boss), "#\(boss)")
+        }
     }
 
     @Test func generationIsClamped() {

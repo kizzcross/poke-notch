@@ -4,9 +4,10 @@
 //
 //  Chooses which wild Pokémon can appear. Base/default species only (national dex
 //  ids stay within generation ranges, so alt forms / megas / gigantamax — all id
-//  >= 10000 — are naturally excluded). Legendaries/mythicals are "very rare"; the
-//  rest is drawn among the species that can be met at the encounter's level, with
-//  the rare lines less often (see WildLevels).
+//  >= 10000 — are naturally excluded). Legendaries are "very rare", and Mythical
+//  Pokémon never come in the wild: only in their events (MythicalEvents). The rest
+//  is drawn among the species that can be met at the encounter's level, with the
+//  rare lines less often (see WildLevels).
 //
 //  Pure value logic (deterministic given the random rolls) — unit tested.
 //
@@ -39,8 +40,13 @@ nonisolated struct PokemonPool: Sendable {
         719, 720, 721, 801, 802, 807, 808, 809, 893, 1025,
     ]
 
+    /// The legendaries met in the wild and in raids. The Mythical ones only come in
+    /// their events, as in the games (MythicalEvents).
+    static let wildLegendaryIDs = legendaryIDs.subtracting(mythicalIDs)
+
     let maxGeneration: Int
     let allowed: [Int]
+    /// The wild legendaries (never a Mythical one).
     let legendary: [Int]
 
     /// Probability a normal spawn draws from the legendary bucket — the 1% surprise
@@ -55,7 +61,7 @@ nonisolated struct PokemonPool: Sendable {
         let lastID = PokemonPool.generationLastID[clamped - 1]
         let range = Array(1...lastID)
         self.maxGeneration = clamped
-        self.legendary = range.filter { legendaryIDs.contains($0) }
+        self.legendary = range.filter { legendaryIDs.contains($0) && !Self.mythicalIDs.contains($0) }
         self.allowed = range.filter { !legendaryIDs.contains($0) }
     }
 
@@ -68,7 +74,7 @@ nonisolated struct PokemonPool: Sendable {
         return allowed[index(indexRoll, count: allowed.count)]
     }
 
-    /// Picks a legendary/mythical species from the active generations (for benchmarks).
+    /// Picks a wild legendary from the active generations (for benchmarks).
     func pickLegendary(indexRoll: Double) -> Int? {
         guard !legendary.isEmpty else { return nil }
         return legendary[index(indexRoll, count: legendary.count)]
