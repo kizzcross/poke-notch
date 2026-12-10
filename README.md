@@ -295,15 +295,29 @@ See [the full Mega Evolution guide](docs/MEGA_EVOLUTION.md), with every way to f
   <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10202.png" alt="Gigantamax Gengar" width="72">
 </p>
 
-Trainer battles follow the rule of the World Coronation Series: each side brings one special move per battle. Choose yours with the button on the Party screen, and your partner is the one who uses it, the first time it comes out.
+Trainer battles follow the rule of the World Coronation Series: each side brings one special move per battle. Choose yours with the button on the Party screen, and your partner is the one who uses it: Mega Evolution and Dynamax the first time it comes out, a Z-Move when it counts.
 
 - **Mega Evolution:** your partner Mega Evolves if it holds its Mega Stone.
 - **Dynamax:** your partner grows giant for three turns, with twice its HP. It can't flinch or be forced out, and its moves become Max Moves that never miss and leave something behind: harsh sunlight, rain, a sandstorm, a terrain, or a stat drop on the foe. While a giant is out, red clouds roll over the battle.
 - **Gigantamax:** the 34 Pokémon with a Gigantamax form take it, with their own look and their own G-Max Move. Gigantamax Charizard's G-Max Wildfire keeps burning the other side for four turns. Giants are drawn to scale too, so Gigantamax Centiskorch towers over Gigantamax Pikachu.
-- **Z-Move:** once per battle your partner unleashes its full-force Z-Move, like Inferno Overdrive or All-Out Pummeling. It never misses, and you don't need any Z-Crystals.
+- **Z-Move:** once per battle your partner unleashes its full-force Z-Move, and it saves it for the moment that counts: to finish off a foe its own move can't, on a super-effective hit, when it's down to half its HP, or against the foe's last Pokémon. The arena goes dark, a Z-Crystal of the move's type spins in over your partner and pours into it, and a golden aura bursts out. Each of the 18 Z-Moves has its own big animation, and each one ends in a dome of light that swallows the foe. Inferno Overdrive throws a giant fireball, Continental Crush drops a boulder, Hydro Vortex spins up a whirlpool and Black Hole Eclipse opens a black hole. It never misses, and you don't need any Z-Crystals. A small gold Z on the HP box tells you a Z-Move is still to come.
+- **Exclusive Z-Moves:** some Pokémon have a Z-Move of their own, like the G-Max Moves of Gigantamax. Pikachu has Catastropika, Snorlax has Pulverizing Pancake, Mew has Genesis Supernova and Decidueye, Incineroar and Primarina each have theirs. Kommo-o's Clangorous Soulblaze raises all its stats, and the Tapus' Guardian of Alola takes three quarters of the foe's HP. Marshadow, Lycanroc, Mimikyu, Solgaleo, Lunala and Necrozma have theirs too. There are 16 in all.
 - **The first battle is the one from their game.** The first time you face a Gym Leader, the Elite Four or a Champion, they bring their original team and only what they had there: Galar's trainers Dynamax, and Diantha's Gardevoir Mega Evolves, as in X & Y.
 - **Then they come back with their League team.** Beat them, and in rematches and in the League Network they bring six Pokémon of their type, fully evolved. Outside Galar their ace Mega Evolves, Legends: Z-A's Megas included: Falkner brings Mega Pidgeot, Lance Mega Dragonite, Malva Mega Chandelure and Cynthia Mega Garchomp. Galar's trainers Dynamax their ace.
 - **Against Leon, all three are allowed,** for him and for you. His Charizard Gigantamaxes.
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/z-power.png" alt="Zekrom surrounds itself with its Z-Power"></td>
+    <td width="33%"><img src="docs/screenshots/z-continental-crush.png" alt="Groudon drops a boulder on Rayquaza with Continental Crush"></td>
+    <td width="33%"><img src="docs/screenshots/z-inferno-overdrive.png" alt="Reshiram's Inferno Overdrive ends in a dome of fire"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Z-Power:</b> the Z-Crystal pours into Zekrom, and a golden aura bursts out.</td>
+    <td align="center"><b>Continental Crush:</b> Groudon drops a giant boulder on the foe.</td>
+    <td align="center"><b>Inferno Overdrive:</b> the fireball hits, and a dome of fire swallows the foe.</td>
+  </tr>
+</table>
 
 ### The League Network: from Gym Leader to World Star
 
