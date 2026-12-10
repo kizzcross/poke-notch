@@ -547,12 +547,11 @@ nonisolated struct BattleEngine: Sendable {
             events.append(.dynamax(side: side, index: index, gigantamax: team(side)[index].gigantamax != nil))
         }
         for side in movers { chosen[side] = chooseMove(side) }
-        // A Z-Move: the move it picked, at full force.
-        for side in movers where wantsZMove(side) {
-            guard let move = chosen[side], let z = ZMoveRules.zMove(for: move) else { continue }
+        // A Z-Move: the move it picked, at full force, when it counts. Its Z-Power
+        // shows right before it moves (`act`); if it can't move, it keeps it.
+        for side in movers {
+            guard let move = chosen[side], let z = zMoveNow(side, instead: move) else { continue }
             chosen[side] = z
-            zMoveUsed.insert(side)
-            events.append(.zPower(side: side, index: activeIndex(side)))
         }
         queue = turnOrder(movers)
         return events
@@ -666,13 +665,29 @@ nonisolated struct BattleEngine: Sendable {
         return isUser(side)
     }
 
-    private func wantsZMove(_ side: BattleSide) -> Bool {
+    private func canZMove(_ side: BattleSide) -> Bool {
         guard allows(.zMove, side), !zMoveUsed.contains(side) else { return false }
         let c = active(side)
         guard !c.isFainted, !c.isDynamaxed, !c.volatile.mustRecharge, c.volatile.charging == nil, c.volatile.locked == nil
         else { return false }
         if side == .player, partnerID == nil { return benchable(side).isEmpty }
         return isUser(side)
+    }
+
+    /// The Z-Move it uses this turn instead of `move`, if now's the time. Like a good
+    /// trainer, it saves it for when it counts: against the foe's last Pokémon or on
+    /// its own last stand, or when `move` alone won't knock the foe out and the Z-Move
+    /// will, hits it super effectively, or it's down to half its HP.
+    private func zMoveNow(_ side: BattleSide, instead move: BattleMove) -> BattleMove? {
+        guard canZMove(side) else { return nil }
+        let me = active(side), foe = active(side.other)
+        guard let z = ZMoveRules.zMove(for: move, pokemonID: me.pokemonID),
+              expectedDamage(z, side: side, user: me, foe: foe) > 0 else { return nil }
+        if benchable(side.other).isEmpty || benchable(side).isEmpty { return z }
+        let hp = Double(foe.hp)
+        guard expectedDamage(move, side: side, user: me, foe: foe) < hp else { return nil }
+        let knocksOut = expectedDamage(z, side: side, user: me, foe: foe) >= hp
+        return knocksOut || Self.effectiveness(z, against: foe) > 1 || me.hpFraction <= 0.5 ? z : nil
     }
 
     // MARK: Choosing
@@ -759,6 +774,7 @@ nonisolated struct BattleEngine: Sendable {
         if rules.special == .firstTurnOnly, user.volatile.turnsOut > 0 { return 0 }
         guard Self.effectiveness(move, against: foe) > 0 else { return 0 }
         if rules.special == .halfHP { return Double(max(1, foe.hp / 2)) * Double(rules.accuracy ?? 100) / 100 }
+        if rules.special == .threeQuartersHP { return Double(max(1, foe.hp * 3 / 4)) }
         if rules.special == .levelDamage { return Double(min(foe.hp, user.level)) * Double(rules.accuracy ?? 100) / 100 }
         if rules.special == .onlyAsleep, foe.status != .sleep { return 0 }
         let movePower = power(of: move, side: side, user: user, foe: foe)
@@ -831,6 +847,10 @@ nonisolated struct BattleEngine: Sendable {
         if team(side)[i].status == .paralysis, chance(0.25) {
             interrupt(side, i)
             return events + [.cantMove(side: side, index: i, reason: .paralysis)]
+        }
+        if ZMoveRules.isZMove(move.id) {
+            zMoveUsed.insert(side)
+            events.append(.zPower(side: side, index: i))
         }
         return events + use(move, side: side, user: i)
     }
@@ -923,8 +943,14 @@ nonisolated struct BattleEngine: Sendable {
         var landed = 0, total = 0
         while landed < count, !team(foeSide)[t].isFainted {
             if rules.fixedDamage {
-                // Half its HP, or the user's level, whatever its stats and types (no critical hits).
-                let amount = rules.special == .halfHP ? max(1, team(foeSide)[t].hp / 2) : team(side)[i].level
+                // Half its HP (three quarters for Guardian of Alola), or the user's level,
+                // whatever its stats and types (no critical hits).
+                let foeHP = team(foeSide)[t].hp
+                let amount = switch rules.special {
+                case .halfHP: max(1, foeHP / 2)
+                case .threeQuartersHP: max(1, foeHP * 3 / 4)
+                default: team(side)[i].level
+                }
                 let dealt = hurt(foeSide, t, amount)
                 hitByFoe.insert(foeSide)
                 total += dealt

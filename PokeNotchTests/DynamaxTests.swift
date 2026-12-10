@@ -108,11 +108,13 @@ struct DynamaxTests {
                                   partnerID: "partner")
         let opening = engine.step()
         #expect(opening.contains { if case .megaEvolve(.player, _, _, _) = $0 { true } else { false } })
-        #expect(opening.contains(.zPower(side: .player, index: 0)))
         // Leon's ace (its last Pokémon) Gigantamaxes.
         #expect(dynamaxed(opening).map(\.side) == [.opponent])
         #expect(dynamaxed(opening).first?.gigantamax == true)
         #expect(engine.active(.opponent).spritePath == "/tmp/gmax-charizard.png")
+        // The Z-Power comes right before its move (whoever moves first).
+        let turn = engine.step() + engine.step()
+        #expect(turn.contains(.zPower(side: .player, index: 0)))
     }
 
     @Test func aTrainerDynamaxesItsAce() {

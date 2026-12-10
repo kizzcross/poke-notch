@@ -119,6 +119,8 @@ nonisolated enum MoveSpecial: Sendable, Equatable {
     case stealBoosts
     /// Nature's Madness, Ruination: takes half the target's HP, whatever its stats.
     case halfHP
+    /// Guardian of Alola (the Tapus' Z-Move): takes three quarters of it.
+    case threeQuartersHP
     /// Seismic Toss, Night Shade: as much damage as the user's level.
     case levelDamage
     /// Dream Eater: only works on a sleeping target.
@@ -177,7 +179,7 @@ nonisolated struct MoveData: Sendable, Equatable {
 
     /// Damage that ignores stats and types (Super Fang, Seismic Toss…): no critical
     /// hits, no "super effective" (immunities still count).
-    var fixedDamage: Bool { special == .halfHP || special == .levelDamage }
+    var fixedDamage: Bool { special == .halfHP || special == .threeQuartersHP || special == .levelDamage }
 
     /// Can it drive a battle on its own with no drawback (for fallback movesets)?
     var isPlain: Bool {

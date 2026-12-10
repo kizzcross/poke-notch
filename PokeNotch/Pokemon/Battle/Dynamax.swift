@@ -228,8 +228,7 @@ nonisolated enum DynamaxRules {
             data.maxEffect = effect
             return data
         }
-        if ZMoveRules.names[id] != nil { return MoveData().acc(nil) }
-        return nil
+        return ZMoveRules.rules(for: id)
     }
 
     private static let maxEffects: [String: MaxEffect] = {
@@ -376,6 +375,51 @@ nonisolated enum ZMoveRules {
         "dragon": "devastating-drake", "dark": "black-hole-eclipse", "fairy": "twinkle-tackle",
     ]
 
+    /// A Pokémon's own Z-Move (Sun & Moon, Ultra Sun & Ultra Moon), like a Gigantamax
+    /// form's G-Max Move: its moves of this type become it. The games ask for one
+    /// move in particular (Volt Tackle for Catastropika); here any of the type will do.
+    nonisolated struct Exclusive: Sendable, Equatable {
+        let move: String
+        let type: String
+        /// Fixed, whatever the move it comes from (nil: Guardian of Alola, which
+        /// takes three quarters of the target's HP).
+        let power: Int?
+        let physical: Bool
+    }
+
+    private static func ex(_ move: String, _ type: String, _ power: Int?, physical: Bool) -> Exclusive {
+        Exclusive(move: move, type: type, power: power, physical: physical)
+    }
+
+    /// By PokéAPI pokemon id (a form's own: Alolan Raichu, Lycanroc's three forms,
+    /// Necrozma's fusions).
+    static let exclusives: [Int: Exclusive] = {
+        var out: [Int: Exclusive] = [
+            25: ex("catastropika", "electric", 210, physical: true),
+            10100: ex("stoked-sparksurfer", "electric", 175, physical: false),
+            143: ex("pulverizing-pancake", "normal", 210, physical: true),
+            151: ex("genesis-supernova", "psychic", 185, physical: false),
+            724: ex("sinister-arrow-raid", "ghost", 180, physical: true),
+            727: ex("malicious-moonsault", "dark", 180, physical: true),
+            730: ex("oceanic-operetta", "water", 195, physical: false),
+            784: ex("clangorous-soulblaze", "dragon", 185, physical: false),
+            802: ex("soul-stealing-7-star-strike", "ghost", 195, physical: true),
+            791: ex("searing-sunraze-smash", "steel", 200, physical: true),
+            10155: ex("searing-sunraze-smash", "steel", 200, physical: true),
+            792: ex("menacing-moonraze-maelstrom", "ghost", 200, physical: false),
+            10156: ex("menacing-moonraze-maelstrom", "ghost", 200, physical: false),
+            10157: ex("light-that-burns-the-sky", "psychic", 200, physical: false),
+        ]
+        // Pikachu in a cap (Ash's).
+        for id in [10094, 10095, 10096, 10097, 10098, 10099, 10148, 10160] {
+            out[id] = ex("10000000-volt-thunderbolt", "electric", 195, physical: false)
+        }
+        for id in [745, 10126, 10152] { out[id] = ex("splintered-stormshards", "rock", 190, physical: true) }
+        for id in [778, 10143] { out[id] = ex("lets-snuggle-forever", "fairy", 190, physical: true) }
+        for id in 785...788 { out[id] = ex("guardian-of-alola", "fairy", nil, physical: false) }
+        return out
+    }()
+
     static let names: [String: String] = [
         "breakneck-blitz": "Breakneck Blitz", "all-out-pummeling": "All-Out Pummeling",
         "supersonic-skystrike": "Supersonic Skystrike", "acid-downpour": "Acid Downpour",
@@ -386,7 +430,18 @@ nonisolated enum ZMoveRules {
         "shattered-psyche": "Shattered Psyche", "subzero-slammer": "Subzero Slammer",
         "devastating-drake": "Devastating Drake", "black-hole-eclipse": "Black Hole Eclipse",
         "twinkle-tackle": "Twinkle Tackle",
+        // Exclusive Z-Moves.
+        "catastropika": "Catastropika", "10000000-volt-thunderbolt": "10,000,000 Volt Thunderbolt",
+        "stoked-sparksurfer": "Stoked Sparksurfer", "pulverizing-pancake": "Pulverizing Pancake",
+        "genesis-supernova": "Genesis Supernova", "sinister-arrow-raid": "Sinister Arrow Raid",
+        "malicious-moonsault": "Malicious Moonsault", "oceanic-operetta": "Oceanic Operetta",
+        "splintered-stormshards": "Splintered Stormshards", "lets-snuggle-forever": "Let's Snuggle Forever",
+        "clangorous-soulblaze": "Clangorous Soulblaze", "guardian-of-alola": "Guardian of Alola",
+        "soul-stealing-7-star-strike": "Soul-Stealing 7-Star Strike", "searing-sunraze-smash": "Searing Sunraze Smash",
+        "menacing-moonraze-maelstrom": "Menacing Moonraze Maelstrom", "light-that-burns-the-sky": "Light That Burns the Sky",
     ]
+
+    static func isZMove(_ id: String) -> Bool { names[id] != nil }
 
     /// Sun & Moon's Z-Move power from the base move's.
     static func zPower(base: Int) -> Int {
@@ -396,11 +451,32 @@ nonisolated enum ZMoveRules {
         return tiers.first { base <= $0.limit }?.power ?? 200
     }
 
-    /// What `move` becomes as a Z-Move (nil for status moves and Struggle).
-    static func zMove(for move: BattleMove) -> BattleMove? {
+    /// What `move` becomes as a Z-Move (nil for status moves and Struggle): its
+    /// type's, or the Pokémon's own (`pokemonID`) when the type matches.
+    static func zMove(for move: BattleMove, pokemonID: Int? = nil) -> BattleMove? {
         guard !move.isStatus, move.id != BattleMove.struggle.id else { return nil }
         let type = move.type.lowercased()
+        if let own = pokemonID.flatMap({ exclusives[$0] }), own.type == type {
+            return BattleMove(id: own.move, type: type, power: own.power ?? 1, physical: own.physical)
+        }
         guard let id = zMoves[type] else { return nil }
         return BattleMove(id: id, type: type, power: zPower(base: DynamaxRules.basePower(of: move)), physical: move.physical)
+    }
+
+    /// How a Z-Move works: it never misses; some exclusive ones do more.
+    static func rules(for id: String) -> MoveData? {
+        guard isZMove(id) else { return nil }
+        var data = MoveData().acc(nil)
+        switch id {
+        case "stoked-sparksurfer": data = data.par(100)
+        case "genesis-supernova": data.maxEffect = .terrain(.psychic)
+        case "splintered-stormshards": data.maxEffect = .clearField
+        case "guardian-of-alola": data.special = .threeQuartersHP
+        case "10000000-volt-thunderbolt": data.critStage = 2
+        case "clangorous-soulblaze":
+            data.selfChanges = [.attack, .defense, .spAttack, .spDefense, .speed].map { StatChange(stat: $0, stages: 1) }
+        default: break
+        }
+        return data
     }
 }
