@@ -48,6 +48,14 @@ You also get the items for what you did before the Bag existed, such as badges, 
 | Genesect | Burn, Chill, Douse and Shock Drives | Changes Techno Blast's type | Scientists on the road sometimes give you one when you beat them |
 | Oricorio | Yellow, Pink, Purple and Red Nectars | Pom-Pom, Pa'u, Sensu and Baile | Lasses, Ladies and Breeders on the road sometimes give you one when you beat them |
 
+## Event tickets
+
+Mythical Pokémon don't show up in the wild. Each one comes in its own event, as in the games. While the event is on and you have eight badges, its ticket arrives in your Bag. Open the notch to go to its island. You can go once a day, and the ticket's page in the Bag tells you when the island is open.
+
+| Ticket | Takes you to | When | Who waits there |
+| --- | --- | --- | --- |
+| Aurora Ticket | Birth Island | The meteor showers: August 11 to 14 and December 12 to 15 | Deoxys. Touch the triangle until a meteor falls on it, then catch Deoxys with five Ultra Balls |
+
 ## Not in the Bag
 
 Forms that only exist during a battle in the games (such as Zygarde's Complete Forme and Ultra Necrozma), forms that don't come from an item (such as Keldeo's) and changes of looks only (such as Furfrou's trims).

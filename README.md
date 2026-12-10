@@ -54,6 +54,7 @@
 - **The League comes back stronger.** Your first battle against a Gym Leader, the Elite Four or a Champion is the one from their game. Beat them, and they return with six Pokémon of their type and an ace that Mega Evolves, like Falkner's Mega Pidgeot and Cynthia's Mega Garchomp. In Galar, the ace Dynamaxes.
 - **A new cup drawn every two weeks, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
 - **EXP exactly like Pokémon X & Y.** Every Pokémon you defeat pays your party right away, with the games' own formula and numbers. Whoever fought it gets it all and the rest of the party gets half, thanks to the Exp. Share. After the battle, a window shows what each Pokémon earned.
+- **Mythical events, like in the games.** Mythical Pokémon never show up in the wild. They come in their own events. During the meteor showers, the Aurora Ticket arrives in your Bag and takes you to Birth Island, where a strange triangle hops around until a meteor falls on it and Deoxys comes down from space.
 - **Your legend for winning the League.** Become Champion and choose one of the region's legends, like you chose your starter: Ho-Oh or Lugia, Reshiram or Zekrom. Win a rematch and the other one is yours too.
 - **Your own gym after the League.** Beat a region's League and found a gym there. Challengers arrive while you work, and you climb from Gym Leader to the Elite Four and Champion.
 - **A fighter's career.** Every League fight goes on your record, like a UFC fighter's. Win to get famous, from Rookie to World Star to Legend, and climb a world ranking with every Gym Leader, Elite Four member and Champion from all eight regions.
@@ -149,7 +150,27 @@ The Battle Tower and battles with friends give no EXP, like the Battle Maison an
 - **Some show up already evolved.** Once you're past a Pokémon's evolution level, it may come evolved. A Caterpie met at level 40 can already be a Butterfree.
 - **Legendaries start showing up after your first eight badges,** at level 50 or more. Until then, the legendary milestones and the surprise legendaries wait for you. The legend you choose as Champion comes at the level of the Champion you beat.
 - **Legendaries stay rare.** After one shows up, the others rest for a week. The next sure one comes after 20,000 EXP of work, from typing, commits and pull requests. EXP from battles doesn't count. Any wild Pokémon has a small chance of being a legendary too.
+- **Mythical Pokémon only come in their events,** like in the games. Mew, Jirachi, Deoxys and the others never show up in the wild or in raids.
 - **Your save carries over.** The Pokémon you already caught keep their levels, and a wild Pokémon still waiting in the notch gets a fair level when it shows up.
+
+#### Mythical events: Deoxys on Birth Island
+
+In the games, you never found a Mythical Pokémon in the grass. A ticket came during an event and took you to a faraway island. PokeNotch does the same. During the meteor showers (August 11 to 14 and December 12 to 15), once you have eight badges, the **Aurora Ticket** arrives in your Bag. Open the notch and the ship takes you to Birth Island, as in FireRed and LeafGreen.
+
+Shooting stars fall all over the sky, and on top of the island stands a strange triangle. Touch it and it hops somewhere else. Keep touching it until it shines, and a meteor falls on it. The triangle shatters, and Deoxys comes down from space. You get five Ultra Balls to catch it. If it gets away, come back the next day while the meteors still fall. You can visit once a day, and once you catch it, the island is quiet.
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/event-birth-island.png" alt="The triangle on Birth Island under the shooting stars"></td>
+    <td width="33%"><img src="docs/screenshots/event-meteor.png" alt="The triangle shines as a meteor falls on it"></td>
+    <td width="33%"><img src="docs/screenshots/event-deoxys.png" alt="Deoxys stands on Birth Island"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>The triangle:</b> touch it, and it hops somewhere else on the island.</td>
+    <td align="center"><b>The meteor:</b> after the last touch, it shines and a meteor falls on it.</td>
+    <td align="center"><b>Deoxys:</b> it comes down from space, and you get five Ultra Balls.</td>
+  </tr>
+</table>
 
 ### Battles
 

@@ -48,6 +48,14 @@ Você também ganha os itens do que já fez antes de a mochila existir, como ins
 | Genesect | Burn, Chill, Douse e Shock Drives | Muda o tipo do Techno Blast | Os Scientists que desafiam você às vezes dão um quando perdem |
 | Oricorio | Yellow, Pink, Purple e Red Nectars | Pom-Pom, Pa'u, Sensu e Baile | As Lasses, Ladies e Breeders que desafiam você às vezes dão um quando perdem |
 
+## Tickets de evento
+
+Os Pokémon míticos não aparecem na natureza. Cada um vem no seu próprio evento, como nos jogos. Enquanto o evento estiver acontecendo e você tiver oito insígnias, o ticket dele chega na mochila. Abra o notch para ir até a ilha. Dá para ir uma vez por dia, e a página do ticket na mochila diz quando a ilha está aberta.
+
+| Ticket | Leva para | Quando | Quem espera lá |
+| --- | --- | --- | --- |
+| Aurora Ticket | Birth Island | Nas chuvas de meteoros: de 11 a 14 de agosto e de 12 a 15 de dezembro | Deoxys. Toque no triângulo até um meteoro cair nele, e depois capture o Deoxys com cinco Ultra Balls |
+
 ## O que não está na mochila
 
 Formas que só existem durante uma batalha nos jogos (como a Complete do Zygarde e o Ultra Necrozma), formas que não vêm de um item (como a do Keldeo) e mudanças só de aparência (como as tosas do Furfrou).
