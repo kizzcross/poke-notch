@@ -106,6 +106,8 @@ nonisolated struct GameExtrasState: Codable, Sendable {
     /// The special mechanic your partner uses in trainer battles (one per battle; the
     /// Party screen picks it — see Dynamax.swift).
     var battleMechanic = BattleMechanic.mega
+    /// The Mythical events: tickets used, visits, the ones caught (MythicalEvents.swift).
+    var mythical = MythicalState()
 
     init() {}
 
@@ -164,6 +166,7 @@ nonisolated struct GameExtrasState: Codable, Sendable {
         legendChoice = try? c.decodeIfPresent(String.self, forKey: .legendChoice)
         legendsTaken = c.value(.legendsTaken, or: [:])
         battleMechanic = c.value(.battleMechanic, or: .mega)
+        mythical = c.value(.mythical, or: MythicalState())
     }
 
     /// Adds to today's activity log.

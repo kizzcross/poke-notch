@@ -26,6 +26,8 @@ nonisolated enum KeyItemSource: Sendable, Equatable {
     case plates
     /// Now and then, from these trainers (class ids) when you beat them.
     case trainers([String])
+    /// A gift while a Mythical Pokémon's event is on (MythicalEvents id).
+    case event(String)
 }
 
 nonisolated struct KeyItem: Identifiable, Sendable, Equatable {
@@ -41,8 +43,10 @@ nonisolated struct KeyItem: Identifiable, Sendable, Equatable {
     var symbol = "shippingbox.fill"
     /// The item sprite, when it isn't the item's own slug.
     var sprite: String? = nil
+    /// PokéAPI has no picture of it: the symbol stays.
+    var hasPicture = true
 
-    var spriteSlug: String { sprite ?? id }
+    var spriteSlug: String? { hasPicture ? sprite ?? id : nil }
 }
 
 nonisolated enum KeyItems {
@@ -109,6 +113,12 @@ nonisolated enum KeyItems {
                 source: .title(.hoenn, defenses: 0),
                 hint: "Become the Hoenn Champion.",
                 symbol: "sparkle"),
+        // Event tickets (MythicalEvents)
+        KeyItem(id: "aurora-ticket", name: "Aurora Ticket",
+                text: "A ticket to Birth Island, where a strange triangle waits under the shooting stars.",
+                source: .event(MythicalEvents.birthIsland.id),
+                hint: "A gift during the meteor showers (\(MythicalEvents.datesLine(MythicalEvents.birthIsland))), once you have eight badges.",
+                symbol: "ticket.fill", hasPicture: false),
         KeyItem(id: "zygarde-cube", name: "Zygarde Cube",
                 text: "Zygarde changes between its 50% and 10% Formes.",
                 source: .title(.kalos, defenses: 0),
@@ -234,7 +244,7 @@ nonisolated struct BagProgress: Sendable, Equatable {
         case .raid(let species): raidsWon.contains(species) && caught.contains(species)
         case .tower(let streak): towerBest >= streak
         case .plates: !plateTypes.isEmpty
-        case .trainers: false
+        case .trainers, .event: false
         }
     }
 

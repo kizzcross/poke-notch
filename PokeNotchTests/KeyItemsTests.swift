@@ -26,6 +26,7 @@ struct KeyItemCatalogTests {
 
     @Test func everyItemDoesSomething() {
         for item in KeyItems.all where item.id != KeyItems.lightStone {
+            if case .event = item.source { continue } // a ticket to a Mythical's island
             #expect(!ItemForms.users(of: item.id).isEmpty, "\(item.id)")
             #expect(!item.hint.isEmpty && !item.text.isEmpty)
         }
@@ -49,6 +50,7 @@ struct KeyItemCatalogTests {
             case .trainers(let classes):
                 for id in classes { #expect(TrainerCatalog.classes.contains { $0.id == id }, "\(id)") }
             case .raid(let species): #expect(SpecialRaid.all.contains { $0.speciesID == species })
+            case .event(let id): #expect(MythicalEvents.event(id)?.ticket == item.id, "\(item.id)")
             case .badges, .tower, .plates: break
             }
         }

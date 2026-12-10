@@ -418,6 +418,7 @@ final class GameStore: ObservableObject {
         )
         context.insert(mon)
         if isRaidCatch(encounter) { extras.update { $0.raidCatchSpeciesID = nil } }
+        mythicalCaught(encounter)
         forgetEncounter(encounter)
         context.delete(encounter)
         save()
@@ -489,6 +490,7 @@ final class GameStore: ObservableObject {
     func encounterFled() {
         if let encounter = currentEncounter {
             if isRaidCatch(encounter) { extras.update { $0.raidCatchSpeciesID = nil } }
+            mythicalGone(encounter)
             forgetEncounter(encounter)
             context.delete(encounter)
             save()
@@ -510,6 +512,7 @@ final class GameStore: ObservableObject {
         // A seasoned companion helps: +0.5% per level, capped at +20%.
         let levelBonus = min(0.20, 0.005 * Double(activePokemon()?.level ?? 0))
         if isChampionPrize(currentEncounter) { return 1 } // Master Ball
+        if isMythicalEncounter(currentEncounter) { return min(1.0, base + levelBonus + MythicalEvents.ultraBallBonus) }
         let raidBonus = isRaidCatch(currentEncounter) ? GameStore.raidCatchBonus : 0
         return min(1.0, base + levelBonus + raidBonus)
     }
@@ -517,14 +520,17 @@ final class GameStore: ObservableObject {
     /// Total capture attempts for the current encounter.
     func captureAttempts() -> Int {
         if isChampionPrize(currentEncounter) { return 1 }
+        if isMythicalEncounter(currentEncounter) { return MythicalEvents.ultraBalls }
         if isRaidCatch(currentEncounter) { return max(1, extras.state.raidCatchBalls) }
         return CaptureFlowView.baseAttempts
     }
 
     /// The ball thrown at the current encounter: the Champion's legendary gets the
-    /// Master Ball, a beaten raid boss Premier Balls, everything else Poké Balls.
+    /// Master Ball, a Mythical on its island Ultra Balls, a beaten raid boss Premier
+    /// Balls, everything else Poké Balls.
     func captureBallStyle() -> PokeballStyle {
         if isChampionPrize(currentEncounter) { return .master }
+        if isMythicalEncounter(currentEncounter) { return .ultra }
         if isRaidCatch(currentEncounter) { return .premier }
         return .poke
     }

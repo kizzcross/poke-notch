@@ -27,11 +27,13 @@ extension GameStore {
             }
         }
         findKeyItems()
+        mythicalTick()
     }
 
     /// Every minute.
     func bagTick(now: Date = Date()) {
         findKeyItems(now: now)
+        mythicalTick(now: now)
         guard lightStoneDays(now: now) >= LightStoneRules.days else { return }
         Task { await wakeReshiram(now: now) }
     }

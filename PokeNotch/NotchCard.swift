@@ -16,6 +16,8 @@ enum NotchCard: String, CaseIterable {
     case hatch = "expanded-hatch"
     /// A new Champion choosing the region's legend (LegendChoiceView).
     case legendChoice = "expanded-legend-choice"
+    /// A Mythical's island during its event (BirthIslandView).
+    case mythical = "expanded-mythical"
     case encounter = "expanded-encounter"
     case eventDetail = "expanded-event-detail"
     case music = "expanded-music"
@@ -26,11 +28,12 @@ enum NotchCard: String, CaseIterable {
     /// `music` is the PokéGear Radio being open (`NowPlayingService.showsRadio`), not
     /// just music playing: once you go Back to the menu, music never pins the notch.
     static func showing(fighting: Bool, challenge: Bool, evolution: Bool, hatch: Bool, legendChoice: Bool = false,
-                        encounter: Bool, eventDetail: Bool, music: Bool) -> NotchCard {
+                        mythical: Bool = false, encounter: Bool, eventDetail: Bool, music: Bool) -> NotchCard {
         if fighting { return .challenge }
         if evolution { return .evolution }
         if hatch { return .hatch }
         if legendChoice { return .legendChoice }
+        if mythical { return .mythical }
         if challenge { return .challenge }
         if encounter { return .encounter }
         if eventDetail { return .eventDetail }
@@ -40,7 +43,7 @@ enum NotchCard: String, CaseIterable {
     /// A game moment waiting for you (not a meeting, music or the home).
     var isGameMoment: Bool {
         switch self {
-        case .challenge, .evolution, .hatch, .legendChoice, .encounter: true
+        case .challenge, .evolution, .hatch, .legendChoice, .mythical, .encounter: true
         case .eventDetail, .music, .home: false
         }
     }
@@ -49,7 +52,7 @@ enum NotchCard: String, CaseIterable {
     func size(expandedWidth: CGFloat, expandedHeight: CGFloat) -> CGSize {
         let width = max(expandedWidth, CalendarNotchMetrics.expandedSize.width)
         switch self {
-        case .challenge, .home, .legendChoice:
+        case .challenge, .home, .legendChoice, .mythical:
             return CGSize(width: width, height: max(expandedHeight, CalendarNotchMetrics.expandedSize.height,
                                                     FloatingNotchView.pokemonExpandedHeight))
         case .evolution, .hatch, .encounter:
@@ -84,6 +87,8 @@ extension GameStore {
                           hatch: pendingHatch != nil,
                           // After the League's last pages, like an evolution.
                           legendChoice: pendingLegendChoice != nil && battle == nil,
+                          // While its event is on, until the day's visit.
+                          mythical: pendingMythicalEvent() != nil && battle == nil,
                           encounter: currentEncounter != nil,
                           eventDetail: eventDetail,
                           music: music)

@@ -84,6 +84,9 @@ struct BagView: View {
                 BagNote(slug: item.spriteSlug, symbol: item.symbol, name: item.name, text: item.text,
                         label: "Day \(game.lightStoneDays()) of \(LightStoneRules.days)",
                         note: "A day counts when you type \(LightStoneRules.charactersPerDay.formatted()) characters or make a commit.")
+            } else if let ticket = game.ticketNote(item) {
+                BagNote(slug: item.spriteSlug, symbol: item.symbol, name: item.name, text: item.text,
+                        label: ticket.label, note: ticket.note)
             } else {
                 KeyItemDetail(item: item) { info in
                     withAnimation(.easeOut(duration: 0.2)) { scene = info }

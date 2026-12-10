@@ -64,7 +64,7 @@ struct NotchCardTests {
     }
 
     @Test func onlyGameMomentsKeepMeetingsAway() {
-        #expect(NotchCard.allCases.filter(\.isGameMoment) == [.challenge, .evolution, .hatch, .legendChoice, .encounter])
+        #expect(NotchCard.allCases.filter(\.isGameMoment) == [.challenge, .evolution, .hatch, .legendChoice, .mythical, .encounter])
     }
 
     @Test func theBattleIsBiggerThanTheMeeting() {
