@@ -28,6 +28,9 @@
 //  - Manaphy in Samiya, the Sea Temple (Pokémon Ranger and its movie), Manaphy Egg,
 //    on Ocean Days and in Beach Week: bubbles of light float into the temple until
 //    the Sea Crown shines and the egg hatches, as the egg came from Ranger.
+//  - Keldeo in Pledge Grove (Black 2 and White 2), Sword Crest, in Dojo Week and
+//    Thunder Week: follow its hoofprints across the rainy pond while the Swords of
+//    Justice watch, until its horn cuts the rain like a sword.
 //  One visit a day while the event is on; once you catch it, the place is quiet.
 //  Pure value logic — unit tested.
 //
@@ -256,8 +259,25 @@ nonisolated enum MythicalEvents {
             awakening: 3.2),
         preposition: "in")
 
+    static let pledgeGrove = MythicalEvent(
+        id: "pledge-grove", place: "Pledge Grove", speciesID: 647, name: "Keldeo",
+        ticket: "sword-crest", seasons: ["dojo", "thunder"], gone: "galloped off across the water",
+        ritual: MythicalRitual(
+            intro: ["The Sword Crest is shining… It leads you through the rain, across the Moor of Icirrus.",
+                    "At Pledge Grove, hoofprints of light are racing across the water…"],
+            // Hoofprints across the pond and how near (0 = by the far trees).
+            spots: [RitualSpot(0.22, 0.1), RitualSpot(0.7, 0.45), RitualSpot(0.12, 0.85), RitualSpot(0.86, 0.2),
+                    RitualSpot(0.36, 0.6), RitualSpot(0.92, 0.8), RitualSpot(0.58, 0.05)],
+            first: "Touch the hoofprints.",
+            moved: "Something galloped off across the water!",
+            close: "The hoofprints are leading into the grove…",
+            awaken: "The Swords of Justice are watching! A blade of light cuts through the rain…",
+            appeared: "Keldeo leaped out, its horn shining like a sword!",
+            awakening: 3.2),
+        preposition: "in")
+
     static let all = [birthIsland, newmoonIsland, farawayIsland, wishHill, flowerParadise,
-                      libertyGarden, spearPillar, ilexForest, samiya]
+                      libertyGarden, spearPillar, ilexForest, samiya, pledgeGrove]
 
     static func event(_ id: String) -> MythicalEvent? { all.first { $0.id == id } }
 

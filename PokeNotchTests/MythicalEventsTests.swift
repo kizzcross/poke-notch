@@ -20,7 +20,7 @@ struct MythicalEventRulesTests {
 
     @Test func everyEventHasItsDaysTicketAndRitual() throws {
         let events = MythicalEvents.all
-        #expect(events.count == 9)
+        #expect(events.count == 10)
         #expect(Set(events.map(\.id)).count == events.count)
         #expect(Set(events.map(\.speciesID)).count == events.count)
         #expect(Set(events.map(\.ticket)).count == events.count)
@@ -81,6 +81,10 @@ struct MythicalEventRulesTests {
         #expect(MythicalEvents.isOn(manaphy, at: day(6, 7)) && MythicalEvents.isOn(manaphy, at: day(1, 12)))
         #expect(!MythicalEvents.isOn(manaphy, at: day(6, 10)) && !MythicalEvents.isOn(manaphy, at: day(1, 17)))
         #expect(MythicalEvents.whenLine(manaphy) == "the Ocean Days (June 5 to 9) and the Beach Week (January 10 to 16)")
+        // Keldeo in Dojo Week and Thunder Week.
+        let keldeo = MythicalEvents.pledgeGrove
+        #expect(MythicalEvents.isOn(keldeo, at: day(5, 15)) && MythicalEvents.isOn(keldeo, at: day(3, 27)))
+        #expect(!MythicalEvents.isOn(keldeo, at: day(5, 19)) && !MythicalEvents.isOn(keldeo, at: day(3, 23)))
     }
 
     @Test func darkraiComesOnTheNewMoon() {
@@ -216,6 +220,7 @@ struct MythicalRitualTests {
         #expect(SpearPillarTimeline.end == MythicalEvents.spearPillar.ritual.awakening)
         #expect(IlexForestTimeline.end == MythicalEvents.ilexForest.ritual.awakening)
         #expect(SamiyaTimeline.end == MythicalEvents.samiya.ritual.awakening)
+        #expect(PledgeGroveTimeline.end == MythicalEvents.pledgeGrove.ritual.awakening)
     }
 
     @Test func victiniWritesItsVBeforeItComesOut() {
@@ -256,6 +261,18 @@ struct MythicalRitualTests {
         #expect(lamps.allSatisfy { $0.y > layout.crown.y && $0.y < layout.egg.y })
         // Manaphy floats up from the egg.
         #expect(layout.manaphy.y < layout.egg.y)
+    }
+
+    @Test func keldeoLeapsAfterTheBladeOfLight() {
+        typealias T = PledgeGroveTimeline
+        #expect(T.eyesEnd < T.slash && T.slash < T.slashEnd && T.slash <= T.leapStart)
+        #expect(T.leapStart < T.landing && T.landing < T.end && T.clearEnd < T.end)
+        // The rain stops once the blade cuts it, and Keldeo lands on the water.
+        #expect(T.rain(-1) == 1 && T.rain(T.slash) == 1 && T.rain(T.clearEnd) == 0)
+        let layout = PledgeGroveLayout(size: CGSize(width: 500, height: 160))
+        #expect(layout.leap(T.leapStart) == layout.leapFrom && layout.leap(T.landing) == layout.keldeo)
+        #expect(layout.keldeo.y > layout.horizon)
+        for spot in MythicalEvents.pledgeGrove.ritual.spots { #expect(layout.hoof(spot).y > layout.horizon) }
     }
 }
 
