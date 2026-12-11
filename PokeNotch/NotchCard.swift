@@ -16,7 +16,7 @@ enum NotchCard: String, CaseIterable {
     case hatch = "expanded-hatch"
     /// A new Champion choosing the region's legend (LegendChoiceView).
     case legendChoice = "expanded-legend-choice"
-    /// A Mythical's island during its event (BirthIslandView).
+    /// A Mythical's place during its event (MythicalEventView).
     case mythical = "expanded-mythical"
     case encounter = "expanded-encounter"
     case eventDetail = "expanded-event-detail"

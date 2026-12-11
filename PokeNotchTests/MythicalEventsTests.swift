@@ -2,8 +2,8 @@
 //  MythicalEventsTests.swift
 //  PokeNotchTests
 //
-//  Mythical Pokémon only in their events: Birth Island's days, the Aurora Ticket,
-//  one visit a day, the triangle's ritual, and Deoxys for the Ultra Balls.
+//  Mythical Pokémon only in their events: each one's days and ticket, one visit a
+//  day, its ritual, and the Mythical for the Ultra Balls.
 //
 
 import Foundation
@@ -18,18 +18,63 @@ private func day(_ month: Int, _ day: Int, hour: Int = 15, year: Int = 2026) -> 
 struct MythicalEventRulesTests {
     let island = MythicalEvents.birthIsland
 
-    @Test func birthIslandComesWithTheMeteorShowers() {
-        #expect(MythicalEvents.datesLine(island) == "August 11 to 14 and December 12 to 15")
+    @Test func everyEventHasItsDaysTicketAndRitual() throws {
+        let events = MythicalEvents.all
+        #expect(events.count == 5)
+        #expect(Set(events.map(\.id)).count == events.count)
+        #expect(Set(events.map(\.speciesID)).count == events.count)
+        #expect(Set(events.map(\.ticket)).count == events.count)
+        let keys = Set(SeasonalEvents.festivals.map(\.key))
+        for event in events {
+            #expect(PokemonPool.mythicalIDs.contains(event.speciesID), "\(event.name)")
+            #expect(!event.seasons.isEmpty && Set(event.seasons).isSubset(of: keys), "\(event.name)")
+            let ticket = try #require(KeyItems.item(event.ticket), "\(event.name)")
+            #expect(ticket.source == .event(event.id))
+            #expect(ticket.hint == MythicalEvents.ticketHint(event))
+            // Every event comes at least once a year.
+            #expect(MythicalEvents.nextDay(event, after: day(1, 1)) != nil, "\(event.name)")
+            let ritual = event.ritual
+            #expect(!ritual.intro.isEmpty && (5...9).contains(ritual.touches), "\(event.name)")
+            #expect((2...4).contains(ritual.awakening), "\(event.name)")
+            for spot in ritual.spots { #expect((0...1).contains(spot.x) && (0...1).contains(spot.y), "\(event.name)") }
+            // The lines fit the text box.
+            let lines = ritual.intro + [ritual.first, ritual.moved, ritual.close, ritual.awaken, ritual.appeared]
+            for line in lines { #expect(line.count <= 100, "\(event.name): \(line)") }
+            #expect(ritual.appeared.contains(event.name))
+        }
+    }
+
+    @Test func eachOneComesOnItsDays() {
+        #expect(MythicalEvents.whenLine(island) == "the Meteor Shower (August 11 to 14) and the Winter Meteors (December 12 to 15)")
         for (m, d) in [(8, 11), (8, 14), (12, 12), (12, 15)] {
             #expect(MythicalEvents.isOn(island, at: day(m, d)), "\(m)/\(d)")
         }
         for (m, d) in [(8, 10), (8, 15), (12, 11), (12, 16), (2, 27)] {
             #expect(!MythicalEvents.isOn(island, at: day(m, d)), "\(m)/\(d)")
         }
-        // It's the calendar's own meteor showers.
-        let keys = Set(SeasonalEvents.festivals.map(\.key))
-        #expect(Set(island.seasons).isSubset(of: keys))
-        #expect(island.speciesID == 386 && PokemonPool.mythicalIDs.contains(island.speciesID))
+        // Mew on the Partners' Birthday and the Pirate Days, Jirachi at the Star
+        // Festival, Shaymin on Earth Days and at the Blossom Festival.
+        let mew = MythicalEvents.farawayIsland, jirachi = MythicalEvents.wishHill, shaymin = MythicalEvents.flowerParadise
+        #expect(MythicalEvents.isOn(mew, at: day(2, 27)) && MythicalEvents.isOn(mew, at: day(9, 19)))
+        #expect(!MythicalEvents.isOn(mew, at: day(3, 1)) && !MythicalEvents.isOn(mew, at: day(9, 21)))
+        #expect(MythicalEvents.isOn(jirachi, at: day(7, 7)) && !MythicalEvents.isOn(jirachi, at: day(7, 10)))
+        #expect(MythicalEvents.isOn(shaymin, at: day(4, 22)) && MythicalEvents.isOn(shaymin, at: day(9, 25)))
+        #expect(!MythicalEvents.isOn(shaymin, at: day(5, 1)))
+        #expect(MythicalEvents.whenLine(jirachi) == "the Star Festival (July 5 to 9)")
+        #expect(MythicalEvents.ticketHint(mew)
+                == "A gift during the Partners' Birthday (February 26 to 28) and the Pirate Days (September 18 to 20), once you have eight badges.")
+    }
+
+    @Test func darkraiComesOnTheNewMoon() {
+        let darkrai = MythicalEvents.newmoonIsland
+        #expect(MythicalEvents.whenLine(darkrai) == "the New Moon")
+        let start = day(1, 1, year: 2027)
+        let days = (0..<365).map { Calendar.current.date(byAdding: .day, value: $0, to: start)! }
+        let on = days.filter { MythicalEvents.isOn(darkrai, at: $0) }
+        #expect((12...13).contains(on.count))
+        #expect(on.allSatisfy { EventDates.isNewMoon(on: $0, calendar: .current) })
+        // Never on a full moon.
+        #expect(!on.contains { EventDates.isFullMoon(on: $0, calendar: .current) })
     }
 
     @Test func theTicketComesOnceYouHaveEightBadges() throws {
@@ -38,17 +83,20 @@ struct MythicalEventRulesTests {
         #expect(MythicalEvents.ticketsDue(at: day(12, 12), state: state, have: [], unlocked: true) == [island])
         #expect(MythicalEvents.ticketsDue(at: day(12, 12), state: state, have: ["aurora-ticket"], unlocked: true).isEmpty)
         #expect(MythicalEvents.ticketsDue(at: day(12, 20), state: state, have: [], unlocked: true).isEmpty)
+        #expect(MythicalEvents.ticketsDue(at: day(7, 7), state: state, have: [], unlocked: true) == [MythicalEvents.wishHill])
         var caught = state
         caught.caught = [island.id]
         #expect(MythicalEvents.ticketsDue(at: day(8, 12), state: caught, have: [], unlocked: true).isEmpty)
         // Never from progress alone: it's a gift.
-        let ticket = try #require(KeyItems.item("aurora-ticket"))
-        #expect(ticket.source == .event(island.id))
         var progress = BagProgress()
         progress.badges = Set(GymCatalog.all.map(\.id))
-        progress.caught = [386]
-        #expect(!progress.newItems(have: []).contains(ticket))
-        #expect(ticket.spriteSlug == nil)
+        progress.caught = Set(MythicalEvents.all.map(\.speciesID))
+        for event in MythicalEvents.all {
+            let ticket = try #require(KeyItems.item(event.ticket))
+            #expect(!progress.newItems(have: []).contains(ticket), "\(ticket.name)")
+        }
+        #expect(KeyItems.item("aurora-ticket")?.spriteSlug == nil)
+        #expect(KeyItems.item("member-card")?.spriteSlug == "member-card")
     }
 
     @Test func oneVisitADay() {
@@ -73,8 +121,12 @@ struct MythicalEventRulesTests {
     @Test func whenItGetsAwaySaysWhenItComesBack() {
         #expect(MythicalEvents.goneLine(island, at: day(12, 12)) == "Deoxys went back to space. Come back to Birth Island tomorrow!")
         #expect(MythicalEvents.goneLine(island, at: day(12, 15))
-                == "Deoxys went back to space. It may come back on August 11, with the meteor showers.")
+                == "Deoxys went back to space. It may come back on August 11, with the Meteor Shower.")
         #expect(MythicalEvents.nextDay(island, after: day(8, 14)) == Calendar.current.startOfDay(for: day(12, 12)))
+        #expect(MythicalEvents.goneLine(MythicalEvents.farawayIsland, at: day(2, 28))
+                == "Mew ran off into the tall grass. It may come back on September 18, with the Pirate Days.")
+        #expect(MythicalEvents.goneLine(MythicalEvents.wishHill, at: day(7, 9))
+                == "Jirachi went back to sleep. It may come back on July 5, with the Star Festival.")
     }
 
     @Test func savesFromBeforeTheEventsStillOpen() throws {
@@ -88,31 +140,38 @@ struct MythicalEventRulesTests {
     }
 }
 
-struct BirthIslandRitualTests {
-    @Test func touchTheTriangleUntilItShines() {
-        var phase = BirthIslandPhase.arrive(0)
-        #expect(phase.advanced() == .arrive(1))
-        phase = .arrive(BirthIsland.intro.count - 1)
-        #expect(phase.advanced() == .puzzle(0))
-        phase = .puzzle(0)
-        #expect(phase.advanced() == phase)
-        #expect(phase.text == "Touch the triangle.")
-        var spots: [Int] = []
-        for _ in 0..<BirthIsland.touches {
-            spots.append(phase.spot)
-            phase = phase.touched()
+struct MythicalRitualTests {
+    @Test func everyRitualGoesInOrder() {
+        for event in MythicalEvents.all {
+            let ritual = event.ritual
+            var phase = MythicalPhase.arrive(0)
+            #expect(phase.text(ritual) == ritual.intro[0])
+            phase = .arrive(ritual.intro.count - 1)
+            #expect(phase.advanced(ritual) == .puzzle(0))
+            phase = .puzzle(0)
+            #expect(phase.advanced(ritual) == phase)
+            #expect(phase.text(ritual) == ritual.first)
+            var spots: [Int] = []
+            for n in 0..<ritual.touches {
+                spots.append(phase.spot(ritual))
+                #expect(phase.touches(ritual) == n)
+                phase = phase.touched(ritual)
+            }
+            #expect(phase == .awaken, "\(event.name)")
+            #expect(spots == Array(0..<ritual.touches))
+            #expect(phase.text(ritual) == ritual.awaken)
+            #expect(phase.advanced(ritual) == .awaken)
+            #expect(MythicalPhase.puzzle(ritual.touches - 1).text(ritual) == ritual.close)
+            #expect(MythicalPhase.puzzle(1).text(ritual) == ritual.moved)
+            #expect(MythicalPhase.appeared.advanced(ritual) == nil)
+            #expect(MythicalPhase.appeared.spot(ritual) == ritual.touches - 1)
         }
-        #expect(phase == .awaken)
-        #expect(spots == Array(0..<BirthIsland.touches))
-        #expect(phase.advanced() == .awaken)
-        #expect(BirthIslandPhase.appeared.advanced() == nil)
-        #expect(BirthIslandPhase.appeared.text.contains("Deoxys"))
-        // It comes back to the middle before it shines, and every spot is on the island.
-        #expect(BirthIsland.spots.first! == BirthIsland.spots.last!)
-        for spot in BirthIsland.spots { #expect((0...1).contains(spot.x) && (0...1).contains(spot.y)) }
+        // The triangle comes back to the middle before it shines.
+        let spots = MythicalEvents.birthIsland.ritual.spots
+        #expect(spots.first! == spots.last!)
     }
 
-    @Test func theAwakeningIsInOrder() {
+    @Test func theAwakeningsAreInOrder() {
         #expect(BirthIslandTimeline.meteorStart < BirthIslandTimeline.impact)
         #expect(BirthIslandTimeline.impact < BirthIslandTimeline.descentStart)
         #expect(BirthIslandTimeline.descentStart < BirthIslandTimeline.landing)
@@ -121,6 +180,20 @@ struct BirthIslandRitualTests {
         #expect(BirthIslandTimeline.flash(BirthIslandTimeline.impact - 0.1) == 0)
         #expect(BirthIslandTimeline.descent(BirthIslandTimeline.descentStart) == 1)
         #expect(BirthIslandTimeline.descent(BirthIslandTimeline.landing) == 0)
+        #expect(NewmoonTimeline.eyes < NewmoonTimeline.riseStart && NewmoonTimeline.riseStart < NewmoonTimeline.riseEnd)
+        #expect(NewmoonTimeline.gloom(-1) == 0 && NewmoonTimeline.gloom(NewmoonTimeline.end) > 0)
+        #expect(NewmoonTimeline.color(NewmoonTimeline.riseStart) == 0 && NewmoonTimeline.color(NewmoonTimeline.riseEnd) == 1)
+        #expect(FarawayTimeline.bubbleStart < FarawayTimeline.bubbleTop && FarawayTimeline.bubbleTop < FarawayTimeline.pop)
+        #expect(FarawayTimeline.rise(FarawayTimeline.bubbleTop) == 1)
+        #expect(WishHillTimeline.beamStart < WishHillTimeline.open && WishHillTimeline.open < WishHillTimeline.riseEnd)
+        #expect(FlowerParadiseTimeline.glowStart < FlowerParadiseTimeline.popStart
+                && FlowerParadiseTimeline.popStart < FlowerParadiseTimeline.popEnd)
+        // Each scene's timeline is as long as its ritual says.
+        #expect(BirthIslandTimeline.end == MythicalEvents.birthIsland.ritual.awakening)
+        #expect(NewmoonTimeline.end == MythicalEvents.newmoonIsland.ritual.awakening)
+        #expect(FarawayTimeline.end == MythicalEvents.farawayIsland.ritual.awakening)
+        #expect(WishHillTimeline.end == MythicalEvents.wishHill.ritual.awakening)
+        #expect(FlowerParadiseTimeline.end == MythicalEvents.flowerParadise.ritual.awakening)
     }
 }
 
@@ -134,11 +207,14 @@ struct MythicalEventStoreTests {
         store.extras.update { $0.badges = Set(GymCatalog.all.prefix(8).map(\.id)) }
         store.mythicalTick(now: now)
         #expect(store.bag.items["aurora-ticket"] != nil)
+        #expect(store.newsLine()?.title == "A gift arrived: the Aurora Ticket! Birth Island is waiting for you.")
         #expect(store.pendingMythicalEvent(now: now) == MythicalEvents.birthIsland)
         #expect(store.ticketNote(KeyItems.item("aurora-ticket")!, now: now)?.note.contains("waiting") == true)
 
         await store.meetMythical(MythicalEvents.birthIsland, now: now)
         #expect(store.pendingMythicalEvent(now: now) == nil)
+        #expect(store.ticketNote(KeyItems.item("aurora-ticket")!, now: now)?.note
+                == "You've been to Birth Island today. Come back tomorrow!")
         let deoxys = try #require(store.currentEncounter)
         #expect(deoxys.speciesID == 386 && store.isMythicalEncounter(deoxys))
         #expect(store.captureBallStyle() == .ultra)
@@ -157,5 +233,24 @@ struct MythicalEventStoreTests {
         #expect(store.mythical.caught == [MythicalEvents.birthIsland.id])
         #expect(store.pendingMythicalEvent(now: day(12, 14)) == nil)
         #expect(store.extras.state.caughtSpecies.contains(386))
+        #expect(store.ticketNote(KeyItems.item("aurora-ticket")!, now: day(12, 14))?.note
+                == "Deoxys came with you. Birth Island is quiet now.")
+    }
+
+    @Test func flowerParadiseWithOaksLetter() async throws {
+        let (store, _) = try makeStore()
+        store.extras.update { $0.badges = Set(GymCatalog.all.prefix(8).map(\.id)) }
+        let now = day(4, 21, year: 2027)
+        store.mythicalTick(now: now)
+        #expect(store.bag.items["oaks-letter"] != nil)
+        #expect(store.newsLine()?.title == "A gift arrived: Oak's Letter! Flower Paradise is waiting for you.")
+        #expect(store.pendingMythicalEvent(now: now) == MythicalEvents.flowerParadise)
+        let letter = try #require(KeyItems.item("oaks-letter"))
+        #expect(store.ticketNote(letter, now: day(5, 2, year: 2027))?.note
+                == "Flower Paradise opens again on September 22, with the Blossom Festival.")
+        await store.meetMythical(MythicalEvents.flowerParadise, now: now)
+        let shaymin = try #require(store.currentEncounter)
+        #expect(shaymin.speciesID == 492 && store.isMythicalEncounter(shaymin))
+        #expect(store.encounterNote(for: shaymin) == "Met in Flower Paradise")
     }
 }

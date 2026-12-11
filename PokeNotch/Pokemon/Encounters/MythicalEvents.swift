@@ -4,15 +4,59 @@
 //
 //  Mythical Pokémon only come in their events, as in the games (never in the wild
 //  or in raids: PokemonPool.wildLegendaryIDs). While an event is on and you have
-//  eight badges, its ticket arrives as a gift and takes you to the Mythical's
-//  island, where a little ritual from its game calls it. Deoxys is the first: during
-//  the meteor showers the Aurora Ticket takes you to Birth Island (FireRed and
-//  LeafGreen), where a triangle hops around until a meteor falls on it.
-//  One visit a day while the event is on; once you catch it, the island is quiet.
+//  eight badges, its ticket arrives as a gift and takes you to the Mythical's place,
+//  where a little ritual from its game calls it:
+//  - Deoxys on Birth Island (FireRed and LeafGreen), Aurora Ticket, during the
+//    meteor showers: touch the triangle until a meteor falls on it.
+//  - Darkrai on Newmoon Island (Diamond and Pearl), Member Card, on the new moon:
+//    chase the shadow through the forest until the fog gathers in the clearing.
+//  - Mew on Faraway Island (Emerald), Old Sea Map, on the Partners' Birthday and the
+//    Pirate Days: it hides in the tall grass and runs off until you corner it.
+//  - Jirachi on Wish Hill, Comet Shard, at the Star Festival: seven wishes tied to
+//    the bamboo, then the Millennium Comet wakes it. No game had a place for it, so
+//    this one comes from Tanabata and its movie.
+//  - Shaymin in Flower Paradise (Platinum), Oak's Letter, on Earth Days and at the
+//    Blossom Festival: the buds bloom one by one until the whole field is in flower.
+//  One visit a day while the event is on; once you catch it, the place is quiet.
 //  Pure value logic — unit tested.
 //
 
 import Foundation
+
+/// Where the thing you touch stands: across the scene and how deep or high in it
+/// (0…1 each; every scene places them its own way).
+nonisolated struct RitualSpot: Sendable, Equatable {
+    let x: Double
+    let y: Double
+
+    init(_ x: Double, _ y: Double) {
+        self.x = x
+        self.y = y
+    }
+}
+
+/// The little ritual that calls a Mythical: lines on arrival, something to touch
+/// that moves after every touch, and the awakening.
+nonisolated struct MythicalRitual: Sendable, Equatable {
+    /// The arrival's lines.
+    let intro: [String]
+    /// Where the thing to touch stands in turn: one touch each.
+    let spots: [RitualSpot]
+    /// What to touch: "Touch the triangle."
+    let first: String
+    /// After a touch.
+    let moved: String
+    /// The last two touches.
+    let close: String
+    /// While it awakens.
+    let awaken: String
+    /// It stands before you.
+    let appeared: String
+    /// Seconds from the last touch until it stands there (its scene's timeline).
+    let awakening: Double
+
+    var touches: Int { spots.count }
+}
 
 nonisolated struct MythicalEvent: Sendable, Equatable, Identifiable {
     let id: String
@@ -24,10 +68,11 @@ nonisolated struct MythicalEvent: Sendable, Equatable, Identifiable {
     let ticket: String
     /// The calendar events it comes with (SeasonalEvents.festivals keys).
     let seasons: [String]
-    /// What the seasons are called in the lines ("the meteor showers").
-    let seasonName: String
     /// Where it goes when it gets away ("went back to space").
     let gone: String
+    let ritual: MythicalRitual
+    /// "Met on Birth Island", but "Met in Flower Paradise".
+    var preposition = "on"
 }
 
 /// What the save remembers of the Mythical events.
@@ -49,39 +94,133 @@ nonisolated struct MythicalState: Codable, Sendable, Equatable {
 }
 
 nonisolated enum MythicalEvents {
-    static let birthIsland = MythicalEvent(id: "birth-island", place: "Birth Island", speciesID: 386, name: "Deoxys",
-                                           ticket: "aurora-ticket", seasons: ["meteors", "geminids"],
-                                           seasonName: "the meteor showers", gone: "went back to space")
-    static let all = [birthIsland]
+    static let birthIsland = MythicalEvent(
+        id: "birth-island", place: "Birth Island", speciesID: 386, name: "Deoxys",
+        ticket: "aurora-ticket", seasons: ["meteors", "geminids"], gone: "went back to space",
+        ritual: MythicalRitual(
+            intro: ["The Aurora Ticket is glowing… The ship carries you through the night to Birth Island.",
+                    "Shooting stars are falling all over the sky. On top of the island stands a strange triangle."],
+            // Across the island and how far up its slope (0 = the top). It comes back
+            // to the middle before it shines.
+            spots: [RitualSpot(0.5, 0), RitualSpot(0.3, 0.55), RitualSpot(0.7, 0.45), RitualSpot(0.4, 0.25),
+                    RitualSpot(0.62, 0.15), RitualSpot(0.24, 0.75), RitualSpot(0.78, 0.7), RitualSpot(0.5, 0)],
+            first: "Touch the triangle.",
+            moved: "The triangle moved!",
+            close: "The triangle is glowing brighter and brighter…",
+            awaken: "The triangle is shining! Something is falling from the sky…",
+            appeared: "The triangle shattered, and Deoxys came down from space!",
+            awakening: 3.2))
+
+    static let newmoonIsland = MythicalEvent(
+        id: "newmoon-island", place: "Newmoon Island", speciesID: 491, name: "Darkrai",
+        ticket: "member-card", seasons: ["newmoon"], gone: "vanished into the dark",
+        ritual: MythicalRitual(
+            intro: ["The Member Card is glowing… You sleep at the Harbor Inn, and a sailor takes you to Newmoon Island.",
+                    "There's no moon tonight. Deep in the dark forest, a shadow is watching you."],
+            // Across the forest and how near (0 = by the far trees). The last one is
+            // the clearing.
+            spots: [RitualSpot(0.2, 0.35), RitualSpot(0.76, 0.55), RitualSpot(0.34, 0.85), RitualSpot(0.84, 0.2),
+                    RitualSpot(0.14, 0.7), RitualSpot(0.64, 0.15), RitualSpot(0.5, 0.62)],
+            first: "Touch the shadow.",
+            moved: "The shadow slipped away between the trees!",
+            close: "The fog is getting thicker and thicker…",
+            awaken: "The fog is swirling into the clearing! Something is coming out of the dark…",
+            appeared: "Darkrai came out of the darkness!",
+            awakening: 3.0))
+
+    static let farawayIsland = MythicalEvent(
+        id: "faraway-island", place: "Faraway Island", speciesID: 151, name: "Mew",
+        ticket: "old-sea-map", seasons: ["anniversary", "pirate"], gone: "ran off into the tall grass",
+        ritual: MythicalRitual(
+            intro: ["The Old Sea Map is glowing… The ship sails across the sea to Faraway Island.",
+                    "Tall grass covers the whole island. Something in the grass is giggling…"],
+            // Across the grass and how near.
+            spots: [RitualSpot(0.5, 0.3), RitualSpot(0.2, 0.72), RitualSpot(0.8, 0.5), RitualSpot(0.34, 0.15),
+                    RitualSpot(0.68, 0.85), RitualSpot(0.12, 0.38), RitualSpot(0.52, 0.55)],
+            first: "Touch the moving grass.",
+            moved: "It ran off to another patch of grass!",
+            close: "It's running out of places to hide…",
+            awaken: "You cornered it! Something is jumping out of the grass…",
+            appeared: "Mew jumped out of the grass!",
+            awakening: 2.6))
+
+    static let wishHill = MythicalEvent(
+        id: "wish-hill", place: "Wish Hill", speciesID: 385, name: "Jirachi",
+        ticket: "comet-shard", seasons: ["stars"], gone: "went back to sleep",
+        ritual: MythicalRitual(
+            intro: ["The Comet Shard is glowing warm… It shows you the way up to Wish Hill.",
+                    "Bamboo sways under the Milky Way. On top of the hill, a crystal is sleeping."],
+            // Stars across the sky and how low (0 = the top of the sky).
+            spots: [RitualSpot(0.28, 0.3), RitualSpot(0.7, 0.15), RitualSpot(0.2, 0.7), RitualSpot(0.8, 0.55),
+                    RitualSpot(0.42, 0.1), RitualSpot(0.64, 0.62), RitualSpot(0.5, 0.3)],
+            first: "Touch a wishing star.",
+            moved: "Your wish is tied to the bamboo!",
+            close: "The crystal is starting to glow…",
+            awaken: "The Millennium Comet is crossing the sky! The crystal is opening…",
+            appeared: "Jirachi woke up from its thousand-year sleep!",
+            awakening: 3.4))
+
+    static let flowerParadise = MythicalEvent(
+        id: "flower-paradise", place: "Flower Paradise", speciesID: 492, name: "Shaymin",
+        ticket: "oaks-letter", seasons: ["earth", "blossom"], gone: "hid in the flowers",
+        ritual: MythicalRitual(
+            intro: ["Oak's Letter took you to an old stone tablet. You write a message of thanks on it…",
+                    "A path opens across the sea to Flower Paradise. The Gracidea there are still closed."],
+            // Across the meadow and how near.
+            spots: [RitualSpot(0.3, 0.3), RitualSpot(0.64, 0.62), RitualSpot(0.18, 0.82), RitualSpot(0.8, 0.32),
+                    RitualSpot(0.42, 0.72), RitualSpot(0.88, 0.8), RitualSpot(0.52, 0.45)],
+            first: "Touch the flower bud.",
+            moved: "A Gracidea bloomed! Another bud is waiting.",
+            close: "The air is full of the scent of flowers…",
+            awaken: "The whole field is blooming! Something is hiding in the flowers…",
+            appeared: "Shaymin came out of the flowers!",
+            awakening: 2.8),
+        preposition: "in")
+
+    static let all = [birthIsland, newmoonIsland, farawayIsland, wishHill, flowerParadise]
 
     static func event(_ id: String) -> MythicalEvent? { all.first { $0.id == id } }
 
-    /// The Ultra Balls you get to throw at it on its island, and the help they give.
+    /// The Ultra Balls you get to throw at it in its place, and the help they give.
     static let ultraBalls = 5
     static let ultraBallBonus = 0.1
-    /// How long "Later" keeps the island waiting.
+    /// How long "Later" keeps the place waiting.
     static let laterSeconds: TimeInterval = 3600
 
-    /// When it comes: its seasons' days.
-    static func windows(_ event: MythicalEvent) -> [EventWhen] {
-        SeasonalEvents.festivals.filter { event.seasons.contains($0.key) }.map(\.when)
-    }
-
-    /// Its days, as the lines say them: "August 11 to 14 and December 12 to 15".
-    static func datesLine(_ event: MythicalEvent) -> String {
-        let months = DateFormatter()
-        months.locale = Locale(identifier: "en_US")
-        let names = months.monthSymbols ?? []
-        func month(_ n: Int) -> String { names.indices.contains(n - 1) ? names[n - 1] : "\(n)" }
-        return windows(event).compactMap { when -> String? in
-            guard case let .dates(first, last) = when else { return nil }
-            let (m1, d1, m2, d2) = (first / 100, first % 100, last / 100, last % 100)
-            return m1 == m2 ? "\(month(m1)) \(d1) to \(d2)" : "\(month(m1)) \(d1) to \(month(m2)) \(d2)"
-        }.joined(separator: " and ")
+    /// The calendar events it comes with.
+    static func seasons(_ event: MythicalEvent) -> [EventRule] {
+        event.seasons.compactMap { key in SeasonalEvents.festivals.first { $0.key == key } }
     }
 
     static func isOn(_ event: MythicalEvent, at date: Date, calendar: Calendar = .current) -> Bool {
-        windows(event).contains { $0.contains(date, calendar: calendar) }
+        seasons(event).contains { $0.when.contains(date, calendar: calendar) }
+    }
+
+    /// When it comes, as the lines say it: "the Meteor Shower (August 11 to 14) and
+    /// the Winter Meteors (December 12 to 15)".
+    static func whenLine(_ event: MythicalEvent) -> String {
+        seasons(event).map { rule in
+            datesLine(rule.when).map { "the \(rule.name) (\($0))" } ?? "the \(rule.name)"
+        }.joined(separator: " and ")
+    }
+
+    /// The Bag's hint for its ticket.
+    static func ticketHint(_ event: MythicalEvent) -> String {
+        "A gift during \(whenLine(event)), once you have eight badges."
+    }
+
+    /// A season's days: "August 11 to 14" (nil when it isn't a span of dates).
+    static func datesLine(_ when: EventWhen) -> String? {
+        guard case let .dates(first, last) = when else { return nil }
+        let (m1, d1, m2, d2) = (first / 100, first % 100, last / 100, last % 100)
+        return m1 == m2 ? "\(month(m1)) \(d1) to \(d2)" : "\(month(m1)) \(d1) to \(month(m2)) \(d2)"
+    }
+
+    private static func month(_ n: Int) -> String {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US")
+        let names = format.monthSymbols ?? []
+        return names.indices.contains(n - 1) ? names[n - 1] : "\(n)"
     }
 
     /// The events on now whose Mythical still waits for you (nothing before eight badges).
@@ -97,7 +236,7 @@ nonisolated enum MythicalEvents {
         running(at: date, calendar: calendar, state: state, unlocked: unlocked).filter { !have.contains($0.ticket) }
     }
 
-    /// The island open now: its event is on, you hold its ticket, you haven't been
+    /// The place open now: its event is on, you hold its ticket, you haven't been
     /// there today and didn't put it off a moment ago.
     static func open(at date: Date, calendar: Calendar = .current, state: MythicalState,
                      have: Set<String>, unlocked: Bool) -> MythicalEvent? {
@@ -117,85 +256,83 @@ nonisolated enum MythicalEvents {
         return nil
     }
 
-    /// What's said when it gets away: when it comes back.
-    static func goneLine(_ event: MythicalEvent, at date: Date, calendar: Calendar = .current) -> String {
-        let gone = "\(event.name) \(event.gone)."
-        guard let next = nextDay(event, after: date, calendar: calendar) else { return gone }
-        if calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: next).day == 1 {
-            return "\(gone) Come back to \(event.place) tomorrow!"
-        }
+    /// When it's on again after `date`: "tomorrow", or "on February 26, with the
+    /// Partners' Birthday".
+    static func nextLine(_ event: MythicalEvent, after date: Date, calendar: Calendar = .current) -> String? {
+        guard let next = nextDay(event, after: date, calendar: calendar) else { return nil }
+        if calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: next).day == 1 { return "tomorrow" }
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US")
         format.calendar = calendar
         format.timeZone = calendar.timeZone
         format.dateFormat = "MMMM d"
-        return "\(gone) It may come back on \(format.string(from: next)), with \(event.seasonName)."
+        let season = seasons(event).first { $0.when.contains(next, calendar: calendar) }
+        return "on \(format.string(from: next))" + (season.map { ", with the \($0.name)" } ?? "")
     }
-}
 
-// MARK: - Birth Island
-
-/// Birth Island's ritual, as in FireRed and LeafGreen: touch the triangle and it
-/// hops somewhere else on the island, until it shines and a meteor falls on it.
-nonisolated enum BirthIsland {
-    /// Where the triangle stands in turn: across the island (0…1) and how far up its
-    /// slope (0 = the top).
-    static let spots: [(x: Double, y: Double)] = [
-        (0.50, 0.0), (0.30, 0.55), (0.70, 0.45), (0.40, 0.25),
-        (0.62, 0.15), (0.24, 0.75), (0.78, 0.7), (0.50, 0.0),
-    ]
-    /// Touches before it shines.
-    static var touches: Int { spots.count }
-
-    static let intro = [
-        "The Aurora Ticket is glowing… The ship carries you through the night to Birth Island.",
-        "Shooting stars are falling all over the sky. On top of the island stands a strange triangle.",
-    ]
+    /// What's said when it gets away: when it comes back.
+    static func goneLine(_ event: MythicalEvent, at date: Date, calendar: Calendar = .current) -> String {
+        let gone = "\(event.name) \(event.gone)."
+        guard let next = nextLine(event, after: date, calendar: calendar) else { return gone }
+        return next == "tomorrow" ? "\(gone) Come back to \(event.place) tomorrow!" : "\(gone) It may come back \(next)."
+    }
 }
 
 /// Where the visit is. Pure value logic.
-nonisolated enum BirthIslandPhase: Equatable, Sendable {
+nonisolated enum MythicalPhase: Equatable, Sendable {
     /// The arrival's lines.
     case arrive(Int)
-    /// Touching the triangle (touches so far).
+    /// Touching the thing that moves (touches so far).
     case puzzle(Int)
-    /// It shines, the meteor falls and Deoxys comes down.
+    /// The ritual is done and the Mythical is coming.
     case awaken
-    /// Deoxys stands on the island: Next and it's the wild battle.
+    /// It stands there: Fight, and it's the wild battle.
     case appeared
 
-    var text: String {
+    func text(_ ritual: MythicalRitual) -> String {
         switch self {
-        case let .arrive(line): BirthIsland.intro[min(max(0, line), BirthIsland.intro.count - 1)]
-        case .puzzle(0): "Touch the triangle."
-        case let .puzzle(n) where n >= BirthIsland.touches - 2: "The triangle is glowing brighter and brighter…"
-        case .puzzle: "The triangle moved!"
-        case .awaken: "The triangle is shining! Something is falling from the sky…"
-        case .appeared: "The triangle shattered, and Deoxys came down from space!"
+        case let .arrive(line): ritual.intro[min(max(0, line), ritual.intro.count - 1)]
+        case .puzzle(0): ritual.first
+        case let .puzzle(n) where n >= ritual.touches - 2: ritual.close
+        case .puzzle: ritual.moved
+        case .awaken: ritual.awaken
+        case .appeared: ritual.appeared
         }
     }
 
-    /// The triangle was touched.
-    func touched() -> BirthIslandPhase {
+    /// It was touched.
+    func touched(_ ritual: MythicalRitual) -> MythicalPhase {
         guard case let .puzzle(n) = self else { return self }
-        return n + 1 < BirthIsland.touches ? .puzzle(n + 1) : .awaken
+        return n + 1 < ritual.touches ? .puzzle(n + 1) : .awaken
     }
 
-    /// Tapping the text box or Next: the next line (nil = Deoxys is met). The puzzle
-    /// waits for the triangle, and the awakening for its animation.
-    func advanced() -> BirthIslandPhase? {
+    /// Tapping the text box or Next: the next line (nil = the Mythical is met). The
+    /// puzzle waits for the touches, and the awakening for its animation.
+    func advanced(_ ritual: MythicalRitual) -> MythicalPhase? {
         switch self {
-        case let .arrive(line): line + 1 < BirthIsland.intro.count ? .arrive(line + 1) : .puzzle(0)
+        case let .arrive(line): line + 1 < ritual.intro.count ? .arrive(line + 1) : .puzzle(0)
         case .puzzle, .awaken: self
         case .appeared: nil
         }
     }
 
-    /// Where the triangle stands now.
-    var spot: Int {
-        if case let .puzzle(n) = self { return min(n, BirthIsland.spots.count - 1) }
-        return phaseIsBefore ? 0 : BirthIsland.spots.count - 1
+    /// Where the thing to touch stands now (ritual.spots).
+    func spot(_ ritual: MythicalRitual) -> Int {
+        switch self {
+        case .arrive: 0
+        case let .puzzle(n): min(n, ritual.touches - 1)
+        case .awaken, .appeared: ritual.touches - 1
+        }
     }
 
-    private var phaseIsBefore: Bool { if case .arrive = self { true } else { false } }
+    /// Touches made so far (all of them once it awakens).
+    func touches(_ ritual: MythicalRitual) -> Int {
+        switch self {
+        case .arrive: 0
+        case let .puzzle(n): n
+        case .awaken, .appeared: ritual.touches
+        }
+    }
+
+    var isPuzzle: Bool { if case .puzzle = self { true } else { false } }
 }

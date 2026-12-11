@@ -3,8 +3,8 @@
 //  PokeNotch
 //
 //  The Mythical events in play (rules: MythicalEvents.swift). While one is on, its
-//  ticket arrives in the Bag; opening the notch takes you to the island
-//  (BirthIslandView), and its ritual ends in a wild battle thrown with Ultra Balls.
+//  ticket arrives in the Bag; opening the notch takes you to its place
+//  (MythicalEventView), and its ritual ends in a wild battle thrown with Ultra Balls.
 //  If it gets away it comes back the next day of the event.
 //
 
@@ -41,7 +41,9 @@ extension GameStore {
                 $0.bag.unseen.insert(event.ticket)
             }
         }
-        announce("A gift arrived: the \(ticket.name)! \(event.place) is waiting for you.", icon: "ticket.fill",
+        // "the Aurora Ticket", but "Oak's Letter".
+        let named = ticket.name.contains("'") ? ticket.name : "the \(ticket.name)"
+        announce("A gift arrived: \(named)! \(event.place) is waiting for you.", icon: "ticket.fill",
                  for: 3600, now: now)
         objectWillChange.send()
         Log.pokemon.info("mythical event: \(event.id, privacy: .public) ticket given")
@@ -76,7 +78,7 @@ extension GameStore {
                                                       roll: Double.random(in: 0..<1)))
         // That was the day's visit: the island closes as the battle opens.
         extras.update {
-            $0.encounterNotes[encounter.uuid.uuidString] = "Met on \(event.place)"
+            $0.encounterNotes[encounter.uuid.uuidString] = "Met \(event.preposition) \(event.place)"
             $0.mythical.visited[event.id] = EventDates.dayNumber(of: now, calendar: .current)
         }
         markSeen(event.speciesID)
@@ -108,18 +110,21 @@ extension GameStore {
         announce(MythicalEvents.goneLine(event, at: now), icon: "sparkles", now: now)
     }
 
-    /// What the ticket's page says about its island.
+    /// What the ticket's page says about its place.
     func ticketNote(_ item: KeyItem, now: Date = Date()) -> (label: String, note: String)? {
         guard case let .event(id) = item.source, let event = MythicalEvents.event(id) else { return nil }
         if mythical.caught.contains(event.id) {
-            return (event.place, "\(event.name) came with you. The island is quiet now.")
+            return (event.place, "\(event.name) came with you. \(event.place) is quiet now.")
         }
+        let next = MythicalEvents.nextLine(event, after: now)
         guard MythicalEvents.isOn(event, at: now) else {
-            return (event.place, "The ship only sails during \(event.seasonName): \(MythicalEvents.datesLine(event)).")
+            return (event.place, next.map { "\(event.place) opens again \($0)." }
+                ?? "\(event.place) opens during \(MythicalEvents.whenLine(event)).")
         }
         if mythical.visited[event.id] == EventDates.dayNumber(of: now, calendar: .current) {
-            return (event.place, "You've been to \(event.place) today. Come back tomorrow while \(event.seasonName) last.")
+            let again = next == "tomorrow" ? "Come back tomorrow!" : next.map { "It opens again \($0)." } ?? ""
+            return (event.place, "You've been to \(event.place) today. \(again)")
         }
-        return (event.place, "\(event.place) is waiting for you today. Open the notch to sail there.")
+        return (event.place, "\(event.place) is waiting for you today. Open the notch to go there.")
     }
 }

@@ -1,12 +1,12 @@
 //
-//  BirthIslandView.swift
+//  BirthIslandScene.swift
 //  PokeNotch
 //
 //  Birth Island during the meteor showers (MythicalEvents): a night sky full of
 //  shooting stars and an aurora, the island in the sea, and on it the triangle from
 //  FireRed and LeafGreen. Touch it and it hops somewhere else; after the last touch
 //  it shines, a meteor falls on it, it shatters and Deoxys comes down from space.
-//  Next, and it's the wild battle (Ultra Balls).
+//  Fight, and it's the wild battle (MythicalEventView).
 //
 
 import SwiftUI
@@ -48,195 +48,57 @@ struct BirthIslandLayout {
     /// The triangle's height.
     var triangle: CGFloat { max(20, size.height * 0.22) }
 
-    /// The foot of the triangle at spot `i` (BirthIsland.spots).
-    func spot(_ i: Int) -> CGPoint {
-        let s = BirthIsland.spots[min(max(0, i), BirthIsland.spots.count - 1)]
-        return CGPoint(x: topCenter.x + (s.x - 0.5) * topRadii.width * 2 * 0.8,
-                       y: topCenter.y - topRadii.height * 0.35 + s.y * topRadii.height * 1.05)
+    /// The foot of the triangle at a spot of the ritual.
+    func spot(_ s: RitualSpot) -> CGPoint {
+        CGPoint(x: topCenter.x + (s.x - 0.5) * topRadii.width * 2 * 0.8,
+                y: topCenter.y - topRadii.height * 0.35 + s.y * topRadii.height * 1.05)
     }
 }
-
-struct BirthIslandView: View {
-    let event: MythicalEvent
-    let loadSprite: (Int) async -> String?
-    let onLater: () -> Void
-    let onMeet: () async -> Void
-    let onCry: () -> Void
-
-    @State private var phase: BirthIslandPhase
-    @State private var awakenedAt: Date?
-    @State private var spritePath: String?
-    @State private var finishing = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    /// `phase` and `awakenedAt` start somewhere else only for previews and snapshots.
-    init(event: MythicalEvent, phase: BirthIslandPhase = .arrive(0), awakenedAt: Date? = nil, spritePath: String? = nil,
-         loadSprite: @escaping (Int) async -> String?, onLater: @escaping () -> Void,
-         onMeet: @escaping () async -> Void, onCry: @escaping () -> Void) {
-        self.event = event
-        self.loadSprite = loadSprite
-        self.onLater = onLater
-        self.onMeet = onMeet
-        self.onCry = onCry
-        _phase = State(initialValue: phase)
-        _awakenedAt = State(initialValue: awakenedAt)
-        _spritePath = State(initialValue: spritePath)
-    }
-
-    var body: some View {
-        VStack(spacing: 6) {
-            header
-            BirthIslandScene(phase: phase, awakenedAt: awakenedAt, spritePath: spritePath,
-                             reduced: reduceMotion, onTouch: touch)
-                .frame(maxHeight: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x7FA3FF), lineWidth: 2))
-                .overlay(RoundedRectangle(cornerRadius: 8).inset(by: 2)
-                    .strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
-
-            PokeCommandRow(height: 44) {
-                PokeDialogBox(text: phase.text, hasMore: phase.advanced() != phase, light: true, onAdvance: advance)
-            } commands: {
-                commands
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.bottom, 12)
-        .task { if spritePath == nil { spritePath = await loadSprite(event.speciesID) } }
-        .task(id: awakenedAt) { await awaken() }
-    }
-
-    private var header: some View {
-        HStack(spacing: 5) {
-            PokeArrow(size: 6)
-            Text(event.place.uppercased())
-                .font(.poke(10)).tracking(0.3)
-                .foregroundStyle(PokeUI.gold)
-                .pokeTextShadow()
-            Text("Aurora Ticket")
-                .font(.poke(10))
-                .foregroundStyle(PokeUI.text)
-                .pokeTextShadow()
-            Spacer(minLength: 0)
-        }
-        .frame(height: 14)
-    }
-
-    @ViewBuilder private var commands: some View {
-        switch phase {
-        case .arrive:
-            Button("Later", action: onLater)
-                .buttonStyle(.gameSecondary(compact: true))
-                .help("Birth Island waits for you today")
-            Button("Next", action: advance)
-                .buttonStyle(.gameSecondary(compact: true))
-        case .puzzle:
-            Button("Later", action: onLater)
-                .buttonStyle(.gameSecondary(compact: true))
-                .help("Birth Island waits for you today")
-        case .awaken:
-            Button("Next", action: {})
-                .buttonStyle(.gameSecondary(compact: true))
-                .disabled(true)
-        case .appeared:
-            Button("Fight", action: advance)
-                .buttonStyle(.game(PokeGameColors.fight, compact: true))
-                .disabled(finishing)
-        }
-    }
-
-    private func touch() {
-        guard case .puzzle = phase else { return }
-        let next = phase.touched()
-        withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.6)) { phase = next }
-        if next == .awaken { awakenedAt = Date() }
-    }
-
-    private func advance() {
-        guard !finishing else { return }
-        if let next = phase.advanced() {
-            phase = next
-        } else {
-            finishing = true
-            Task { await onMeet() }
-        }
-    }
-
-    /// The meteor falls; Deoxys lands, cries, and waits.
-    private func awaken() async {
-        guard let start = awakenedAt, phase == .awaken else { return }
-        let end = reduceMotion ? 0.8 : BirthIslandTimeline.end
-        let left = end - Date().timeIntervalSince(start)
-        if left > 0 { try? await Task.sleep(for: .milliseconds(Int(left * 1000))) }
-        guard !Task.isCancelled, phase == .awaken else { return }
-        onCry()
-        phase = .appeared
-    }
-}
-
-// MARK: - The scene
 
 /// The night, the island, the triangle and, after the awakening, Deoxys.
-private struct BirthIslandScene: View {
-    let phase: BirthIslandPhase
-    let awakenedAt: Date?
-    let spritePath: String?
-    let reduced: Bool
-    let onTouch: () -> Void
+struct BirthIslandScene: View {
+    let scene: RitualScene
 
     var body: some View {
-        GeometryReader { geo in
-            let layout = BirthIslandLayout(size: geo.size)
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduced && phase != .awaken)) { context in
-                let now = context.date.timeIntervalSinceReferenceDate
-                let t = awakenedAt.map { context.date.timeIntervalSince($0) } ?? (phase == .appeared ? 99 : -1)
-                ZStack(alignment: .topLeading) {
-                    Canvas { ctx, size in
-                        let draw = BirthIslandPainter(ctx: ctx, layout: layout, now: reduced ? 0 : now, t: t,
-                                                      phase: phase, reduced: reduced)
-                        draw.night()
-                        draw.island()
-                        draw.awakening()
-                    }
-                    triangle(layout, now: now, t: t)
-                    deoxys(layout, t: t)
-                    Color.white.opacity(BirthIslandTimeline.flash(reduced ? max(t, BirthIslandTimeline.impact + 0.3) : t))
-                        .allowsHitTesting(false)
+        RitualClock(scene: scene) { size, now, t in
+            let layout = BirthIslandLayout(size: size)
+            ZStack(alignment: .topLeading) {
+                Canvas { ctx, _ in
+                    let draw = BirthIslandPainter(ctx: ctx, layout: layout, now: now, t: t, last: scene.last,
+                                                  reduced: scene.reduced)
+                    draw.night()
+                    draw.island()
+                    draw.awakening()
                 }
+                triangle(layout, now: now, t: t)
+                deoxys(layout, t: t)
+                Color.white.opacity(BirthIslandTimeline.flash(t))
+                    .allowsHitTesting(false)
             }
         }
     }
 
     /// Touchable until the meteor hits it.
     @ViewBuilder private func triangle(_ layout: BirthIslandLayout, now: Double, t: Double) -> some View {
-        if phase != .appeared, t < BirthIslandTimeline.impact {
-            let foot = layout.spot(phase.spot)
+        if scene.phase != .appeared, t < BirthIslandTimeline.impact {
+            let foot = layout.spot(scene.spot)
             let size = layout.triangle
-            let touches: Double = if case let .puzzle(n) = phase { Double(n) } else { phase == .awaken ? 8 : 0 }
-            let glow = min(1, touches / Double(BirthIsland.touches) + max(0, t) / BirthIslandTimeline.impact)
-            let bob = reduced ? 0 : sin(now * 2.4) * 1.5
-            let shake = t > 0 && !reduced ? sin(now * 60) * 1.2 * min(1, t) : 0
+            let glow = min(1, scene.progress + max(0, t) / BirthIslandTimeline.impact)
+            let bob = sin(now * 2.4) * 1.5
+            let shake = t > 0 && !scene.reduced ? sin(now * 60) * 1.2 * min(1, t) : 0
             let shine = t > 0 ? min(1, t / BirthIslandTimeline.impact) : 0
-            Button(action: onTouch) {
-                TriangleStone(glow: glow, pulse: reduced ? 0.5 : 0.5 + 0.5 * sin(now * (3 + glow * 6)), shine: shine)
-                    .frame(width: size * 1.6, height: size * 1.4)
-                    .contentShape(Rectangle())
+            RitualTouch(scene: scene, at: CGPoint(x: foot.x + shake, y: foot.y - size * 0.62 + bob),
+                        size: CGSize(width: size * 1.6, height: size * 1.4), name: "Strange triangle") {
+                TriangleStone(glow: glow, pulse: 0.5 + 0.5 * sin(now * (3 + glow * 6)), shine: shine)
             }
-            .buttonStyle(.plain)
-            .disabled(!(phase.isPuzzle))
-            .id(phase.spot)
-            .transition(.scale(scale: 0.2).combined(with: .opacity))
-            .position(x: foot.x + shake, y: foot.y - size * 0.62 + bob)
-            .accessibilityLabel("Strange triangle")
-            .accessibilityHint(phase.isPuzzle ? "Touch it" : "")
         }
     }
 
     /// Deoxys coming down from space and standing where the triangle was.
     @ViewBuilder private func deoxys(_ layout: BirthIslandLayout, t: Double) -> some View {
-        if t >= BirthIslandTimeline.descentStart || phase == .appeared {
-            let fall = phase == .appeared ? 0 : BirthIslandTimeline.descent(reduced ? 9 : t)
-            let foot = layout.spot(BirthIsland.spots.count - 1)
+        if t >= BirthIslandTimeline.descentStart || scene.phase == .appeared {
+            let fall = scene.phase == .appeared ? 0 : BirthIslandTimeline.descent(t)
+            let foot = layout.spot(scene.last)
             let size = layout.size.height * 0.62
             ZStack(alignment: .bottom) {
                 Ellipse()
@@ -245,7 +107,7 @@ private struct BirthIslandScene: View {
                     .frame(width: size * 1.2, height: size * 1.1)
                     .offset(y: -size * 0.1)
                     .opacity(1 - fall * 0.5)
-                SpriteImage(path: spritePath, size: size, grounded: true)
+                SpriteImage(path: scene.spritePath, size: size, grounded: true)
             }
             .frame(width: size * 1.3, height: size * 1.2, alignment: .bottom)
             .position(x: foot.x, y: foot.y - size * 0.6 - fall * layout.size.height * 1.1)
@@ -253,10 +115,6 @@ private struct BirthIslandScene: View {
             .allowsHitTesting(false)
         }
     }
-}
-
-private extension BirthIslandPhase {
-    var isPuzzle: Bool { if case .puzzle = self { true } else { false } }
 }
 
 /// The triangle: a stone of pale blue light, glowing more with every touch.
@@ -323,18 +181,14 @@ private struct BirthIslandPainter {
     let now: Double
     /// Seconds since the awakening (negative before).
     let t: Double
-    let phase: BirthIslandPhase
+    /// Where Deoxys comes down.
+    let last: RitualSpot
     let reduced: Bool
 
     private var w: CGFloat { layout.size.width }
     private var h: CGFloat { layout.size.height }
 
-    /// A steady pseudo-random number in 0..<1 for `i`.
-    private func rand(_ i: Int, _ salt: Int = 0) -> Double {
-        var x = UInt64(truncatingIfNeeded: i &* 2_654_435_761 &+ salt &* 40_503 &+ 12_345)
-        x ^= x >> 13; x = x &* 0x5851_F42D_4C95_7F2D; x ^= x >> 29
-        return Double(x % 10_000) / 10_000
-    }
+    private func rand(_ i: Int, _ salt: Int = 0) -> Double { SceneNoise.rand(i, salt) }
 
     func night() {
         let sky = Path(CGRect(x: 0, y: 0, width: w, height: layout.horizon + 1))
@@ -517,7 +371,7 @@ private struct BirthIslandPainter {
     /// The big meteor, the impact and the triangle's shards.
     func awakening() {
         guard t > 0 else { return }
-        let foot = layout.spot(BirthIsland.spots.count - 1)
+        let foot = layout.spot(last)
         let target = CGPoint(x: foot.x, y: foot.y - layout.triangle * 0.6)
         if !reduced, t >= BirthIslandTimeline.meteorStart, t < BirthIslandTimeline.impact {
             let p = (t - BirthIslandTimeline.meteorStart) / (BirthIslandTimeline.impact - BirthIslandTimeline.meteorStart)

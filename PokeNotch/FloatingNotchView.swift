@@ -956,11 +956,11 @@ struct FloatingNotchView: View {
             }
         case "expanded-mythical":
             if let event = game.pendingMythicalEvent() {
-                BirthIslandView(event: event,
-                                loadSprite: { id in await game.legendSpritePath(id: id) },
-                                onLater: { game.putOffMythicalEvent(); appState.collapse() },
-                                onMeet: { await game.meetMythical(event) },
-                                onCry: { game.playCry(pokemonID: event.speciesID, volume: 0.45) })
+                MythicalEventView(event: event,
+                                  loadSprite: { id in await game.legendSpritePath(id: id) },
+                                  onLater: { game.putOffMythicalEvent(); appState.collapse() },
+                                  onMeet: { await game.meetMythical(event) },
+                                  onCry: { game.playCry(pokemonID: event.speciesID, volume: 0.45) })
                     .id(event.id)
                     .padding(.top, Self.pokemonTopInset)
             }
