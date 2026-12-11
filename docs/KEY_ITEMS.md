@@ -50,11 +50,15 @@ You also get the items for what you did before the Bag existed, such as badges, 
 
 ## Event tickets
 
-Mythical Pokémon don't show up in the wild. Each one comes in its own event, as in the games. While the event is on and you have eight badges, its ticket arrives in your Bag. Open the notch to go to its island. You can go once a day, and the ticket's page in the Bag tells you when the island is open.
+Mythical Pokémon don't show up in the wild. Each one comes in its own event, as in the games. While the event is on and you have eight badges, its ticket arrives in your Bag. Open the notch to go there. You can go once a day, and the ticket's page in the Bag tells you when the place opens again.
 
 | Ticket | Takes you to | When | Who waits there |
 | --- | --- | --- | --- |
 | Aurora Ticket | Birth Island | The meteor showers: August 11 to 14 and December 12 to 15 | Deoxys. Touch the triangle until a meteor falls on it, then catch Deoxys with five Ultra Balls |
+| Member Card | Newmoon Island | The day of every new moon | Darkrai. Touch the shadow between the trees until the fog gathers in the clearing |
+| Old Sea Map | Faraway Island | The Partners' Birthday (February 26 to 28) and the Pirate Days (September 18 to 20) | Mew. Touch the rustling grass until you corner it |
+| Comet Shard | Wish Hill | The Star Festival: July 5 to 9 | Jirachi. Touch seven wishing stars, and the Millennium Comet wakes it |
+| Oak's Letter | Flower Paradise | Earth Days (April 20 to 24) and the Blossom Festival (September 22 to 28) | Shaymin. Touch the glowing buds until the whole field blooms |
 
 ## Not in the Bag
 

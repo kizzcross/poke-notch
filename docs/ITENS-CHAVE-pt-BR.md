@@ -50,11 +50,15 @@ Você também ganha os itens do que já fez antes de a mochila existir, como ins
 
 ## Tickets de evento
 
-Os Pokémon míticos não aparecem na natureza. Cada um vem no seu próprio evento, como nos jogos. Enquanto o evento estiver acontecendo e você tiver oito insígnias, o ticket dele chega na mochila. Abra o notch para ir até a ilha. Dá para ir uma vez por dia, e a página do ticket na mochila diz quando a ilha está aberta.
+Os Pokémon míticos não aparecem na natureza. Cada um vem no seu próprio evento, como nos jogos. Enquanto o evento estiver acontecendo e você tiver oito insígnias, o ticket dele chega na mochila. Abra o notch para ir até lá. Dá para ir uma vez por dia, e a página do ticket na mochila diz quando o lugar abre de novo.
 
 | Ticket | Leva para | Quando | Quem espera lá |
 | --- | --- | --- | --- |
 | Aurora Ticket | Birth Island | Nas chuvas de meteoros: de 11 a 14 de agosto e de 12 a 15 de dezembro | Deoxys. Toque no triângulo até um meteoro cair nele, e depois capture o Deoxys com cinco Ultra Balls |
+| Member Card | Newmoon Island | No dia de cada lua nova | Darkrai. Toque na sombra entre as árvores até a névoa se juntar na clareira |
+| Old Sea Map | Faraway Island | No Partners' Birthday (de 26 a 28 de fevereiro) e nos Pirate Days (de 18 a 20 de setembro) | Mew. Toque no mato que se mexe até encurralar ele |
+| Comet Shard | Wish Hill | No Star Festival: de 5 a 9 de julho | Jirachi. Toque em sete estrelas dos desejos, e o Millennium Comet acorda ele |
+| Oak's Letter | Flower Paradise | Nos Earth Days (de 20 a 24 de abril) e no Blossom Festival (de 22 a 28 de setembro) | Shaymin. Toque nos botões que brilham até o campo inteiro florir |
 
 ## O que não está na mochila
 

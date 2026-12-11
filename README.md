@@ -54,7 +54,7 @@
 - **The League comes back stronger.** Your first battle against a Gym Leader, the Elite Four or a Champion is the one from their game. Beat them, and they return with six Pokémon of their type and an ace that Mega Evolves, like Falkner's Mega Pidgeot and Cynthia's Mega Garchomp. In Galar, the ace Dynamaxes.
 - **A new cup drawn every two weeks, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
 - **EXP exactly like Pokémon X & Y.** Every Pokémon you defeat pays your party right away, with the games' own formula and numbers. Whoever fought it gets it all and the rest of the party gets half, thanks to the Exp. Share. After the battle, a window shows what each Pokémon earned.
-- **Mythical events, like in the games.** Mythical Pokémon never show up in the wild. They come in their own events. During the meteor showers, the Aurora Ticket arrives in your Bag and takes you to Birth Island, where a strange triangle hops around until a meteor falls on it and Deoxys comes down from space.
+- **Mythical events, like in the games.** Mythical Pokémon never show up in the wild. They come in their own events, each with its own ticket and its own place. During the meteor showers, the Aurora Ticket takes you to Birth Island, where a meteor falls on a strange triangle and Deoxys comes down from space. On the new moon, Darkrai waits on Newmoon Island. Mew hides in the grass of Faraway Island, Jirachi sleeps on Wish Hill during the Star Festival, and Shaymin hides among the flowers of Flower Paradise.
 - **Your legend for winning the League.** Become Champion and choose one of the region's legends, like you chose your starter: Ho-Oh or Lugia, Reshiram or Zekrom. Win a rematch and the other one is yours too.
 - **Your own gym after the League.** Beat a region's League and found a gym there. Challengers arrive while you work, and you climb from Gym Leader to the Elite Four and Champion.
 - **A fighter's career.** Every League fight goes on your record, like a UFC fighter's. Win to get famous, from Rookie to World Star to Legend, and climb a world ranking with every Gym Leader, Elite Four member and Champion from all eight regions.
@@ -153,9 +153,19 @@ The Battle Tower and battles with friends give no EXP, like the Battle Maison an
 - **Mythical Pokémon only come in their events,** like in the games. Mew, Jirachi, Deoxys and the others never show up in the wild or in raids.
 - **Your save carries over.** The Pokémon you already caught keep their levels, and a wild Pokémon still waiting in the notch gets a fair level when it shows up.
 
-#### Mythical events: Deoxys on Birth Island
+#### Mythical events
 
-In the games, you never found a Mythical Pokémon in the grass. A ticket came during an event and took you to a faraway island. PokeNotch does the same. During the meteor showers (August 11 to 14 and December 12 to 15), once you have eight badges, the **Aurora Ticket** arrives in your Bag. Open the notch and the ship takes you to Birth Island, as in FireRed and LeafGreen.
+In the games, you never found a Mythical Pokémon in the grass. A ticket came during an event and took you to a faraway place. PokeNotch does the same. Once you have eight badges, each event's ticket arrives in your Bag while the event is on. Open the notch and you go there. Each place has a little ritual from its game, and after it the Mythical stands before you, with five Ultra Balls to catch it. If it gets away, come back the next day of the event. You can visit once a day, and once you catch it, the place is quiet.
+
+| Mythical | Ticket | Place | When |
+| --- | --- | --- | --- |
+| Deoxys | Aurora Ticket | Birth Island | The meteor showers: August 11 to 14 and December 12 to 15 |
+| Darkrai | Member Card | Newmoon Island | The day of every new moon |
+| Mew | Old Sea Map | Faraway Island | The Partners' Birthday (February 26 to 28) and the Pirate Days (September 18 to 20) |
+| Jirachi | Comet Shard | Wish Hill | The Star Festival: July 5 to 9 |
+| Shaymin | Oak's Letter | Flower Paradise | Earth Days (April 20 to 24) and the Blossom Festival (September 22 to 28) |
+
+**Deoxys on Birth Island.** During the meteor showers, the ship takes you to Birth Island, as in FireRed and LeafGreen.
 
 Shooting stars fall all over the sky, and on top of the island stands a strange triangle. Touch it and it hops somewhere else. Keep touching it until it shines, and a meteor falls on it. The triangle shatters, and Deoxys comes down from space. You get five Ultra Balls to catch it. If it gets away, come back the next day while the meteors still fall. You can visit once a day, and once you catch it, the island is quiet.
 
@@ -169,6 +179,33 @@ Shooting stars fall all over the sky, and on top of the island stands a strange 
     <td align="center"><b>The triangle:</b> touch it, and it hops somewhere else on the island.</td>
     <td align="center"><b>The meteor:</b> after the last touch, it shines and a meteor falls on it.</td>
     <td align="center"><b>Deoxys:</b> it comes down from space, and you get five Ultra Balls.</td>
+  </tr>
+</table>
+
+**Darkrai on Newmoon Island.** As in Diamond and Pearl, you fall asleep at the Harbor Inn in Canalave City, and a sailor takes you to Newmoon Island. There's no moon in the sky. A shadow with one cold blue eye watches you from between the trees, and every time you touch it, it slips away somewhere else while the fog grows thicker. At last the fog swirls into the clearing, an eye opens in the dark, and Darkrai comes out of it.
+
+**Mew on Faraway Island.** As in Emerald, the Old Sea Map takes you to an island covered in tall grass. One patch is rustling, with a pink tail peeking out. Touch it and it runs off to another patch, until you corner it. Then a pink bubble rises out of the grass and pops, and Mew floats there.
+
+**Jirachi on Wish Hill.** No game had a place for Jirachi, so this one comes from Tanabata and its movie. The Milky Way shines over a dark hill, with bamboo on either side and a crystal on the hilltop. Touch a wishing star, and your wish is tied to the bamboo as a paper strip. After the seventh wish, the Millennium Comet crosses the sky, the crystal opens, and Jirachi wakes up from its thousand-year sleep.
+
+**Shaymin in Flower Paradise.** As in Platinum, Oak's Letter takes you to the stone tablet on Route 224. You write a message of thanks on it, and a path opens across the sea to Flower Paradise, where the Gracidea are still closed. Touch a glowing bud and it blooms, and the next one starts to glow. After the last one the whole field bursts into bloom, and Shaymin pops out of the flowers.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/event-darkrai.png" alt="Darkrai stands in the clearing on Newmoon Island"></td>
+    <td width="50%"><img src="docs/screenshots/event-mew.png" alt="Mew floats over the tall grass of Faraway Island"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Newmoon Island:</b> Darkrai comes out of the darkness.</td>
+    <td align="center"><b>Faraway Island:</b> Mew jumps out of the grass.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/event-jirachi.png" alt="The Millennium Comet crosses the sky over Wish Hill"></td>
+    <td width="50%"><img src="docs/screenshots/event-shaymin.png" alt="Shaymin among the flowers of Flower Paradise"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Wish Hill:</b> the Millennium Comet wakes Jirachi.</td>
+    <td align="center"><b>Flower Paradise:</b> Shaymin comes out of the flowers.</td>
   </tr>
 </table>
 
