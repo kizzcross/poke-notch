@@ -203,8 +203,11 @@ struct SpriteImage: View {
             }
         }
         guard maxX >= minX, maxY >= minY else { return nil }
-        // The bitmap buffer is bottom-up relative to CGImage cropping coordinates.
-        let rect = CGRect(x: minX, y: h - 1 - maxY, width: maxX - minX + 1, height: maxY - minY + 1)
+        // Both the buffer's rows and CGImage cropping run top → bottom. (Flipping the
+        // rows here cut the feet off sprites with more room above than below, like
+        // Zacian, which then sank into the ground, and left a gap under the others,
+        // which floated.)
+        let rect = CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
         guard let cropped = cg.cropping(to: rect) else { return nil }
         return NSImage(cgImage: cropped, size: NSSize(width: cropped.width, height: cropped.height))
     }

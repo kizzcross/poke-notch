@@ -28,4 +28,20 @@ struct SpriteTrimTests {
         #expect(trimmed.size.width == 20)
         #expect(trimmed.size.height == 40)
     }
+
+    /// The block sits low (10 px of room below, 46 above), like most sprites: the crop
+    /// must keep the creature itself. Cropping the mirrored rows cut the feet off
+    /// (Zacian sank into the ground) and left empty rows under others (they floated).
+    @Test func keepsTheCreatureNotTheEmptyRows() throws {
+        let trimmed = try #require(SpriteImage.trimTransparentPadding(paddedPNG()))
+        let cg = try #require(trimmed.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        let w = cg.width, h = cg.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        let ctx = try #require(CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                         space: CGColorSpaceCreateDeviceRGB(),
+                                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        let opaque = stride(from: 3, to: px.count, by: 4).filter { px[$0] > 200 }.count
+        #expect(opaque == w * h)
+    }
 }
