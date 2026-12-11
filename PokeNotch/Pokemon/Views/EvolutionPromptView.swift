@@ -35,15 +35,15 @@ struct EvolutionPromptView: View {
             // capture the notch's own resize transaction and loop it forever).
             LoopingPhase(period: 2.2, active: !reduceMotion) { glow in
                 ZStack {
-                    BattlePlatform(color: tint, width: 90).offset(y: 36)
+                    BattlePlatform(color: tint, width: 90).offset(y: 34)
                     Circle()
                         .fill(RadialGradient(colors: [.white.opacity(0.9), PokeColors.lilac.opacity(0.35), .clear],
                                              center: .center, startRadius: 2, endRadius: 46))
                         .frame(width: 92, height: 92)
                         .opacity(0.35 + 0.55 * glow)
                         .blur(radius: 6)
-                    SpriteImage(path: pokemon?.spriteLocalPath, size: 68)
-                        .scaleEffect(1 + 0.06 * glow)
+                    SpriteImage(path: pokemon?.spriteLocalPath, size: 68, grounded: true)
+                        .scaleEffect(1 + 0.06 * glow, anchor: .bottom)
                 }
             }
             .frame(width: 96, height: 96)

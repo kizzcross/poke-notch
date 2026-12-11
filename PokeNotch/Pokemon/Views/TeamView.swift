@@ -214,7 +214,7 @@ private struct BenchCell: View {
             VStack(spacing: 1) {
                 ZStack(alignment: .topTrailing) {
                     ZStack(alignment: .bottom) {
-                        BattlePlatform(color: mon.typeColor, width: 34).offset(y: 3)
+                        BattlePlatform(color: mon.typeColor, width: 34).underFeet()
                         SpriteImage(path: mon.spriteLocalPath, size: 32, grounded: true)
                     }
                     .frame(maxWidth: .infinity)

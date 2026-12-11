@@ -426,7 +426,7 @@ struct FormScene: View {
             ZStack {
                 ArenaBackground(left: color, right: color).allowsHitTesting(false)
                 ZStack(alignment: .bottom) {
-                    BattlePlatform(color: color, width: 150).offset(y: 8)
+                    BattlePlatform(color: color, width: 150).underFeet()
                     if changed {
                         HStack(alignment: .bottom, spacing: 18) {
                             SpriteImage(path: info.after, size: 96, grounded: true)

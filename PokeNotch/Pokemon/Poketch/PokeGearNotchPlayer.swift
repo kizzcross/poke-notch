@@ -46,7 +46,7 @@ struct PokeGearNotchPlayer: View {
                                   bounceTick: game.keyTick, reaction: game.partnerReaction,
                                   balloonSize: 16, balloonLift: 0.3)
                         .background(alignment: .bottom) {
-                            BattlePlatform(color: partner?.typeColor ?? PokeUI.blue, width: 56).offset(y: 5)
+                            BattlePlatform(color: partner?.typeColor ?? PokeUI.blue, width: 56).underFeet()
                         }
                         .frame(height: 62, alignment: .bottom)
                     PokeVolumeBar(volume: volume)

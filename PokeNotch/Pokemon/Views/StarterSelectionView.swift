@@ -78,7 +78,7 @@ private struct StarterCard: View {
             VStack(spacing: 3) {
                 ZStack(alignment: .bottom) {
                     BattlePlatform(color: isSelected ? PokeColors.orchid : Color.white.opacity(0.4), width: 46)
-                        .offset(y: 3)
+                        .underFeet()
                     SpriteImage(path: spritePath, size: 44, grounded: true)
                         .scaleEffect(isSelected ? 1.1 : 1, anchor: .bottom)
                         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isSelected)

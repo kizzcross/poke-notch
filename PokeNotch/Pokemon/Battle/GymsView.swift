@@ -323,7 +323,7 @@ private struct StarterEggStage: View {
         return Button { picked = option } label: {
             VStack(spacing: 3) {
                 ZStack(alignment: .bottom) {
-                    GroundBase(width: size * 2).offset(y: 5)
+                    GroundBase(width: size * 2).underFeet()
                     HStack(alignment: .bottom, spacing: 4) {
                         SpriteImage(path: sprites[option.id], size: size, trimmed: true, grounded: true)
                         EggShape(spots: TypePalette.color(StarterEggs.type(of: option)))

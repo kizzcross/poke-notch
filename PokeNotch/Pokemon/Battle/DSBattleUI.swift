@@ -210,6 +210,16 @@ struct BattleBackdrop: View {
 }
 
 /// The patch of ground a fighter stands on: a soft, flat oval like the games' bases.
+extension View {
+    /// For the ground under a sprite in a bottom-aligned stack: its center goes on
+    /// the sprite's bottom edge, where a grounded sprite's feet are, so the Pokémon
+    /// stands in the middle of it like in the games, never on its back rim (floating)
+    /// or its front one (sunk).
+    func underFeet() -> some View {
+        alignmentGuide(VerticalAlignment.bottom) { $0[VerticalAlignment.center] }
+    }
+}
+
 struct GroundBase: View {
     let width: CGFloat
 
@@ -477,14 +487,17 @@ struct DSVersusScene<Plate: View, Corner: View>: View {
             let w = geo.size.width, h = geo.size.height
             let many = lineup.count > 3
             let monSize = many ? min(42, h * 0.5) : min(58, h * 0.62)
-            let trainerSize = min(100, h - 6)
+            let trainerSize = min(100, h - 15)
+            // Everyone's feet in the middle of their base (its bottom on the frame's).
+            let lineupBase = w * 0.36, trainerBase: CGFloat = 86
+            let hpBars: CGFloat = lineup.contains { $0.hp != nil } ? 6 : 0
             ZStack(alignment: .topLeading) {
                 BattleBackdrop(art: art)
                 HStack(alignment: .bottom, spacing: 0) {
                     // You: your lineup from behind, standing on the ground.
                     Button { onLineup?() } label: {
                         ZStack(alignment: .bottom) {
-                            GroundBase(width: w * 0.36).offset(y: 6)
+                            GroundBase(width: lineupBase)
                             HStack(alignment: .bottom, spacing: many ? -12 : -6) {
                                 ForEach(lineup) { member in
                                     VStack(spacing: 1) {
@@ -498,7 +511,7 @@ struct DSVersusScene<Plate: View, Corner: View>: View {
                                     Text(emptyLineupText).font(.poke(9)).dsText().padding(6).dsPlate()
                                 }
                             }
-                            .padding(.bottom, 2)
+                            .padding(.bottom, max(0, lineupBase * 0.1 - hpBars))
                         }
                         .frame(width: w * 0.42, height: h, alignment: .bottom)
                         .contentShape(Rectangle())
@@ -509,8 +522,9 @@ struct DSVersusScene<Plate: View, Corner: View>: View {
 
                     // The opponent trainer.
                     ZStack(alignment: .bottom) {
-                        GroundBase(width: 86).offset(y: -1)
+                        GroundBase(width: trainerBase)
                         TrainerSprite(id: trainerSprite, size: trainerSize)
+                            .padding(.bottom, trainerBase * 0.1)
                     }
                     .frame(width: w * 0.22, height: h, alignment: .bottom)
 

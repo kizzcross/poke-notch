@@ -109,7 +109,7 @@ struct HatchView: View {
     var body: some View {
         HStack(spacing: 18) {
             ZStack {
-                BattlePlatform(color: hatched?.typeColor ?? PokeColors.lavender, width: 90).offset(y: 36)
+                BattlePlatform(color: hatched?.typeColor ?? PokeColors.lavender, width: 90).offset(y: 34)
                 if let hatched {
                     SpriteImage(path: hatched.spriteLocalPath, size: 68, grounded: true)
                         .transition(.scale(scale: 0.3).combined(with: .opacity))

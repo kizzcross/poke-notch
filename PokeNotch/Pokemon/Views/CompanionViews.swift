@@ -148,7 +148,7 @@ struct TeamDanceFloorView: View {
                         ZStack(alignment: .bottom) {
                             BattlePlatform(color: mon.typeColor, width: 34)
                                 .opacity(isPlaying ? 1 : 0.5)
-                                .offset(y: 2)
+                                .underFeet()
                             SpriteImage(path: mon.spriteLocalPath, size: 32, grounded: true)
                                 .scaleEffect(x: index.isMultiple(of: 2) ? 1 : -1, y: 1) // face each other
                                 .pokemonIdle(amplitude: isPlaying ? 3 : 1,

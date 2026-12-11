@@ -143,7 +143,7 @@ struct RadioApp: View {
                               bounceTick: game.keyTick, reaction: game.partnerReaction,
                               balloonSize: 20, balloonLift: 0.5)
                     .background(alignment: .bottom) {
-                        BattlePlatform(color: partner?.typeColor ?? PokeUI.blue, width: 60).offset(y: 6)
+                        BattlePlatform(color: partner?.typeColor ?? PokeUI.blue, width: 60).underFeet()
                     }
                 Text(playing ? "DANCING" : "LISTENING").font(.poke(8.5)).foregroundStyle(PokeUI.dim)
                 Spacer(minLength: 0)

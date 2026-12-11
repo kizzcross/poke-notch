@@ -481,7 +481,7 @@ struct PokemonStage: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             BattlePlatform(color: color, width: size * 1.1)
-                .offset(y: size * 0.06)
+                .underFeet()
             SpriteImage(path: path, size: size, grounded: true)
                 .scaleEffect(x: flipped ? -1 : 1, y: 1)
                 .pokemonIdle(amplitude: size / 40, enabled: idle)

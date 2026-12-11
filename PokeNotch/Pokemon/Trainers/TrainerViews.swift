@@ -190,7 +190,7 @@ private struct TrainerCardFace: View {
                 TrainerPhotoBackdrop(palette: p)
                 Ellipse().fill(Color.black.opacity(0.2))
                     .frame(width: geo.size.width * 0.72, height: 12)
-                    .padding(.bottom, 7)
+                    .padding(.bottom, 4)
                 Group {
                     if let partner, let meters = game.heightMeters(pokemonID: partner.pokemonID) {
                         // Headroom under the corner tags.
@@ -536,10 +536,10 @@ private struct ChallengeIntro: View {
                     if let scaled {
                         TrainerSprite(id: challenger.trainerClass.sprite, flipped: false, figureHeight: scaled[0])
                             .frame(width: 120, height: 92, alignment: .bottom)
-                            .position(x: w * 0.72, y: h * 0.80 + 4 - 46)
+                            .position(x: w * 0.72, y: h * 0.80 - 46)
                     } else {
                         TrainerSprite(id: challenger.trainerClass.sprite, size: 104, flipped: false)
-                            .position(x: w * 0.72, y: h * 0.80 - 48)
+                            .position(x: w * 0.72, y: h * 0.80 - 52)
                     }
                 }
                     .offset(x: walkedIn ? 0 : 160)
@@ -556,12 +556,12 @@ private struct ChallengeIntro: View {
                     HeightSprite(path: partner.spriteLocalPath, height: scaled[1], maxWidth: 130, flipped: true)
                         .pokemonIdle(amplitude: 1.2, period: 1.4)
                         .frame(width: 130, height: 92, alignment: .bottom)
-                        .position(x: w * 0.22, y: h * 0.92 - 1 - 46)
+                        .position(x: w * 0.22, y: h * 0.92 - 46)
                 } else if let partner {
                     SpriteImage(path: partner.spriteLocalPath, size: 58, grounded: true)
                         .scaleEffect(x: -1, y: 1)
                         .pokemonIdle(amplitude: 1.2, period: 1.4)
-                        .position(x: w * 0.22, y: h * 0.92 - 30)
+                        .position(x: w * 0.22, y: h * 0.92 - 29)
                 }
 
                 trainerPlate

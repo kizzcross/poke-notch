@@ -74,7 +74,7 @@ private struct RaidPicker: View {
         let shownStars = special == nil ? stars : SpecialRaid.stars
         return HStack(spacing: 12) {
             ZStack(alignment: .bottom) {
-                BattlePlatform(color: color, width: 104).offset(y: 6)
+                BattlePlatform(color: color, width: 104).underFeet()
                 SpriteImage(path: preview?.spriteLocalPath, size: 84, grounded: true)
                     .pokemonIdle(amplitude: 2, period: 2.4)
                     .id(special?.speciesID ?? stars)
@@ -226,7 +226,7 @@ private struct RaidArena: View {
                 // the raid arena is short, so it sits left of the card, not above it.
                 let bossX = w * 0.53, bossFeet = h * 0.64
                 GroundBase(width: 124)
-                    .position(x: bossX, y: bossFeet - 3)
+                    .position(x: bossX, y: bossFeet)
                 boss
                     .position(x: bossX, y: bossFeet - Self.bossSize / 2)
                 HitBurst(tick: burstTick, color: game.raidHit?.blocked == true ? .cyan : hitColor,
@@ -249,8 +249,8 @@ private struct RaidArena: View {
                         .offset(x: lunge ? 34 : (bossLunge ? -4 : 0), y: lunge ? -18 : 0)
                         .id(attacker.uuid)
                         .transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity))
-                        // A little of its back is cut off by the frame, like the DS.
-                        .position(x: w * 0.22, y: h - 41)
+                        // Feet in the middle of its base, low like the DS.
+                        .position(x: w * 0.22, y: h * 0.97 - 42)
                 }
                 squadCard(team: team, attacker: attacker)
                     .frame(width: 192)

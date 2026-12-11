@@ -127,7 +127,7 @@ struct BattleArenaView: View {
 
                 // Opponent (top-right).
                 GroundBase(width: 124)
-                    .position(x: w * 0.74, y: h * 0.55)
+                    .position(x: w * 0.74, y: opponentFeet)
                 fighter(opponent, side: .opponent, size: 72, visibleHeight: giants.1 ?? scaled?[1], stage: stage)
                     .position(x: w * 0.74, y: h * 0.36 + foeStep)
                     .animation(.spring(response: 0.7, dampingFraction: 0.62), value: foeStep)
@@ -141,7 +141,7 @@ struct BattleArenaView: View {
 
                 // You (bottom-left), seen from behind, standing low like the DS.
                 GroundBase(width: 160)
-                    .position(x: w * 0.25, y: h * 0.97)
+                    .position(x: w * 0.25, y: playerFeet)
                 fighter(player, side: .player, size: 86, visibleHeight: giants.0 ?? scaled?[0], stage: stage)
                     .position(x: w * 0.25, y: h * 0.74)
                     .zIndex(session.megaSide == .player ? 2 : 0)
@@ -514,7 +514,7 @@ private struct HallOfFameParade: View {
                                 .fill(LinearGradient(colors: [Color.white.opacity(0.0), Color(hex: 0xFDE68A).opacity(0.25)],
                                                      startPoint: .top, endPoint: .bottom))
                                 .frame(width: 36, height: 56)
-                                BattlePlatform(color: Color(hex: 0xF59E0B), width: 40).offset(y: 3)
+                                BattlePlatform(color: Color(hex: 0xF59E0B), width: 40).underFeet()
                                 SpriteImage(path: mon.spritePath, size: 40, trimmed: true, grounded: true)
                             }
                             Text(mon.name).font(.poke(8)).foregroundStyle(.white).lineLimit(1)

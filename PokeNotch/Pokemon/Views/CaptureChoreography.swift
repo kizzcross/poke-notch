@@ -331,11 +331,11 @@ nonisolated struct CaptureGeometry: Equatable, Sendable {
         self.size = size
         let w = size.width, h = size.height
         wildCenter = CGPoint(x: w * 0.74, y: h * 0.42)
-        wildPlatform = CGPoint(x: w * 0.74, y: h * 0.66)
         partnerCenter = CGPoint(x: w * 0.24, y: h * 0.78)
-        partnerPlatform = CGPoint(x: w * 0.24, y: h * 0.95)
-        // Grounded sprites stand on their frame's bottom edge.
+        // Grounded sprites stand on their frame's bottom edge, in the middle of their base.
         let feet = wildCenter.y + wildSpriteSize / 2
+        wildPlatform = CGPoint(x: w * 0.74, y: feet)
+        partnerPlatform = CGPoint(x: w * 0.24, y: partnerCenter.y + partnerSpriteSize / 2)
         launch = CGPoint(x: partnerCenter.x + 8, y: partnerCenter.y - 22)
         hit = CGPoint(x: wildCenter.x - 4, y: wildCenter.y - 4)
         hover = CGPoint(x: hit.x - 14, y: hit.y - 16)

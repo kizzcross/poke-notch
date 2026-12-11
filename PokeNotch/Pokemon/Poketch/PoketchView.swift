@@ -325,7 +325,7 @@ struct PoketchWalkingSprite: View {
                 .clipped()
                 .offset(y: 1)
                 BattlePlatform(color: TypePalette.color(types.first ?? "normal"), width: size * 0.95)
-                    .offset(y: size * 0.05)
+                    .underFeet()
                 SpriteImage(path: path, size: size * 1.15, grounded: true)
                     .scaleEffect(x: 1, y: pace == .sitting ? 0.93 : 1, anchor: .bottom)
                     .offset(y: pace == .sitting ? 0 : -abs(step) * size * (pace == .running ? 0.08 : 0.05))
