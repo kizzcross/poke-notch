@@ -62,8 +62,8 @@ Mythical Pokémon don't show up in the wild. Each one comes in its own event, as
 | Liberty Pass | Liberty Garden | The New Year Fireworks (December 31 to January 2) and the Harvest Festival (November 22 to 28) | Victini. Chase the Team Plasma grunts off the island, and it writes a V of fire in the sky |
 | Azure Flute | Spear Pillar | The Sun and Moon Days: March 20 to 23 | Arceus. Touch the flute's notes until the staircase of light reaches the Hall of Origin |
 | GS Ball | Ilex Forest | Rainforest Days (September 4 to 8) and the Days of Memory (November 2 to 4) | Celebi. Touch the green lights until the GS Ball opens at the shrine |
-| Manaphy Egg | Samiya | Ocean Days (June 5 to 9) and Beach Week (January 10 to 16) | Manaphy. Touch the bubbles of light until the Sea Crown shines and the egg hatches |
-| Sword Crest | Pledge Grove | Dojo Week (May 12 to 18) and Thunder Week (March 24 to 30) | Keldeo. Follow its hoofprints across the water until the Swords of Justice appear and the rain parts |
+| Manaphy Egg | Samiya | Ocean Days (June 5 to 9) and Beach Week (January 10 to 16) | Manaphy. Touch the bubbles of light until the egg shines and hatches |
+| Sword Crest | Pledge Grove | Dojo Week (May 12 to 18) and Thunder Week (March 24 to 30) | Keldeo. Follow its hoofprints across the water until a blade of light cuts the rain |
 | Golden Ring | Dahara City | April Fools (April 1) and the Psychic Fair (January 22 to 28) | Hoopa. Touch the golden rings until they join into one big ring |
 | Plasma Card | P2 Laboratory | Fossil Week (August 17 to 23) and Programmers' Day (the 256th day of the year) | Genesect. Throw the switches on the walls until its capsule bursts |
 

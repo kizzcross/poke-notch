@@ -62,8 +62,8 @@ Os Pokémon míticos não aparecem na natureza. Cada um vem no seu próprio even
 | Liberty Pass | Liberty Garden | Nos New Year Fireworks (de 31 de dezembro a 2 de janeiro) e no Harvest Festival (de 22 a 28 de novembro) | Victini. Expulse da ilha os grunts da Team Plasma, e ele escreve um V de fogo no céu |
 | Azure Flute | Spear Pillar | Nos Sun and Moon Days: de 20 a 23 de março | Arceus. Toque nas notas da flauta até a escada de luz chegar ao Hall of Origin |
 | GS Ball | Ilex Forest | Nos Rainforest Days (de 4 a 8 de setembro) e nos Days of Memory (de 2 a 4 de novembro) | Celebi. Toque nas luzes verdes até a GS Ball se abrir no santuário |
-| Manaphy Egg | Samiya | Nos Ocean Days (de 5 a 9 de junho) e na Beach Week (de 10 a 16 de janeiro) | Manaphy. Toque nas bolhas de luz até a Sea Crown brilhar e o ovo chocar |
-| Sword Crest | Pledge Grove | Na Dojo Week (de 12 a 18 de maio) e na Thunder Week (de 24 a 30 de março) | Keldeo. Siga as pegadas de luz na água até os Swords of Justice aparecerem e a chuva se abrir |
+| Manaphy Egg | Samiya | Nos Ocean Days (de 5 a 9 de junho) e na Beach Week (de 10 a 16 de janeiro) | Manaphy. Toque nas bolhas de luz até o ovo brilhar e chocar |
+| Sword Crest | Pledge Grove | Na Dojo Week (de 12 a 18 de maio) e na Thunder Week (de 24 a 30 de março) | Keldeo. Siga as pegadas de luz na água até uma lâmina de luz cortar a chuva |
 | Golden Ring | Dahara City | No April Fools (1º de abril) e na Psychic Fair (de 22 a 28 de janeiro) | Hoopa. Toque nos anéis dourados até eles se juntarem num anel grande |
 | Plasma Card | P2 Laboratory | Na Fossil Week (de 17 a 23 de agosto) e no Programmers' Day (o 256º dia do ano) | Genesect. Ligue os interruptores das paredes até a cápsula estourar |
 

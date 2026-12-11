@@ -54,7 +54,7 @@
 - **The League comes back stronger.** Your first battle against a Gym Leader, the Elite Four or a Champion is the one from their game. Beat them, and they return with six Pokémon of their type and an ace that Mega Evolves, like Falkner's Mega Pidgeot and Cynthia's Mega Garchomp. In Galar, the ace Dynamaxes.
 - **A new cup drawn every two weeks, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
 - **EXP exactly like Pokémon X & Y.** Every Pokémon you defeat pays your party right away, with the games' own formula and numbers. Whoever fought it gets it all and the rest of the party gets half, thanks to the Exp. Share. After the battle, a window shows what each Pokémon earned.
-- **Mythical events, like in the games.** Mythical Pokémon never show up in the wild. They come in their own events, each with its own ticket and its own place. During the meteor showers, the Aurora Ticket takes you to Birth Island, where a meteor falls on a strange triangle and Deoxys comes down from space. On the new moon, Darkrai waits on Newmoon Island. Mew hides in the grass of Faraway Island, Jirachi sleeps on Wish Hill during the Star Festival, and Shaymin hides among the flowers of Flower Paradise. On New Year's Eve, Victini flies out of the lighthouse in Liberty Garden and writes a giant V of fire across the sky. Arceus comes down a staircase of light at Spear Pillar, and Celebi comes out of the GS Ball in Ilex Forest. Manaphy hatches from its egg in Samiya, the temple under the sea, Keldeo leaps out of the rain at Pledge Grove, Hoopa pops out of its golden rings in Dahara City, and Genesect breaks out of its capsule at the P2 Laboratory.
+- **Mythical events, like in the games.** Mythical Pokémon never show up in the wild. They come in their own events, each with its own ticket and its own place. During the meteor showers, the Aurora Ticket takes you to Birth Island, where a meteor falls on a strange triangle and Deoxys comes down from space. On the new moon, Darkrai waits on Newmoon Island. Mew hides in the grass of Faraway Island, Jirachi sleeps on Wish Hill during the Star Festival, and Shaymin hides among the flowers of Flower Paradise. On New Year's Eve, Victini chases Team Plasma off Liberty Garden and writes a giant V of fire across the sky. Arceus comes down a staircase of light at Spear Pillar, and Celebi comes out of the GS Ball in Ilex Forest. Manaphy hatches from its egg in Samiya under the sea, Keldeo comes out of the rain at Pledge Grove, Hoopa pops out of its golden rings in Dahara City, and Genesect breaks out of its capsule at the P2 Laboratory.
 - **Your legend for winning the League.** Become Champion and choose one of the region's legends, like you chose your starter: Ho-Oh or Lugia, Reshiram or Zekrom. Win a rematch and the other one is yours too.
 - **Your own gym after the League.** Beat a region's League and found a gym there. Challengers arrive while you work, and you climb from Gym Leader to the Elite Four and Champion.
 - **A fighter's career.** Every League fight goes on your record, like a UFC fighter's. Win to get famous, from Rookie to World Star to Legend, and climb a world ranking with every Gym Leader, Elite Four member and Champion from all eight regions.
@@ -155,7 +155,7 @@ The Battle Tower and battles with friends give no EXP, like the Battle Maison an
 
 #### Mythical events
 
-In the games, you never found a Mythical Pokémon in the grass. A ticket came during an event and took you to a faraway place. PokeNotch does the same. Once you have eight badges, each event's ticket arrives in your Bag while the event is on. Open the notch and you go there. Each place has a little ritual from its game, and after it the Mythical stands before you, with five Ultra Balls to catch it. If it gets away, come back the next day of the event. You can visit once a day, and once you catch it, the place is quiet.
+In the games, you never found a Mythical Pokémon in the grass. A ticket came during an event and took you to a faraway place. PokeNotch does the same. Once you have eight badges, each event's ticket arrives in your Bag while the event is on. Open the notch and you go there. Each place has a little ritual from its game, and after it the Mythical stands before you, with five Ultra Balls to catch it. Every place looks like a wild encounter in the DS games. You see the place's own battle background, the things to touch are little pixel sprites, and after the ritual the screen flashes white twice. Then the Mythical comes in on its patch of ground, first as a dark shape and then in its own colors. If it gets away, come back the next day of the event. You can visit once a day, and once you catch it, the place is quiet.
 
 | Mythical | Ticket | Place | When |
 | --- | --- | --- | --- |
@@ -174,7 +174,7 @@ In the games, you never found a Mythical Pokémon in the grass. A ticket came du
 
 **Deoxys on Birth Island.** During the meteor showers, the ship takes you to Birth Island, as in FireRed and LeafGreen.
 
-Shooting stars fall all over the sky, and on top of the island stands a strange triangle. Touch it and it hops somewhere else. Keep touching it until it shines, and a meteor falls on it. The triangle shatters, and Deoxys comes down from space. You get five Ultra Balls to catch it. If it gets away, come back the next day while the meteors still fall. You can visit once a day, and once you catch it, the island is quiet.
+Shooting stars twinkle over the rocky top of the island at night, and a strange blue triangle stands there. Touch it and it hops somewhere else. Keep touching it until it shines, and a meteor falls on it. The triangle shatters, and Deoxys comes down from space. You get five Ultra Balls to catch it. If it gets away, come back the next day while the meteors still fall. You can visit once a day, and once you catch it, the island is quiet.
 
 <table>
   <tr>
@@ -189,13 +189,13 @@ Shooting stars fall all over the sky, and on top of the island stands a strange 
   </tr>
 </table>
 
-**Darkrai on Newmoon Island.** As in Diamond and Pearl, you fall asleep at the Harbor Inn in Canalave City, and a sailor takes you to Newmoon Island. There's no moon in the sky. A shadow with one cold blue eye watches you from between the trees, and every time you touch it, it slips away somewhere else while the fog grows thicker. At last the fog swirls into the clearing, an eye opens in the dark, and Darkrai comes out of it.
+**Darkrai on Newmoon Island.** As in Diamond and Pearl, you fall asleep at the Harbor Inn in Canalave City, and a sailor takes you to Newmoon Island. There's no moon over the dark forest. A shadow in a purple haze watches you from between the trees, and every time you touch it, it slips away somewhere else while the fog grows thicker. At last the shadow glides into the clearing and grows, the forest goes dark, and Darkrai comes out of it.
 
-**Mew on Faraway Island.** As in Emerald, the Old Sea Map takes you to an island covered in tall grass. One patch is rustling, with a pink tail peeking out. Touch it and it runs off to another patch, until you corner it. Then a pink bubble rises out of the grass and pops, and Mew floats there.
+**Mew on Faraway Island.** As in Emerald, the Old Sea Map takes you to an island covered in tall grass. One patch is rustling, with a pink tail peeking out. Touch it and it runs off to another patch, until you corner it. Then the grass shakes hard and bursts in a cloud of leaves, and Mew floats there.
 
-**Jirachi on Wish Hill.** No game had a place for Jirachi, so this one comes from Tanabata and its movie. The Milky Way shines over a dark hill, with bamboo on either side and a crystal on the hilltop. Touch a wishing star, and your wish is tied to the bamboo as a paper strip. After the seventh wish, the Millennium Comet crosses the sky, the crystal opens, and Jirachi wakes up from its thousand-year sleep.
+**Jirachi on Wish Hill.** No game had a place for Jirachi, so this one comes from Tanabata and its movie. Stars fill the sky over a quiet hill at night, and a golden crystal sleeps above the grass. Touch a wishing star, and your wish rises up and keeps shining in the sky. After the seventh wish, the Millennium Comet crosses the sky, the crystal shatters, and Jirachi wakes up from its thousand-year sleep.
 
-**Shaymin in Flower Paradise.** As in Platinum, Oak's Letter takes you to the stone tablet on Route 224. You write a message of thanks on it, and a path opens across the sea to Flower Paradise, where the Gracidea are still closed. Touch a glowing bud and it blooms, and the next one starts to glow. After the last one the whole field bursts into bloom, and Shaymin pops out of the flowers.
+**Shaymin in Flower Paradise.** As in Platinum, Oak's Letter takes you to the stone tablet on Route 224. You write a message of thanks on it, and a path opens across the sea to Flower Paradise, where the Gracidea are still closed. Touch a glowing bud and it blooms, and the next one starts to glow. After the last one the whole field bursts into bloom, petals fly in the wind, and Shaymin pops out of the flowers.
 
 <table>
   <tr>
@@ -216,60 +216,60 @@ Shooting stars fall all over the sky, and on top of the island stands a strange 
   </tr>
 </table>
 
-**Victini in Liberty Garden.** As in Black and White, the Liberty Pass takes you on the boat from Castelia City to the little island with the lighthouse. Castelia's towers glitter across the bay, and fireworks pop over them. But Team Plasma got there first, and their grunts are hiding behind the bushes, looking for Victini. Touch a grunt and he runs off, and the lighthouse's lamp burns warmer with every grunt gone. When the last one runs away, the lamp blazes, a fireball shoots out of it and writes a giant V of fire across the sky. Fireworks burst all around the V, and Victini comes out of its point.
+**Victini in Liberty Garden.** As in Black and White, the Liberty Pass takes you on the boat from Castelia City to the little island with the lighthouse. But Team Plasma got there first, and their grunts are hiding behind the bushes on the beach, looking for Victini. The grunts are the real Team Plasma Grunt from Black and White. Touch a grunt and he runs off, and the lighthouse's lamp burns warmer with every grunt gone. When the last one runs away, the lamp blazes and a giant V of fire is written across the sky. Then Victini comes out under it.
 
 <table>
   <tr>
     <td width="33%"><img src="docs/screenshots/event-victini-grunt.png" alt="A Team Plasma grunt hides behind a bush in Liberty Garden"></td>
-    <td width="33%"><img src="docs/screenshots/event-victini-v.png" alt="A fireball writes a V of fire over Castelia City"></td>
-    <td width="33%"><img src="docs/screenshots/event-victini.png" alt="Victini in front of its V of fire, with fireworks all around"></td>
+    <td width="33%"><img src="docs/screenshots/event-victini-v.png" alt="A V of fire is written over the beach of Liberty Garden"></td>
+    <td width="33%"><img src="docs/screenshots/event-victini.png" alt="Victini on the beach of Liberty Garden"></td>
   </tr>
   <tr>
     <td align="center"><b>Team Plasma:</b> touch the grunts to chase them off the island.</td>
-    <td align="center"><b>The V:</b> a fireball shoots out of the lighthouse and writes it in the sky.</td>
-    <td align="center"><b>Victini:</b> it comes out of the V's point, with fireworks all around.</td>
+    <td align="center"><b>The V:</b> once the grunts are gone, a V of fire is written in the sky.</td>
+    <td align="center"><b>Victini:</b> it comes out under its V.</td>
   </tr>
 </table>
 
-**Arceus at Spear Pillar.** As in Diamond and Pearl, the Azure Flute takes you to the ruins at the top of Mt. Coronet, above a sea of clouds. You play the flute, and its notes float in the air. Touch a note and it becomes a step of light. After the last note the staircase climbs into the sky, the Hall of Origin opens in a golden ring of light, and Arceus comes down the stairs.
+**Arceus at Spear Pillar.** As in Diamond and Pearl, the Azure Flute takes you to the ruins at the top of Mt. Coronet, under the stars. You play the flute, and its notes float in the air. Touch a note and it becomes a step of light. After the last note the staircase climbs into the sky, a column of light falls down it from the Hall of Origin, and Arceus comes down the stairs.
 
-**Celebi in Ilex Forest.** As in Crystal, Kurt looks at the GS Ball all night and tells you to take it to the shrine in Ilex Forest. Little green lights drift between the trees, and each one you touch flies into the shrine. After the last one the GS Ball shakes and opens, time ripples around the shrine, leaves swirl, and Celebi flies out.
+**Celebi in Ilex Forest.** As in Crystal, Kurt looks at the GS Ball all night and tells you to take it to the shrine in Ilex Forest. You put it before the little wooden shrine. Little green lights drift between the trees, and each one you touch flies into the shrine. After the last one the GS Ball shakes, leaves swirl around it, it bursts open, and Celebi flies out.
 
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/event-arceus.png" alt="Arceus at the foot of the staircase of light at Spear Pillar"></td>
-    <td width="50%"><img src="docs/screenshots/event-celebi.png" alt="Celebi flies out of the GS Ball at the shrine in Ilex Forest"></td>
+    <td width="50%"><img src="docs/screenshots/event-celebi.png" alt="Celebi in Ilex Forest, where the shrine stood"></td>
   </tr>
   <tr>
     <td align="center"><b>Spear Pillar:</b> Arceus comes down the staircase of light.</td>
-    <td align="center"><b>Ilex Forest:</b> time ripples, and Celebi comes out of the GS Ball.</td>
+    <td align="center"><b>Ilex Forest:</b> Celebi comes out of the GS Ball.</td>
   </tr>
 </table>
 
-**Manaphy in Samiya.** Manaphy's egg came from Pokémon Ranger, so here a Pokémon Ranger gives you the Manaphy Egg. It wants to go home to Samiya, the Sea Temple from Manaphy's movie. You dive down to the seabed, where the temple stands among kelp and coral, with Luvdisc swimming by. Bubbles of light drift around it. Touch one and it floats into the temple and lights a lamp over the gate. After the last one the Sea Crown on the dome shines down on the egg, which wobbles, cracks and hatches in a burst of hearts, and Manaphy floats up.
+**Manaphy in Samiya.** Manaphy's egg came from Pokémon Ranger, so here a Pokémon Ranger gives you the Manaphy Egg. It wants to go home to Samiya, the Sea Temple from Manaphy's movie. You dive down to the dark seabed and set the egg down there. Bubbles of light drift around it. Touch one and it floats into the egg, which glows brighter. After the last one the egg wobbles, cracks and hatches in a burst of light, and Manaphy floats up.
 
-**Keldeo in Pledge Grove.** As in Black 2 and White 2, you cross the Moor of Icirrus in the rain to the quiet pond at Pledge Grove. Hoofprints of light race across the water. Touch them and something gallops off, leaving a trail of ripples behind it. After the last ones, the Swords of Justice open their eyes in the trees: Terrakion, Cobalion and Virizion. A blade of light cuts through the rain, the clouds part, and Keldeo leaps out of the grove and lands on the water. The games never had a ticket for Keldeo, so the Sword Crest is new. It carries the marks of the three Swords.
+**Keldeo in Pledge Grove.** As in Black 2 and White 2, you cross the Moor of Icirrus in the rain to the quiet pond at Pledge Grove. Hoofprints of light shine in the shallow water. Touch them and something gallops off, leaving faint prints behind it. After the last ones, a blade of light cuts through the rain, and Keldeo stands in the middle of the pond. The games never had a ticket for Keldeo, so the Sword Crest is new. It carries the marks of the three Swords.
 
-**Hoopa in Dahara City.** No game had a place for Hoopa, so this one comes from its movie. A little golden ring falls out of the sky and grows big enough to step through, and you come out in Dahara City, a desert city at sunset with palms, pennants and a palace with a turquoise dome. Golden rings keep popping up over the roofs with eyes peeking out of them, and the old Prison Bottle on the terrace wall rattles harder with every ring you touch. After the last one the rings fly together into one big ring, a purple portal swirls open in it, and Hoopa pops out in a shower of little rings and confetti. Once Hoopa is yours, the Prison Bottle from the Battle Tower can unbind it.
+**Hoopa in Dahara City.** No game had a place for Hoopa, so this one comes from its movie. A little golden ring falls out of the sky and grows big enough to step through, and you come out in the desert by Dahara City. Golden rings keep popping up over the sand, and something giggles inside every one you touch. After the last one a big golden ring opens in the middle of the desert, and Hoopa pops out of it. Once Hoopa is yours, the Prison Bottle from the Battle Tower can unbind it.
 
-**Genesect at the P2 Laboratory.** As in Black and White, Genesect waits in Team Plasma's old lab out at sea, and the Plasma Card opens its doors. Inside, a glass capsule holds a fossil from 300 million years ago, with Genesect's four Drives on its base. Switches flash on the walls. Each one you throw sends power down its cable, and another Drive lights up. After the last one the alarms spin, lightning crawls over the capsule, the glass bursts, and Genesect jumps out of the steam onto the floor.
+**Genesect at the P2 Laboratory.** As in Black and White, Genesect waits in Team Plasma's old lab out at sea, and the Plasma Card opens its doors. Inside, a glass capsule holds a fossil from 300 million years ago, with Genesect's four Drives on its base. Switches flash red on the walls. Each one you throw turns green, and another Drive lights up. After the last one lightning crawls over the capsule, the glass bursts, and Genesect stands there on the floor.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/event-manaphy.png" alt="Manaphy hatches from its egg in front of Samiya, the Sea Temple"></td>
-    <td width="50%"><img src="docs/screenshots/event-keldeo.png" alt="A blade of light cuts the rain as Keldeo leaps out at Pledge Grove"></td>
+    <td width="50%"><img src="docs/screenshots/event-manaphy.png" alt="Manaphy on the seabed at Samiya"></td>
+    <td width="50%"><img src="docs/screenshots/event-keldeo.png" alt="Keldeo stands in the rain at Pledge Grove"></td>
   </tr>
   <tr>
-    <td align="center"><b>Samiya:</b> Manaphy hatches in a burst of hearts.</td>
-    <td align="center"><b>Pledge Grove:</b> a blade of light cuts the rain, and Keldeo leaps out.</td>
+    <td align="center"><b>Samiya:</b> Manaphy hatches from its egg.</td>
+    <td align="center"><b>Pledge Grove:</b> a blade of light cuts the rain, and Keldeo is there.</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/event-hoopa.png" alt="Hoopa pops out of the big golden ring over Dahara City"></td>
-    <td width="50%"><img src="docs/screenshots/event-genesect.png" alt="Genesect breaks out of its capsule at the P2 Laboratory"></td>
+    <td width="50%"><img src="docs/screenshots/event-hoopa.png" alt="Hoopa in its big golden ring in the desert by Dahara City"></td>
+    <td width="50%"><img src="docs/screenshots/event-genesect.png" alt="Genesect stands where its capsule was at the P2 Laboratory"></td>
   </tr>
   <tr>
     <td align="center"><b>Dahara City:</b> Hoopa pops out of the big ring.</td>
-    <td align="center"><b>P2 Laboratory:</b> the capsule bursts, and Genesect jumps out.</td>
+    <td align="center"><b>P2 Laboratory:</b> the capsule bursts, and Genesect breaks out.</td>
   </tr>
 </table>
 
