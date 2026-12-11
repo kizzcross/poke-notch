@@ -68,7 +68,10 @@ struct BirthIslandScene: View {
                                                   reduced: scene.reduced)
                     draw.night()
                     draw.island()
-                    draw.awakening()
+                }
+                Canvas { ctx, _ in
+                    BirthIslandPainter(ctx: ctx, layout: layout, now: now, t: t, last: scene.last,
+                                       reduced: scene.reduced).awakening()
                 }
                 triangle(layout, now: now, t: t)
                 deoxys(layout, t: t)
@@ -290,82 +293,153 @@ private struct BirthIslandPainter {
         }
     }
 
+    /// The island: an uneven grassy top on a cliff of layered rock, lit by the moon
+    /// from the left, with far islets on the horizon and its reflection in the sea.
     func island() {
         let c = layout.topCenter, r = layout.topRadii, half = layout.islandWidth / 2
         let water = h * 0.97
-        // The cliff: rocky sides from the edge of the top down into the sea.
-        func side(_ dir: CGFloat) -> [CGPoint] {
-            (0...6).map { k in
+        // Far islets on the horizon, for depth.
+        for (x, s) in [(0.08, 0.05), (0.82, 0.075), (0.9, 0.045)] as [(CGFloat, CGFloat)] {
+            var islet = Path()
+            islet.move(to: CGPoint(x: w * x - h * s * 1.6, y: layout.horizon + 1))
+            islet.addQuadCurve(to: CGPoint(x: w * x + h * s * 1.6, y: layout.horizon + 1),
+                               control: CGPoint(x: w * x, y: layout.horizon - h * s * 1.4))
+            ctx.fill(islet, with: .color(Color(hex: 0x141B44)))
+        }
+        // Its reflection, a dark shimmer under it.
+        for i in 0..<10 {
+            let y = water + CGFloat(i) * 2.5
+            guard y < h else { break }
+            let width = layout.islandWidth * (0.9 - 0.05 * CGFloat(i)) + CGFloat(sin(now * 1.5 + Double(i))) * 4
+            ctx.fill(Path(CGRect(x: c.x - width / 2, y: y, width: width, height: 1.5)),
+                     with: .color(Color(hex: 0x05081C).opacity(0.5 - 0.04 * Double(i))))
+        }
+        // The rim of the top: an uneven oval.
+        func rim(_ a: Double) -> CGPoint {
+            let k = 1 + 0.05 * sin(a * 3 + 1) + 0.035 * sin(a * 7 + 2) + 0.02 * sin(a * 13)
+            return CGPoint(x: c.x + CGFloat(cos(a) * k) * r.width, y: c.y + CGFloat(sin(a) * k) * r.height)
+        }
+        let samples = 60
+        let front = (0...samples / 2).map { rim(Double($0) / Double(samples) * 2 * .pi) }  // right → left, nearest edge
+        // The cliff: from the front of the top down to the sea, wider at the bottom.
+        func foot(_ dir: CGFloat) -> [CGPoint] {
+            (1...6).map { k in
                 let f = CGFloat(k) / 6
-                let jag = k == 0 || k == 6 ? 0 : CGFloat(rand(k, dir > 0 ? 50 : 51) - 0.5) * half * 0.1
-                return CGPoint(x: c.x + dir * (r.width + (half - r.width) * pow(f, 0.8)) + dir * jag,
+                let jag = k == 6 ? 0 : CGFloat(rand(k, dir > 0 ? 50 : 51) - 0.5) * half * 0.12
+                return CGPoint(x: c.x + dir * (r.width + (half - r.width) * pow(f, 0.7)) + dir * jag,
                                y: c.y + (water - c.y) * f)
             }
         }
-        let left = side(-1), right = side(1)
         var cliff = Path()
-        cliff.move(to: left[0])
-        for p in left.dropFirst() { cliff.addLine(to: p) }
-        for p in right.reversed() { cliff.addLine(to: p) }
+        cliff.move(to: front[0])
+        for p in foot(1) { cliff.addLine(to: p) }
+        for p in foot(-1).reversed() { cliff.addLine(to: p) }
+        for p in front.reversed() { cliff.addLine(to: p) }
         cliff.closeSubpath()
-        ctx.fill(cliff, with: .linearGradient(Gradient(colors: [Color(hex: 0x6A6086), Color(hex: 0x2A2440)]),
+        ctx.fill(cliff, with: .linearGradient(Gradient(colors: [Color(hex: 0x5E557E), Color(hex: 0x3A3358), Color(hex: 0x1C1834)]),
                                               startPoint: CGPoint(x: 0, y: c.y), endPoint: CGPoint(x: 0, y: water)))
-        // Moonlight on the left faces, shadow on the right.
-        var lit = Path()
-        lit.move(to: left[0])
-        for p in left.dropFirst() { lit.addLine(to: p) }
-        lit.addLine(to: CGPoint(x: c.x - half * 0.35, y: water))
-        lit.addLine(to: CGPoint(x: c.x - r.width * 0.45, y: c.y))
-        lit.closeSubpath()
-        ctx.fill(lit, with: .color(Color(hex: 0xB9B2DA).opacity(0.18)))
-        var shade = Path()
-        shade.move(to: right[0])
-        for p in right.dropFirst() { shade.addLine(to: p) }
-        shade.addLine(to: CGPoint(x: c.x + half * 0.3, y: water))
-        shade.addLine(to: CGPoint(x: c.x + r.width * 0.5, y: c.y))
-        shade.closeSubpath()
-        ctx.fill(shade, with: .color(Color(hex: 0x0E0A1E).opacity(0.3)))
-        // Cracks running down the rock.
-        for i in 0..<7 {
-            let x0 = c.x + CGFloat(rand(i, 60) - 0.5) * r.width * 1.7
+        var rock = ctx
+        rock.clip(to: cliff)
+        // Layers of rock, each a little ledge catching the moonlight.
+        for band in 0..<6 {
+            let y0 = c.y + r.height * 0.6 + (water - c.y) * CGFloat(band) / 6.5
+            var ledge = Path()
+            ledge.move(to: CGPoint(x: c.x - half * 1.1, y: y0))
+            for s in 0...24 {
+                let x = c.x - half * 1.1 + half * 2.2 * CGFloat(s) / 24
+                ledge.addLine(to: CGPoint(x: x, y: y0 + CGFloat(sin(Double(s) * 1.7 + Double(band) * 2.1)) * 2.2))
+            }
+            rock.stroke(ledge, with: .color(Color(hex: 0x9D94C8).opacity(0.35)), lineWidth: 1)
+            ledge.addLine(to: CGPoint(x: c.x + half * 1.1, y: y0 + 5))
+            ledge.addLine(to: CGPoint(x: c.x - half * 1.1, y: y0 + 5))
+            ledge.closeSubpath()
+            rock.fill(ledge, with: .color(Color(hex: 0x0E0A1E).opacity(0.22)))
+        }
+        // Moonlight from the left, shadow on the right.
+        rock.fill(Path(CGRect(x: c.x - half * 1.1, y: c.y, width: half * 2.2, height: water - c.y)),
+                  with: .linearGradient(Gradient(colors: [Color(hex: 0xC9C2EC).opacity(0.28), .clear, Color(hex: 0x05030E).opacity(0.45)]),
+                                        startPoint: CGPoint(x: c.x - half, y: 0), endPoint: CGPoint(x: c.x + half, y: 0)))
+        // Boulders at the foot, and cracks.
+        for i in 0..<9 {
+            let x = c.x + CGFloat(rand(i, 63) - 0.5) * half * 1.8
+            let s = h * (0.03 + 0.03 * CGFloat(rand(i, 64)))
+            let boulder = Path(ellipseIn: CGRect(x: x - s * 1.3, y: water - s * 1.4, width: s * 2.6, height: s * 1.7))
+            rock.fill(boulder, with: .linearGradient(Gradient(colors: [Color(hex: 0x6B6290), Color(hex: 0x2A2444)]),
+                                                     startPoint: CGPoint(x: x - s, y: water - s * 1.4), endPoint: CGPoint(x: x + s, y: water)))
+        }
+        for i in 0..<6 {
+            let x0 = c.x + CGFloat(rand(i, 60) - 0.5) * r.width * 1.8
             var crack = Path()
-            crack.move(to: CGPoint(x: x0, y: c.y + r.height * 0.6))
-            var p = CGPoint(x: x0, y: c.y + r.height * 0.6)
-            for k in 0..<4 {
-                p = CGPoint(x: p.x + CGFloat(rand(i * 4 + k, 61) - 0.5) * 10 + (x0 - c.x) * 0.06,
-                            y: p.y + (water - c.y) * (0.1 + 0.08 * CGFloat(rand(i * 4 + k, 62))))
+            var p = CGPoint(x: x0, y: c.y + r.height * 0.8)
+            crack.move(to: p)
+            for k in 0..<3 {
+                p = CGPoint(x: p.x + CGFloat(rand(i * 4 + k, 61) - 0.5) * 8 + (x0 - c.x) * 0.05,
+                            y: p.y + (water - c.y) * (0.1 + 0.07 * CGFloat(rand(i * 4 + k, 62))))
                 crack.addLine(to: p)
             }
-            ctx.stroke(crack, with: .color(Color(hex: 0x15112A).opacity(0.55)), lineWidth: 1.5)
+            rock.stroke(crack, with: .color(Color(hex: 0x0E0A1E).opacity(0.5)), lineWidth: 1)
         }
-        ctx.stroke(cliff, with: .color(Color(hex: 0x15112A)), lineWidth: 2)
+        ctx.stroke(cliff, with: .color(Color(hex: 0x120E26).opacity(0.8)), lineWidth: 1.2)
         // Foam where it meets the sea.
-        for i in 0..<8 {
-            let x = c.x - half + layout.islandWidth * (CGFloat(i) + 0.5) / 8
+        for i in 0..<10 {
+            let x = c.x - half + layout.islandWidth * (CGFloat(i) + 0.5) / 10
             let lift = sin(now * 1.6 + Double(i)) * 1.5
-            ctx.fill(Path(ellipseIn: CGRect(x: x - 10, y: water - 2 + lift, width: 20, height: 3)),
-                     with: .color(.white.opacity(0.35)))
+            ctx.fill(Path(ellipseIn: CGRect(x: x - 9, y: water - 2 + lift, width: 18, height: 3)),
+                     with: .color(.white.opacity(0.4)))
         }
-        // The top, lit by the moon: rock, grass at its rim and a few stones.
+        // The top: moonlit grass with bare rock showing through, and a rim of rock.
+        var top = Path()
+        for k in 0..<samples {
+            let p = rim(Double(k) / Double(samples) * 2 * .pi)
+            if k == 0 { top.move(to: p) } else { top.addLine(to: p) }
+        }
+        top.closeSubpath()
         let topRect = CGRect(x: c.x - r.width, y: c.y - r.height, width: r.width * 2, height: r.height * 2)
-        let top = Path(ellipseIn: topRect)
-        ctx.fill(top, with: .linearGradient(Gradient(colors: [Color(hex: 0xA59EC6), Color(hex: 0x7A739C)]),
+        ctx.fill(top, with: .linearGradient(Gradient(colors: [Color(hex: 0x6E9A86), Color(hex: 0x3F6A5E)]),
                                             startPoint: CGPoint(x: 0, y: topRect.minY), endPoint: CGPoint(x: 0, y: topRect.maxY)))
         var inner = ctx
         inner.clip(to: top)
-        for i in 0..<10 {
-            let a = Double.pi * 2 * Double(i) / 10 + rand(i, 70)
-            let p = CGPoint(x: c.x + cos(a) * r.width * 0.92, y: c.y + sin(a) * r.height * 0.9)
-            inner.fill(Path(ellipseIn: CGRect(x: p.x - 14, y: p.y - 5, width: 28, height: 10)),
-                       with: .color(Color(hex: 0x4E8A5A).opacity(0.8)))
+        // Bare rock in the middle, where the triangle stands.
+        inner.fill(Path(ellipseIn: topRect.insetBy(dx: r.width * 0.28, dy: r.height * 0.3)),
+                   with: .radialGradient(Gradient(colors: [Color(hex: 0x9A93BC), Color(hex: 0x7C759E).opacity(0.6), .clear]),
+                                         center: CGPoint(x: c.x, y: c.y), startRadius: 0, endRadius: r.width * 0.55))
+        // Moonlight on the far half.
+        inner.fill(Path(topRect), with: .linearGradient(Gradient(colors: [Color(hex: 0xD8F0E6).opacity(0.22), .clear]),
+                                                        startPoint: CGPoint(x: topRect.minX, y: topRect.minY),
+                                                        endPoint: CGPoint(x: topRect.midX, y: topRect.midY)))
+        // Tufts of grass and a few stones.
+        for i in 0..<34 {
+            let a = Double.pi * 2 * rand(i, 70)
+            let d = 0.55 + 0.42 * rand(i, 71)
+            let p = CGPoint(x: c.x + CGFloat(cos(a) * d) * r.width, y: c.y + CGFloat(sin(a) * d) * r.height)
+            var tuft = Path()
+            for k in -1...1 {
+                tuft.move(to: CGPoint(x: p.x + CGFloat(k) * 1.2, y: p.y))
+                tuft.addLine(to: CGPoint(x: p.x + CGFloat(k) * 2.4, y: p.y - 3 - CGFloat(rand(i * 3 + k + 1, 72)) * 2))
+            }
+            inner.stroke(tuft, with: .color(Color(hex: rand(i, 73) < 0.5 ? 0x8FC4A4 : 0x2F5A4C)), lineWidth: 1)
         }
-        for i in 0..<5 {
-            let p = CGPoint(x: c.x + CGFloat(rand(i, 80) - 0.5) * r.width * 1.3,
-                            y: c.y + CGFloat(rand(i, 81) - 0.3) * r.height * 0.9)
-            inner.fill(Path(ellipseIn: CGRect(x: p.x - 3, y: p.y - 1.5, width: 6, height: 3)),
-                       with: .color(Color(hex: 0x5A5276)))
+        for i in 0..<6 {
+            let p = CGPoint(x: c.x + CGFloat(rand(i, 80) - 0.5) * r.width * 1.4,
+                            y: c.y + CGFloat(rand(i, 81) - 0.3) * r.height * 1.1)
+            let s = 2 + 2.5 * CGFloat(rand(i, 82))
+            inner.fill(Path(ellipseIn: CGRect(x: p.x - s, y: p.y - s * 0.55, width: s * 2, height: s * 1.1)),
+                       with: .color(Color(hex: 0x8E87B0)))
+            inner.fill(Path(ellipseIn: CGRect(x: p.x - s * 0.7, y: p.y - s * 0.5, width: s * 1.1, height: s * 0.5)),
+                       with: .color(Color(hex: 0xC6C0E4)))
         }
-        ctx.stroke(top, with: .color(Color(hex: 0x15112A)), lineWidth: 2)
+        // The rim: rock catching the moon on the far edge, a darker lip in front.
+        var far = Path()
+        for k in samples / 2...samples {
+            let p = rim(Double(k) / Double(samples) * 2 * .pi)
+            if k == samples / 2 { far.move(to: p) } else { far.addLine(to: p) }
+        }
+        ctx.stroke(far, with: .color(Color(hex: 0xCFE8DC).opacity(0.7)), lineWidth: 1.2)
+        var near = Path()
+        near.move(to: front[0])
+        for p in front.dropFirst() { near.addLine(to: p) }
+        ctx.stroke(near, with: .color(Color(hex: 0x8D86B4)), lineWidth: 2)
+        ctx.stroke(near, with: .color(Color(hex: 0x1C1834)), style: StrokeStyle(lineWidth: 0.8, dash: [6, 3]))
     }
 
     /// The big meteor, the impact and the triangle's shards.

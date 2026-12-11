@@ -237,61 +237,84 @@ private struct WishHillPainter {
         }
     }
 
+    /// Far hills with a town's lights, then Wish Hill itself: grass lit by the Milky
+    /// Way, little flowers and fireflies.
     func hill() {
-        // Far hills, then Wish Hill itself.
-        var far = Path()
-        far.move(to: CGPoint(x: 0, y: h))
-        for s in 0...16 {
-            let x = w * CGFloat(s) / 16
-            far.addLine(to: CGPoint(x: x, y: layout.horizon - h * 0.04 * CGFloat(sin(Double(s) * 0.9) + 1)))
+        for (layer, color) in [(0, Color(hex: 0x1C2458)), (1, Color(hex: 0x121941))] {
+            var far = Path()
+            far.move(to: CGPoint(x: 0, y: h))
+            for s in 0...20 {
+                let x = w * CGFloat(s) / 20
+                let lift = CGFloat(sin(Double(s) * (layer == 0 ? 0.7 : 1.1) + Double(layer) * 2) + 1)
+                far.addLine(to: CGPoint(x: x, y: layout.horizon - h * (layer == 0 ? 0.09 : 0.03) - h * 0.035 * lift))
+            }
+            far.addLine(to: CGPoint(x: w, y: h))
+            far.closeSubpath()
+            ctx.fill(far, with: .color(color))
+            if layer == 1 {
+                // A town far away, still awake for the festival.
+                for i in 0..<14 {
+                    let x = w * (0.6 + 0.2 * CGFloat(rand(i, 30)))
+                    let y = layout.horizon - h * (0.01 + 0.05 * CGFloat(rand(i, 31)))
+                    let glow = 0.6 + 0.4 * sin(now * 1.3 + Double(i))
+                    ctx.fill(Path(CGRect(x: x, y: y, width: 1.5, height: 1.5)),
+                             with: .color(Color(hex: rand(i, 32) < 0.7 ? 0xFFD27A : 0xFF9E6A).opacity(0.8 * glow)))
+                }
+            }
         }
-        far.addLine(to: CGPoint(x: w, y: h))
-        far.closeSubpath()
-        ctx.fill(far, with: .color(Color(hex: 0x15183E)))
         let top = layout.hillTop
         var hill = Path()
-        hill.move(to: CGPoint(x: w * 0.16, y: h + 2))
-        hill.addQuadCurve(to: CGPoint(x: top.x, y: top.y), control: CGPoint(x: w * 0.3, y: top.y - h * 0.02))
-        hill.addQuadCurve(to: CGPoint(x: w * 0.84, y: h + 2), control: CGPoint(x: w * 0.7, y: top.y - h * 0.02))
+        hill.move(to: CGPoint(x: w * 0.1, y: h + 2))
+        hill.addQuadCurve(to: CGPoint(x: top.x, y: top.y), control: CGPoint(x: w * 0.28, y: top.y - h * 0.03))
+        hill.addQuadCurve(to: CGPoint(x: w * 0.9, y: h + 2), control: CGPoint(x: w * 0.72, y: top.y - h * 0.03))
         hill.closeSubpath()
-        ctx.fill(hill, with: .linearGradient(Gradient(colors: [Color(hex: 0x262C62), Color(hex: 0x0C0F28)]),
+        ctx.fill(hill, with: .linearGradient(Gradient(colors: [Color(hex: 0x34557F), Color(hex: 0x1B2D57), Color(hex: 0x0C1230)]),
                                              startPoint: CGPoint(x: 0, y: top.y), endPoint: CGPoint(x: 0, y: h)))
-        ctx.stroke(hill, with: .color(Color(hex: 0x4A52A0).opacity(0.6)), lineWidth: 1.5)
-        // Grass on the ridge.
-        for i in 0..<14 {
-            let x = top.x + CGFloat(rand(i, 40) - 0.5) * w * 0.3
-            let dx = abs(x - top.x) / (w * 0.34)
-            let y = top.y + dx * dx * h * 0.32
-            var blade = Path()
-            blade.move(to: CGPoint(x: x, y: y))
-            blade.addLine(to: CGPoint(x: x + 2 + CGFloat(sin(now * 1.5 + Double(i))) * 1.5, y: y - 5))
-            ctx.stroke(blade, with: .color(Color(hex: 0x4A7A6A).opacity(0.8)), lineWidth: 1.2)
+        var slope = ctx
+        slope.clip(to: hill)
+        // Starlight on the ridge.
+        var ridge = ctx
+        ridge.clip(to: Path(CGRect(x: 0, y: 0, width: w, height: top.y + h * 0.16)))
+        ridge.stroke(hill, with: .color(Color(hex: 0xB4C8FF).opacity(0.55)), lineWidth: 1.4)
+        // Tufts of grass and little white flowers all over the slope.
+        for i in 0..<60 {
+            let x = w * (0.12 + 0.76 * CGFloat(rand(i, 40)))
+            let y = top.y + (h - top.y) * CGFloat(rand(i, 41))
+            let near = (y - top.y) / (h - top.y)
+            let tall = 2.5 + 4 * near
+            var tuft = Path()
+            for k in -1...1 {
+                tuft.move(to: CGPoint(x: x + CGFloat(k) * 1.3, y: y))
+                tuft.addLine(to: CGPoint(x: x + CGFloat(k) * 2.6 + CGFloat(sin(now * 1.4 + Double(i))) * 0.8, y: y - tall))
+            }
+            slope.stroke(tuft, with: .color(Color(hex: rand(i, 42) < 0.5 ? 0x5F8CB8 : 0x22385F)), lineWidth: 1)
+            if rand(i, 43) < 0.3 {
+                slope.fill(Path(ellipseIn: CGRect(x: x + 2, y: y - tall - 1, width: 2.2, height: 2.2)),
+                           with: .color(Color(hex: 0xE8EEFF).opacity(0.8)))
+            }
+        }
+        // Fireflies drifting over the grass.
+        guard !reduced else { return }
+        for i in 0..<9 {
+            let x = w * (0.15 + 0.7 * CGFloat(rand(i, 44))) + CGFloat(sin(now * 0.5 + Double(i) * 2)) * w * 0.03
+            let y = top.y + h * (0.05 + 0.25 * CGFloat(rand(i, 45))) + CGFloat(cos(now * 0.7 + Double(i))) * h * 0.04
+            let blink = max(0, sin(now * (1.2 + rand(i, 46)) + Double(i) * 1.9))
+            ctx.fill(Path(ellipseIn: CGRect(x: x - 5, y: y - 5, width: 10, height: 10)),
+                     with: .radialGradient(Gradient(colors: [Color(hex: 0xE6FF8A).opacity(0.55 * blink), .clear]),
+                                           center: CGPoint(x: x, y: y), startRadius: 0, endRadius: 5))
+            ctx.fill(Path(ellipseIn: CGRect(x: x - 1, y: y - 1, width: 2, height: 2)),
+                     with: .color(Color(hex: 0xF6FFC8).opacity(blink)))
         }
     }
 
-    /// Bamboo at both edges, with the wishes tied to it.
+    /// Groves of bamboo at both edges, with the wishes tied to their branches.
     func bamboo() {
-        for (x0, n) in [(w * 0.03, 0), (w * 0.12, 1), (w * 0.88, 2), (w * 0.97, 3)] as [(CGFloat, Int)] {
-            let sway = CGFloat(sin(now * 0.9 + Double(n))) * 3
-            var stalk = Path()
-            stalk.move(to: CGPoint(x: x0, y: h))
-            stalk.addQuadCurve(to: CGPoint(x: x0 + sway, y: -4), control: CGPoint(x: x0, y: h * 0.4))
-            ctx.stroke(stalk, with: .color(Color(hex: 0x2E6A4A)), lineWidth: 5)
-            ctx.stroke(stalk, with: .color(Color(hex: 0x4E9A6A).opacity(0.7)), lineWidth: 1.5)
-            for k in 0..<5 {
-                let y = h * (0.12 + 0.19 * CGFloat(k))
-                let x = x0 + sway * (1 - y / h)
-                ctx.fill(Path(CGRect(x: x - 3.5, y: y, width: 7, height: 1.5)), with: .color(Color(hex: 0x1A3E2C)))
-                // A spray of leaves at every node.
-                for leaf in 0..<3 {
-                    let side: CGFloat = (k + leaf + n) % 2 == 0 ? 1 : -1
-                    let a = Double(side) * (0.4 + 0.35 * Double(leaf)) + sin(now * 1.4 + Double(k)) * 0.1
-                    var l = ctx
-                    l.translateBy(x: x, y: y)
-                    l.rotate(by: .radians(a + (side > 0 ? 0 : .pi)))
-                    l.fill(Path(ellipseIn: CGRect(x: 0, y: -1.8, width: h * 0.13, height: 3.6)), with: .color(Color(hex: 0x3C8058)))
-                }
-            }
+        // From the back to the front: (x, width, lean, front).
+        let left: [(CGFloat, CGFloat, CGFloat, Bool)] = [(0.1, 0.03, 0.25, false), (0.155, 0.026, 0.4, false),
+                                                          (0.025, 0.045, 0.15, true), (0.085, 0.04, 0.3, true)]
+        for (k, (x, width, lean, front)) in left.enumerated() {
+            stalk(x: w * x, width: h * width, lean: lean, seed: k, front: front)
+            stalk(x: w * (1 - x), width: h * width, lean: -lean, seed: k + 10, front: front)
         }
         // The wishes: paper strips in every color, swaying from their strings.
         let colors: [UInt] = [0xE8505B, 0xF5D547, 0x4F8FE8, 0x5CC97A, 0xB07FE0, 0xF48FB1, 0xF5A04A]
@@ -300,8 +323,73 @@ private struct WishHillPainter {
             var strip = ctx
             strip.translateBy(x: p.x, y: p.y)
             strip.rotate(by: .radians(sin(now * 1.6 + Double(i) * 1.3) * 0.18))
-            strip.stroke(Path { $0.move(to: .zero); $0.addLine(to: CGPoint(x: 0, y: 4)) }, with: .color(.white.opacity(0.6)), lineWidth: 0.8)
-            strip.fill(Path(CGRect(x: -2.5, y: 4, width: 5, height: h * 0.1)), with: .color(Color(hex: colors[i])))
+            strip.stroke(Path { $0.move(to: .zero); $0.addLine(to: CGPoint(x: 0, y: 4)) }, with: .color(.white.opacity(0.7)), lineWidth: 0.8)
+            let paper = CGRect(x: -3, y: 4, width: 6, height: h * 0.12)
+            strip.fill(Path(paper), with: .color(Color(hex: colors[i])))
+            strip.fill(Path(CGRect(x: paper.minX, y: paper.minY, width: 1.5, height: paper.height)), with: .color(.white.opacity(0.3)))
+            for line in 0..<3 {
+                strip.fill(Path(CGRect(x: -1, y: paper.minY + 3 + CGFloat(line) * paper.height * 0.25, width: 2, height: 1)),
+                           with: .color(.black.opacity(0.35)))
+            }
+        }
+    }
+
+    /// A bamboo stalk from the ground up out of the scene: green and ringed, lit on
+    /// one side, with sprays of leaves drooping from its upper nodes.
+    private func stalk(x x0: CGFloat, width sw: CGFloat, lean: CGFloat, seed: Int, front: Bool) {
+        let sway = CGFloat(sin(now * 0.9 + Double(seed))) * 2.5
+        let topX = x0 + lean * h * 0.2 + sway
+        func x(at y: CGFloat) -> CGFloat { x0 + (topX - x0) * pow(max(0, 1 - y / h), 1.5) }
+        var body = Path()
+        let steps = 14
+        for k in 0...steps {
+            let y = h + 2 - (h + 8) * CGFloat(k) / CGFloat(steps)
+            let p = CGPoint(x: x(at: y) - sw / 2, y: y)
+            if k == 0 { body.move(to: p) } else { body.addLine(to: p) }
+        }
+        for k in (0...steps).reversed() {
+            let y = h + 2 - (h + 8) * CGFloat(k) / CGFloat(steps)
+            body.addLine(to: CGPoint(x: x(at: y) + sw / 2, y: y))
+        }
+        body.closeSubpath()
+        let dim = front ? 1.0 : 0.62
+        let lit = Color(hex: 0x7DB08E).opacity(dim), mid = Color(hex: 0x3E7558).opacity(dim), dark = Color(hex: 0x1B3A30)
+        let bx = x(at: h * 0.5)
+        ctx.fill(body, with: .linearGradient(Gradient(colors: [lit, mid, dark]),
+                                             startPoint: CGPoint(x: bx - sw / 2, y: 0), endPoint: CGPoint(x: bx + sw / 2, y: 0)))
+        // The rings at every node.
+        let gap = h * 0.17
+        var y = h - gap * CGFloat(0.4 + 0.6 * rand(seed, 90))
+        var node = 0
+        while y > -gap {
+            let cx = x(at: y)
+            ctx.fill(Path(CGRect(x: cx - sw / 2, y: y - 1, width: sw, height: 1.2)), with: .color(Color(hex: 0xA6D4B4).opacity(0.7 * dim)))
+            ctx.fill(Path(CGRect(x: cx - sw / 2, y: y + 0.2, width: sw, height: 1.2)), with: .color(dark.opacity(0.9)))
+            if y < h * 0.62 { leaves(at: CGPoint(x: cx, y: y), seed: seed * 10 + node, front: front, side: lean >= 0 ? 1 : -1) }
+            y -= gap
+            node += 1
+        }
+    }
+
+    /// A spray of long, narrow bamboo leaves drooping from a node.
+    private func leaves(at base: CGPoint, seed: Int, front: Bool, side: CGFloat) {
+        let count = 4
+        for k in 0..<count {
+            let dir: CGFloat = k % 2 == 0 ? side : -side
+            let droop = 0.15 + 0.6 * Double(k) / Double(count) + sin(now * 1.3 + Double(seed + k)) * 0.08
+            let length = h * (0.13 + 0.06 * CGFloat(rand(seed + k, 91)))
+            var leaf = ctx
+            leaf.translateBy(x: base.x, y: base.y)
+            leaf.rotate(by: .radians(dir > 0 ? droop : .pi - droop))
+            var shape = Path()
+            shape.move(to: .zero)
+            shape.addQuadCurve(to: CGPoint(x: length, y: length * 0.12), control: CGPoint(x: length * 0.45, y: -length * 0.12))
+            shape.addQuadCurve(to: .zero, control: CGPoint(x: length * 0.5, y: length * 0.14))
+            leaf.fill(shape, with: .color(Color(hex: front ? 0x4A8E68 : 0x2C5C47)))
+            var vein = Path()
+            vein.move(to: .zero)
+            vein.addQuadCurve(to: CGPoint(x: length * 0.9, y: length * 0.1), control: CGPoint(x: length * 0.45, y: -length * 0.02))
+            leaf.stroke(vein, with: .color(Color(hex: front ? 0x8CC4A0 : 0x45785F).opacity(0.7)), lineWidth: 0.6)
         }
     }
 
