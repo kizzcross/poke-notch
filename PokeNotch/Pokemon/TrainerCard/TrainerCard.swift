@@ -2,8 +2,8 @@
 //  TrainerCard.swift
 //  PokeNotch
 //
-//  The weekly Trainer Card: your partner, team, badges and the last 7 days of
-//  work in the games' card style — saved as a PNG you can share.
+//  The weekly Trainer Card: your partner, team, badges, your records and the
+//  last 7 days of work in the games' card style — saved as a PNG you can share.
 //
 
 import AppKit
@@ -47,6 +47,38 @@ nonisolated struct TrainerCardData: Sendable, Equatable {
     var hasMegaRing: Bool
     var hasDiploma: Bool
 
+    // The back of the card: your records, like the games' card.
+    /// Your first entry in the Hall of Fame.
+    var hallOfFameDebut: Date? = nil
+    /// Your League career: rank title, region, PDL and its wins and losses.
+    var leagueRank: String? = nil
+    var leagueRegion: String? = nil
+    var leaguePDL: Int? = nil
+    var leagueWins = 0
+    var leagueLosses = 0
+    var trainersBeaten = 0
+    var mythicals = 0
+    var mythicalTotal = MythicalEvents.all.count
+    /// Legendary and Mythical species you have.
+    var legends = 0
+    var shinies = 0
+    var owned = 0
+    var keyItems = 0
+    var keyItemTotal = KeyItems.all.count
+
+    /// The back's records, two to a line: (label, value).
+    var records: [(String, String)] {
+        let debut = hallOfFameDebut.map { $0.formatted(.dateTime.day().month(.abbreviated).year()).uppercased() } ?? "—"
+        let league = leagueRank.map { rank in leagueRegion.map { "\(rank) · \($0)" } ?? rank }?.uppercased() ?? "—"
+        return [
+            ("HALL OF FAME", debut), ("TITLES", "\(champions)"),
+            ("LEAGUE", league), ("PDL", leaguePDL.map { $0.formatted() } ?? "—"),
+            ("RECORD", leagueRank == nil ? "—" : "\(leagueWins)-\(leagueLosses)"), ("TOWER", towerBest > 0 ? "\(towerBest) WINS" : "—"),
+            ("MYTHICALS", "\(mythicals)/\(mythicalTotal)"), ("LEGENDS", "\(legends)"),
+            ("SHINIES", "\(shinies)"), ("KEY ITEMS", "\(keyItems)/\(keyItemTotal)"),
+        ]
+    }
+
     /// Stars, like the games' card: each one changes the card's colour.
     var stars: Int {
         [champions > 0, hasDiploma, towerBest >= 21, badges >= GymCatalog.all.count].filter { $0 }.count
@@ -82,6 +114,9 @@ extension GameStore {
         let caseGyms = GymCatalog.all.filter { $0.region == caseRegion }
         let partner = activePokemon()
         let party = ([partner].compactMap { $0 } + teamMembers().filter { !$0.isActive }).prefix(6)
+        let everyone = allOwned()
+        let career = leagueCareer
+        let league = career.map(regionLeague)
         return TrainerCardData(
             trainerName: settings.githubUsername.isEmpty ? "Trainer" : settings.githubUsername,
             trainerSpritePath: TrainerArt.cachedPath(trainerSpriteID),
@@ -104,7 +139,16 @@ extension GameStore {
             streak: productivityStreak(),
             hatched: extras.state.nursery.hatchedTotal,
             hasMegaRing: hasMegaRing,
-            hasDiploma: PokedexRegion.allCases.contains(where: hasDiploma))
+            hasDiploma: PokedexRegion.allCases.contains(where: hasDiploma),
+            hallOfFameDebut: extras.state.hallOfFame.map(\.date).min(),
+            leagueRank: league?.rank.title, leagueRegion: career?.name, leaguePDL: league?.pdl,
+            leagueWins: league?.wins ?? 0, leagueLosses: league?.losses ?? 0,
+            trainersBeaten: trainer.defeated,
+            mythicals: mythical.caught.count,
+            legends: Set(everyone.filter(isLegendary).map(\.speciesID)).count,
+            shinies: everyone.filter(\.isShiny).count,
+            owned: everyone.count,
+            keyItems: KeyItems.all.filter { bag.items[$0.id] != nil }.count)
     }
 
     /// Renders the card and asks where to save it. Returns a status line.
@@ -208,11 +252,13 @@ struct TrainerCardView: View {
                 idSheet(p)
                 portrait(p)
             }
+            TrainerCardRecords(data: data, palette: p, labelSize: 11, valueSize: 13.5)
+                .frame(height: 128)
             badgeCase(p)
             partyRow(p)
         }
         .padding(14)
-        .frame(width: 640, height: 420)
+        .frame(width: 640, height: 586)
         .background {
             TrainerCardBackground(palette: p)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -278,16 +324,17 @@ struct TrainerCardView: View {
             ZStack(alignment: .bottom) {
                 TrainerPhotoBackdrop(palette: p)
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                Ellipse().fill(Color.black.opacity(0.18)).frame(width: 110, height: 18).padding(.bottom, 14)
+                // The shadow's middle on everyone's feet (10 above the bottom).
+                Ellipse().fill(Color.black.opacity(0.18)).frame(width: 110, height: 18).padding(.bottom, 1)
                 if let trainer = data.trainerSpritePath {
                     // You and your partner, side by side.
                     HStack(alignment: .bottom, spacing: -14) {
-                        CardSprite(path: trainer, size: 120)
-                        CardSprite(path: data.partner?.spritePath, size: 86).scaleEffect(x: -1, y: 1)
+                        CardSprite(path: trainer, size: 120, grounded: true)
+                        CardSprite(path: data.partner?.spritePath, size: 86, grounded: true).scaleEffect(x: -1, y: 1)
                     }
                     .padding(.bottom, 10)
                 } else {
-                    CardSprite(path: data.partner?.spritePath, size: 128).padding(.bottom, 10)
+                    CardSprite(path: data.partner?.spritePath, size: 128, grounded: true).padding(.bottom, 10)
                 }
                 if data.partner?.shiny == true {
                     ShinyStar().fill(Color(hex: 0xFFE27A)).frame(width: 14, height: 14)
@@ -346,12 +393,26 @@ struct TrainerCardView: View {
                     RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(hex: 0xF7F5EE))
                     RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(p.dark.opacity(0.5), lineWidth: 1.5)
                     if i < data.party.count {
-                        CardSprite(path: data.party[i].spritePath, size: 40)
+                        let mon = data.party[i]
+                        VStack(spacing: 0) {
+                            CardSprite(path: mon.spritePath, size: 40)
+                            HStack(spacing: 3) {
+                                Text(mon.name.uppercased()).font(.poke(8.5)).lineLimit(1).minimumScaleFactor(0.6)
+                                Text("Lv\(mon.level)").font(.poke(8).monospacedDigit()).foregroundStyle(p.ink.opacity(0.8))
+                            }
+                            .foregroundStyle(TrainerCardPalette.sheetText)
+                            .padding(.horizontal, 4)
+                        }
+                        if mon.shiny {
+                            ShinyStar().fill(Color(hex: 0xE8B923)).frame(width: 9, height: 9)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                                .padding(5)
+                        }
                     } else {
                         PokeballView(size: 14).opacity(0.25)
                     }
                 }
-                .frame(height: 46)
+                .frame(height: 62)
             }
         }
     }
@@ -363,15 +424,82 @@ struct TrainerCardView: View {
 private struct CardSprite: View {
     let path: String?
     let size: CGFloat
+    /// Feet on the frame's bottom edge (the sprite's empty rows below them skipped).
+    var grounded = false
 
     var body: some View {
         Group {
-            if let path, let image = NSImage(contentsOfFile: path) {
+            if let path, let data = FileManager.default.contents(atPath: path), let image = NSImage(data: data) {
+                let ground = grounded ? SpriteImage.groundMetrics(data) : nil
+                // scaledToFit letterboxes a wide sprite inside the square frame.
+                let shown = ground.map { $0.aspect >= 1 ? size : size * $0.aspect } ?? size
+                let drop = ground.map { (size - shown) / 2 + $0.bottomPad * shown } ?? 0
                 Image(nsImage: image).interpolation(.none).resizable().scaledToFit()
+                    .offset(y: drop.rounded())
             } else {
                 PokeballView(size: size * 0.35).opacity(0.25)
             }
         }
         .frame(width: size, height: size)
+    }
+}
+
+/// The back of the Trainer Card, like the games': your records on the ruled
+/// sheet, two to a line. Shared by the notch card (flipped) and the saved image.
+struct TrainerCardRecords: View {
+    let data: TrainerCardData
+    let palette: TrainerCardPalette
+    var labelSize: CGFloat = 8.5
+    var valueSize: CGFloat = 10.5
+
+    /// The DS card's dark text has a soft grey shadow.
+    private static let textShadow = Color(hex: 0xCFCBBE)
+
+    var body: some View {
+        let records = data.records
+        let lines = stride(from: 0, to: records.count, by: 2).map { Array(records[$0..<min($0 + 2, records.count)]) }
+        VStack(spacing: 0) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                HStack(spacing: 0) {
+                    ForEach(Array(line.enumerated()), id: \.offset) { i, record in
+                        if i > 0 {
+                            Rectangle().fill(palette.card.opacity(0.45)).frame(width: 1.5).padding(.vertical, 3)
+                        }
+                        field(record.0, record.1)
+                    }
+                }
+                .frame(maxHeight: .infinity)
+                if index < lines.count - 1 {
+                    Rectangle().fill(.clear).frame(height: 1)
+                        .overlay(DottedRule().stroke(palette.card.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
+                        .padding(.horizontal, 6)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(TrainerCardPalette.sheet))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(palette.dark.opacity(0.7), lineWidth: 2))
+    }
+
+    private func field(_ name: String, _ value: String) -> some View {
+        HStack(spacing: 4) {
+            Text(name).font(.poke(labelSize)).foregroundStyle(palette.ink.opacity(0.85)).fixedSize()
+            Spacer(minLength: 2)
+            Text(value)
+                .font(.poke(valueSize).monospacedDigit()).foregroundStyle(TrainerCardPalette.sheetText)
+                .shadow(color: Self.textShadow, radius: 0, x: 1, y: 1)
+                .lineLimit(1).minimumScaleFactor(0.5)
+        }
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity)
+    }
+
+    private struct DottedRule: Shape {
+        func path(in rect: CGRect) -> Path {
+            var path = Path()
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+            return path
+        }
     }
 }

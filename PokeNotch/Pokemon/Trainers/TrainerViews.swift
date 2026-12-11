@@ -12,7 +12,8 @@ import SwiftUI
 
 /// Home tab: your Trainer Card, drawn like the DS games' card — a coloured card
 /// (its colour rises with your stars) with a ruled ID sheet, your photo with your
-/// partner, and the badge case. Click your photo to change how you look.
+/// partner, and the badge case. Flip it for your records and your whole party.
+/// Click your photo to change how you look.
 struct TrainerTabView: View {
     @EnvironmentObject var game: GameStore
     @State private var picking = false
@@ -53,14 +54,26 @@ private struct TrainerCardFace: View {
     let onChangeLook: () -> Void
     let onSave: () -> Void
 
+    /// Turned over: the back (records and party) faces you.
+    @State private var turned = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private var p: TrainerCardPalette { TrainerCardPalette(stars: data.stars) }
 
     var body: some View {
         VStack(spacing: 5) {
             header
-            HStack(spacing: 7) {
-                sheet
-                photo.frame(width: 168)
+            ZStack {
+                HStack(spacing: 7) {
+                    sheet
+                    photo.frame(width: 168)
+                }
+                .modifier(CardSide(turn: turned ? 180 : 0, isBack: false))
+                HStack(spacing: 7) {
+                    TrainerCardRecords(data: data, palette: p)
+                    partyBox.frame(width: 168)
+                }
+                .modifier(CardSide(turn: turned ? 180 : 0, isBack: true))
             }
             badgeCase.frame(height: 32)
         }
@@ -87,6 +100,11 @@ private struct TrainerCardFace: View {
                 .help("Your card's colour: it rises with each star")
             Spacer(minLength: 4)
             TrainerCardStars(stars: data.stars, size: 11, shadow: p.dark)
+            Button(turned ? "Front" : "Flip") {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { turned.toggle() }
+            }
+            .buttonStyle(CardButtonStyle(palette: p))
+            .help(turned ? "Back to the front of your card" : "Turn your card over: your records and your party")
             Button("Save", action: onSave)
                 .buttonStyle(CardButtonStyle(palette: p))
                 .help(saveHelp)
@@ -242,6 +260,53 @@ private struct TrainerCardFace: View {
         .task(id: partner?.pokemonID) {
             if let id = partner?.pokemonID { await game.ensureHeights([id]) }
         }
+    }
+
+    // MARK: The back: your party, each on its patch of floor
+
+    private var partyBox: some View {
+        let party = data.party
+        return ZStack {
+            TrainerPhotoBackdrop(palette: p)
+            VStack(spacing: 0) {
+                ForEach(0..<2, id: \.self) { row in
+                    HStack(spacing: 0) {
+                        ForEach(0..<3, id: \.self) { col in
+                            let i = row * 3 + col
+                            partySlot(i < party.count ? party[i] : nil)
+                        }
+                    }
+                    .frame(maxHeight: .infinity)
+                }
+            }
+            .padding(.vertical, 3)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Color.white.opacity(0.85), lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(p.dark.opacity(0.7), lineWidth: 1))
+    }
+
+    private func partySlot(_ mon: TrainerCardData.Member?) -> some View {
+        VStack(spacing: 0) {
+            ZStack(alignment: .bottom) {
+                if let mon {
+                    Ellipse().fill(Color.black.opacity(0.22)).frame(width: 30, height: 6).underFeet()
+                    SpriteImage(path: mon.spritePath, size: 34, grounded: true)
+                    if mon.shiny {
+                        ShinyStar().fill(Color(hex: 0xE8B923)).frame(width: 7, height: 7)
+                            .frame(width: 34, height: 34, alignment: .topTrailing)
+                    }
+                } else {
+                    PokeballView(size: 11).opacity(0.3).padding(.bottom, 4)
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            Text(mon.map { "Lv\($0.level)" } ?? " ")
+                .font(.poke(7.5).monospacedDigit()).foregroundStyle(TrainerCardPalette.sheetText)
+                .padding(.top, 2)
+        }
+        .frame(maxWidth: .infinity)
+        .help(mon.map { "\($0.name) · Lv\($0.level)" } ?? "")
     }
 
     // MARK: Badge case
@@ -593,5 +658,26 @@ private struct ChallengeIntro: View {
             .frame(width: 200, alignment: .leading)
             .pokeWindow(fill: PokeUI.panel.opacity(0.92))
         }
+    }
+}
+
+/// Turns the card over like the DS card: each side spins with it and shows only
+/// while it faces you.
+private struct CardSide: ViewModifier, Animatable {
+    var turn: Double
+    let isBack: Bool
+
+    var animatableData: Double {
+        get { turn }
+        set { turn = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let facing = isBack ? turn > 90 : turn <= 90
+        content
+            .rotation3DEffect(.degrees(isBack ? turn - 180 : turn), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
+            .opacity(facing ? 1 : 0)
+            .allowsHitTesting(facing)
+            .accessibilityHidden(!facing)
     }
 }
