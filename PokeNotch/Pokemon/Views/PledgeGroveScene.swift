@@ -54,18 +54,19 @@ struct PledgeGroveLayout {
          (CGPoint(x: w * 0.8, y: h * 0.4), Color(hex: 0x8CF08A))]
     }
 
-    /// Where Keldeo leaps from, and where it lands.
-    var leapFrom: CGPoint { CGPoint(x: w * 0.88, y: h * 0.36) }
-    var keldeo: CGPoint { CGPoint(x: w * 0.5, y: h * 0.58) }
+    /// Where Keldeo leaps from (its hooves, at the edge of the grove), and where its
+    /// hooves land on the water.
+    var leapFrom: CGPoint { CGPoint(x: w * 0.88, y: h * 0.56) }
+    var keldeo: CGPoint { CGPoint(x: w * 0.5, y: h * 0.9) }
 
-    /// Keldeo on its leap at `t`.
+    /// Keldeo's hooves on its leap at `t`.
     func leap(_ t: Double) -> CGPoint {
         let p = SceneNoise.progress(t, PledgeGroveTimeline.leapStart, PledgeGroveTimeline.landing)
         if p <= 0 { return leapFrom }
         if p >= 1 { return keldeo }
         let u = CGFloat(p)
         return CGPoint(x: leapFrom.x + (keldeo.x - leapFrom.x) * u,
-                       y: leapFrom.y + (keldeo.y - leapFrom.y) * u - CGFloat(sin(p * .pi)) * h * 0.24)
+                       y: leapFrom.y + (keldeo.y - leapFrom.y) * u - CGFloat(sin(p * .pi)) * h * 0.3)
     }
 }
 
@@ -124,23 +125,23 @@ struct PledgeGroveScene: View {
             let size = layout.size.height * 0.74
             let p = SceneNoise.progress(t, PledgeGroveTimeline.leapStart, PledgeGroveTimeline.landing)
             let landed = SceneNoise.progress(t, PledgeGroveTimeline.landing, PledgeGroveTimeline.landing + 0.4)
-            let at = layout.leap(t)
-            let bob = CGFloat(sin(now * 1.6)) * 1.5 * CGFloat(landed)
-            ZStack {
-                // Its reflection on the pond.
-                SpriteImage(path: scene.spritePath, size: size)
-                    .scaleEffect(x: 1, y: -0.7)
-                    .opacity(0.22 * landed)
-                    .offset(y: size * 0.62)
+            let feet = layout.leap(t)
+            let grow = 0.45 + 0.55 * (1 - pow(1 - p, 2))
+            ZStack(alignment: .topLeading) {
                 Ellipse()
                     .fill(RadialGradient(colors: [Color(hex: 0xD8F0FF).opacity(0.5), Color(hex: 0x8AB4F8).opacity(0.14), .clear],
                                          center: .center, startRadius: 2, endRadius: size * 0.5))
                     .frame(width: size * 1.1, height: size * 1.1)
-                SpriteImage(path: scene.spritePath, size: size)
-                    .scaleEffect(0.45 + 0.55 * (1 - pow(1 - p, 2)))
+                    .position(x: feet.x, y: feet.y - size * 0.4 * grow)
+                // Its reflection on the pond, upside down under its hooves.
+                SpriteImage(path: scene.spritePath, size: size, grounded: true)
+                    .frame(width: size, height: size)
+                    .scaleEffect(x: 1, y: -0.6, anchor: .bottom)
+                    .opacity(0.22 * landed)
+                    .position(x: feet.x, y: feet.y - size / 2)
+                StandingSprite(path: scene.spritePath, size: size, feet: feet, shadowWidth: 0.5,
+                               shadow: 0.3 * landed, scale: grow)
             }
-            .frame(width: size, height: size)
-            .position(x: at.x, y: at.y + bob)
             .opacity(SceneNoise.progress(t, PledgeGroveTimeline.leapStart, PledgeGroveTimeline.leapStart + 0.2))
             .allowsHitTesting(false)
         }
@@ -235,8 +236,10 @@ private struct PledgeGrovePainter {
                 let drift = CGFloat(sin(now * 0.12 + Double(i))) * w * 0.01
                 bank.addEllipse(in: CGRect(x: x - r * 1.6 + drift, y: -r * 0.6 + h * 0.06 * CGFloat(rand(i, 3)), width: r * 3.2, height: r * 1.9))
             }
-            ctx.fill(bank, with: .linearGradient(Gradient(colors: [Color(hex: 0x161B28), Color(hex: 0x2C3446), Color(hex: 0x5A6680)]),
-                                                 startPoint: .zero, endPoint: CGPoint(x: 0, y: h * 0.27)))
+            var soft = ctx
+            soft.addFilter(.blur(radius: 2.5))
+            soft.fill(bank, with: .linearGradient(Gradient(colors: [Color(hex: 0x161B28), Color(hex: 0x2C3446), Color(hex: 0x6A7690)]),
+                                                  startPoint: .zero, endPoint: CGPoint(x: 0, y: h * 0.27)))
         }
         guard clear > 0 else { return }
         // Rays pouring through the gap.
@@ -255,35 +258,77 @@ private struct PledgeGrovePainter {
         }
     }
 
-    /// The grove's trees along the far shore.
+    /// The grove's trees along the far shore: a hazy row far off, mist, then tall
+    /// trees with leafy crowns, darker and nearer.
     func treeline() {
         let shore = layout.horizon
+        let sun = CGFloat(clear)
         // Far trees, hazy in the rain.
-        var far = Path()
-        far.move(to: CGPoint(x: 0, y: shore))
-        for s in 0...30 {
-            let x = w * CGFloat(s) / 30
-            far.addLine(to: CGPoint(x: x, y: shore - h * (0.14 + 0.08 * CGFloat(rand(s, 5)))))
+        for i in 0..<17 {
+            let x = w * (CGFloat(i) + 0.4 * CGFloat(rand(i, 5))) / 16
+            let r = h * (0.065 + 0.03 * CGFloat(rand(i, 6)))
+            let cy = shore - h * (0.13 + 0.05 * CGFloat(rand(i, 7)))
+            ctx.fill(Path(CGRect(x: x - 1, y: cy, width: 2, height: shore - cy)), with: .color(Color(hex: 0x3A4A50)))
+            crown(at: CGPoint(x: x, y: cy), radius: r, seed: i * 7,
+                  colors: (Color(hex: 0x62767C), Color(hex: 0x4C5F66), Color(hex: 0x3A4B52)), sun: sun * 0.5)
         }
-        far.addLine(to: CGPoint(x: w, y: shore))
-        far.closeSubpath()
-        ctx.fill(far, with: .color(Color(hex: 0x2E4A44).opacity(0.85)))
-        // Nearer crowns, round and heavy.
-        var crowns = Path(), trunks = Path()
-        for i in 0..<12 {
-            let x = w * (CGFloat(i) + 0.5) / 12 + CGFloat(rand(i, 6) - 0.5) * w * 0.04
-            let r = h * (0.1 + 0.05 * CGFloat(rand(i, 7)))
-            let top = shore - h * (0.2 + 0.08 * CGFloat(rand(i, 8)))
-            crowns.addEllipse(in: CGRect(x: x - r * 1.2, y: top - r * 0.4, width: r * 2.4, height: r * 1.9))
-            trunks.addRect(CGRect(x: x - r * 0.1, y: top + r, width: r * 0.2, height: shore - top - r))
+        // Mist along the shore.
+        ctx.fill(Path(CGRect(x: 0, y: shore - h * 0.12, width: w, height: h * 0.14)),
+                 with: .linearGradient(Gradient(colors: [.clear, Color(hex: 0xA8B8C4).opacity(0.28), .clear]),
+                                       startPoint: CGPoint(x: 0, y: shore - h * 0.12), endPoint: CGPoint(x: 0, y: shore + h * 0.02)))
+        // Nearer trees: a thick wood of heavy, leafy crowns, the back ones darker.
+        let near = (0..<15).map { i -> (x: CGFloat, r: CGFloat, cy: CGFloat, i: Int) in
+            let x = w * (CGFloat(i) + 0.5 + CGFloat(rand(i, 8) - 0.5) * 0.7) / 15
+            let r = h * (0.1 + 0.07 * CGFloat(rand(i, 9)))
+            return (x, r, shore - h * 0.04 - r * (1.05 + 0.5 * CGFloat(rand(i, 10))), i)
+        }.sorted { $0.r < $1.r }
+        for (x, r, cy, i) in near {
+            var trunk = Path()
+            trunk.move(to: CGPoint(x: x - r * 0.16, y: shore + 1))
+            trunk.addLine(to: CGPoint(x: x - r * 0.07, y: cy + r * 0.3))
+            trunk.addLine(to: CGPoint(x: x + r * 0.07, y: cy + r * 0.3))
+            trunk.addLine(to: CGPoint(x: x + r * 0.16, y: shore + 1))
+            trunk.closeSubpath()
+            ctx.fill(trunk, with: .linearGradient(Gradient(colors: [Color(hex: 0x4A4038), Color(hex: 0x241E1A)]),
+                                                  startPoint: CGPoint(x: x - r * 0.16, y: 0), endPoint: CGPoint(x: x + r * 0.16, y: 0)))
+            var branch = Path()
+            let side: CGFloat = i % 2 == 0 ? 1 : -1
+            branch.move(to: CGPoint(x: x, y: cy + r * 0.9))
+            branch.addQuadCurve(to: CGPoint(x: x + side * r * 0.7, y: cy + r * 0.35), control: CGPoint(x: x + side * r * 0.3, y: cy + r * 0.8))
+            ctx.stroke(branch, with: .color(Color(hex: 0x2C2520)), lineWidth: 1.5)
+            crown(at: CGPoint(x: x, y: cy), radius: r, seed: 100 + i * 7,
+                  colors: (Color(hex: 0x4F7E62), Color(hex: 0x2E5644), Color(hex: 0x173026)), sun: sun)
         }
-        ctx.fill(trunks, with: .color(Color(hex: 0x1A2420)))
-        ctx.fill(crowns, with: .linearGradient(Gradient(colors: [Color(hex: 0x2A5040), Color(hex: 0x16302A)]),
-                                               startPoint: CGPoint(x: 0, y: shore - h * 0.32), endPoint: CGPoint(x: 0, y: shore)))
-        if clear > 0 {
-            // The sun on their tops.
-            ctx.fill(crowns, with: .linearGradient(Gradient(colors: [Color(hex: 0x9AD88A).opacity(0.35 * clear), .clear]),
-                                                   startPoint: CGPoint(x: 0, y: shore - h * 0.32), endPoint: CGPoint(x: 0, y: shore - h * 0.1)))
+    }
+
+    /// A leafy crown: clumps of leaves, lit from above, shadowed beneath, with leaf
+    /// texture; brighter once the sun breaks through.
+    private func crown(at c: CGPoint, radius r: CGFloat, seed: Int,
+                       colors: (light: Color, base: Color, dark: Color), sun: CGFloat) {
+        var blob = Path()
+        for k in 0..<8 {
+            let a = Double(k) / 8 * 2 * .pi + rand(seed + k, 100)
+            let d = r * CGFloat(0.3 + 0.3 * rand(seed + k, 101))
+            let rr = r * CGFloat(0.42 + 0.22 * rand(seed + k, 102))
+            let p = CGPoint(x: c.x + CGFloat(cos(a)) * d * 1.15, y: c.y + CGFloat(sin(a)) * d * 0.8)
+            blob.addEllipse(in: CGRect(x: p.x - rr, y: p.y - rr * 0.9, width: rr * 2, height: rr * 1.8))
+        }
+        ctx.fill(blob, with: .linearGradient(Gradient(colors: [colors.light, colors.base, colors.dark]),
+                                             startPoint: CGPoint(x: c.x - r * 0.4, y: c.y - r), endPoint: CGPoint(x: c.x + r * 0.3, y: c.y + r)))
+        var leaves = ctx
+        leaves.clip(to: blob)
+        for k in 0..<14 {
+            let p = CGPoint(x: c.x + CGFloat(rand(seed + k, 103) - 0.5) * r * 2.2,
+                            y: c.y + CGFloat(rand(seed + k, 104) - 0.5) * r * 1.8)
+            let s = r * 0.2
+            let upper = p.y < c.y
+            leaves.fill(Path(ellipseIn: CGRect(x: p.x - s, y: p.y - s * 0.6, width: s * 2, height: s * 1.2)),
+                        with: .color(upper ? colors.light.opacity(0.55) : colors.dark.opacity(0.6)))
+        }
+        if sun > 0 {
+            leaves.fill(Path(CGRect(x: c.x - r * 1.6, y: c.y - r * 1.4, width: r * 3.2, height: r * 1.4)),
+                        with: .linearGradient(Gradient(colors: [Color(hex: 0xB8E89A).opacity(0.45 * Double(sun)), .clear]),
+                                              startPoint: CGPoint(x: c.x, y: c.y - r * 1.2), endPoint: CGPoint(x: c.x, y: c.y)))
         }
     }
 
@@ -406,7 +451,7 @@ private struct PledgeGrovePainter {
     /// The splash as Keldeo lands on the water.
     func landingSplash() {
         guard t >= T.landing else { return }
-        let c = CGPoint(x: layout.keldeo.x, y: layout.keldeo.y + h * 0.28)
+        let c = layout.keldeo
         for k in 0..<3 {
             let p = SceneNoise.progress(t, T.landing + Double(k) * 0.2, T.landing + 1 + Double(k) * 0.2)
             guard p > 0, p < 1 else { continue }
