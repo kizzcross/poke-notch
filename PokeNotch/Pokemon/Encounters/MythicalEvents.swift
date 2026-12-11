@@ -12,8 +12,8 @@
 //    chase the shadow through the forest until the fog gathers in the clearing.
 //  - Mew on Faraway Island (Emerald), Old Sea Map, on the Partners' Birthday and the
 //    Pirate Days: it hides in the tall grass and runs off until you corner it.
-//  - Jirachi on Wish Hill, Comet Shard, at the Star Festival: seven wishes tied to
-//    the bamboo, then the Millennium Comet wakes it. No game had a place for it, so
+//  - Jirachi on Wish Hill, Comet Shard, at the Star Festival: seven wishes rise to
+//    the stars, then the Millennium Comet wakes it. No game had a place for it, so
 //    this one comes from Tanabata and its movie.
 //  - Shaymin in Flower Paradise (Platinum), Oak's Letter, on Earth Days and at the
 //    Blossom Festival: the buds bloom one by one until the whole field is in flower.
@@ -26,14 +26,14 @@
 //  - Celebi in Ilex Forest (Crystal), GS Ball, on Rainforest Days and the Days of
 //    Memory: green lights fly into the shrine until the GS Ball opens.
 //  - Manaphy in Samiya, the Sea Temple (Pokémon Ranger and its movie), Manaphy Egg,
-//    on Ocean Days and in Beach Week: bubbles of light float into the temple until
-//    the Sea Crown shines and the egg hatches, as the egg came from Ranger.
+//    on Ocean Days and in Beach Week: bubbles of light float into the egg until it
+//    shines and hatches, as the egg came from Ranger.
 //  - Keldeo in Pledge Grove (Black 2 and White 2), Sword Crest, in Dojo Week and
 //    Thunder Week: follow its hoofprints across the rainy pond while the Swords of
 //    Justice watch, until its horn cuts the rain like a sword.
 //  - Hoopa in Dahara City (its movie), Golden Ring, on April Fools and at the Psychic
-//    Fair: touch the golden rings it keeps opening while its Prison Bottle rattles,
-//    until they join into one and Hoopa pops out. The games had no ticket for it:
+//    Fair: touch the golden rings it keeps opening, until they join into one and
+//    Hoopa pops out. The games had no ticket for it:
 //    the ring is one of its own, fallen out of the sky.
 //  - Genesect at the P2 Laboratory (Black and White), Plasma Card (Black 2 and White
 //    2), in Fossil Week and on Programmers' Day: power up Team Plasma's machine,
@@ -170,12 +170,12 @@ nonisolated enum MythicalEvents {
         ticket: "comet-shard", seasons: ["stars"], gone: "went back to sleep",
         ritual: MythicalRitual(
             intro: ["The Comet Shard is glowing warm… It shows you the way up to Wish Hill.",
-                    "Bamboo sways under the Milky Way. On top of the hill, a crystal is sleeping."],
+                    "Stars fill the sky over a quiet hill. In the grass, a crystal is sleeping."],
             // Stars across the sky and how low (0 = the top of the sky).
             spots: [RitualSpot(0.28, 0.3), RitualSpot(0.7, 0.15), RitualSpot(0.2, 0.7), RitualSpot(0.8, 0.55),
                     RitualSpot(0.42, 0.1), RitualSpot(0.64, 0.62), RitualSpot(0.5, 0.3)],
             first: "Touch a wishing star.",
-            moved: "Your wish is tied to the bamboo!",
+            moved: "Your wish rose up and is shining among the stars!",
             close: "The crystal is starting to glow…",
             awaken: "The Millennium Comet is crossing the sky! The crystal is opening…",
             appeared: "Jirachi woke up from its thousand-year sleep!",
@@ -259,9 +259,9 @@ nonisolated enum MythicalEvents {
             spots: [RitualSpot(0.16, 0.3), RitualSpot(0.84, 0.55), RitualSpot(0.3, 0.85), RitualSpot(0.7, 0.12),
                     RitualSpot(0.06, 0.7), RitualSpot(0.94, 0.2), RitualSpot(0.42, 0.4)],
             first: "Touch a bubble of light.",
-            moved: "The bubble floated into the temple! A lamp lit up.",
+            moved: "The bubble floated into the egg! It's glowing brighter.",
             close: "The egg is glowing and moving…",
-            awaken: "The Sea Crown is shining on the egg! It's hatching…",
+            awaken: "The egg is shining all over! It's hatching…",
             appeared: "Manaphy hatched from the egg!",
             awakening: 3.2),
         preposition: "in")
@@ -294,7 +294,7 @@ nonisolated enum MythicalEvents {
                     RitualSpot(0.08, 0.62), RitualSpot(0.64, 0.08), RitualSpot(0.5, 0.45)],
             first: "Touch a golden ring.",
             moved: "Something peeked out of the ring and giggled! Another ring popped up.",
-            close: "The old Prison Bottle on the wall is shaking harder and harder…",
+            close: "The rings are spinning faster and faster…",
             awaken: "The rings are joining into one big ring! Something is coming through…",
             appeared: "Hoopa popped out of the ring, laughing!",
             awakening: 3.4),

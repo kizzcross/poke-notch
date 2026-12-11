@@ -5,10 +5,9 @@
 //  A Mythical's place during its event (MythicalEvents): the place's name and ticket,
 //  its scene, and the DS text box. The scene has something to touch that moves after
 //  every touch; after the last one the Mythical awakens, and Fight starts the wild
-//  battle (Ultra Balls). Each place draws its own scene: BirthIslandScene,
-//  NewmoonIslandScene, FarawayIslandScene, WishHillScene, FlowerParadiseScene,
-//  LibertyGardenScene, SpearPillarScene, IlexForestScene, SamiyaScene, PledgeGroveScene
-//  DaharaCityScene and P2LaboratoryScene.
+//  battle (Ultra Balls). Every place is drawn as a DS encounter (DSEventScene): its
+//  battle background, the things to touch in pixel art, and the Mythical coming in
+//  on its ground.
 //
 
 import SwiftUI
@@ -72,20 +71,7 @@ struct MythicalEventView: View {
     @ViewBuilder private var scene: some View {
         let scene = RitualScene(ritual: ritual, phase: phase, awakenedAt: awakenedAt, spritePath: spritePath,
                                 reduced: reduceMotion, onTouch: touch)
-        switch event.id {
-        case MythicalEvents.newmoonIsland.id: NewmoonIslandScene(scene: scene)
-        case MythicalEvents.farawayIsland.id: FarawayIslandScene(scene: scene)
-        case MythicalEvents.wishHill.id: WishHillScene(scene: scene)
-        case MythicalEvents.flowerParadise.id: FlowerParadiseScene(scene: scene)
-        case MythicalEvents.libertyGarden.id: LibertyGardenScene(scene: scene)
-        case MythicalEvents.spearPillar.id: SpearPillarScene(scene: scene)
-        case MythicalEvents.ilexForest.id: IlexForestScene(scene: scene)
-        case MythicalEvents.samiya.id: SamiyaScene(scene: scene)
-        case MythicalEvents.pledgeGrove.id: PledgeGroveScene(scene: scene)
-        case MythicalEvents.daharaCity.id: DaharaCityScene(scene: scene)
-        case MythicalEvents.p2Laboratory.id: P2LaboratoryScene(scene: scene)
-        default: BirthIslandScene(scene: scene)
-        }
+        DSEventScene(scene: scene, look: DSEventLook.of(event))
     }
 
     /// The scene's frame.
@@ -242,65 +228,6 @@ struct RitualTouch<Label: View>: View {
     }
 }
 
-/// A painted place under a scene: one of Pokémon Showdown's battle backgrounds (the
-/// same art as the gym rooms, see GymBackdropArt), filling the scene's width with
-/// the band at `focus` showing (0 = the image's top, 1 = its bottom). Until it's
-/// downloaded, or offline, it draws nothing and the scene's own drawing shows.
-struct SceneBackdrop: View {
-    let art: String
-    var focus: CGFloat = 0.5
-    /// How much wider than the scene the image is drawn (1 = just the width).
-    var zoom: CGFloat = 1
-
-    @State private var loaded: String?
-
-    var body: some View {
-        GeometryReader { geo in
-            if let path = loaded ?? GymBackdropArt.cachedPath(art), let image = GymBackdropImages.image(at: path) {
-                let width = geo.size.width * zoom
-                let height = max(geo.size.height, width * image.size.height / max(1, image.size.width))
-                Image(nsImage: image)
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: width, height: height)
-                    .offset(x: (geo.size.width - width) / 2, y: -(height - geo.size.height) * focus)
-            }
-        }
-        .clipped()
-        .allowsHitTesting(false)
-        .task(id: art) {
-            guard GymBackdropArt.cachedPath(art) == nil else { return }
-            loaded = await GymBackdropArt.ensure(art)
-        }
-    }
-}
-
-/// A Mythical standing on the ground: the sprite's lowest pixel on `feet`, with a
-/// soft shadow under it, so it never hovers over the scene. It grows from its feet.
-struct StandingSprite: View {
-    let path: String?
-    let size: CGFloat
-    let feet: CGPoint
-    /// How wide its shadow is, as a fraction of `size`.
-    var shadowWidth: CGFloat = 0.5
-    var shadow: Double = 0.4
-    var scale: CGFloat = 1
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            Ellipse()
-                .fill(RadialGradient(colors: [Color.black.opacity(shadow), Color.black.opacity(shadow * 0.4), .clear],
-                                     center: .center, startRadius: 0, endRadius: size * shadowWidth * 0.5))
-                .frame(width: size * shadowWidth, height: size * shadowWidth * 0.22)
-                .offset(y: size * shadowWidth * 0.08)
-            SpriteImage(path: path, size: size, grounded: true)
-        }
-        .frame(width: size, height: size, alignment: .bottom)
-        .scaleEffect(scale, anchor: .bottom)
-        .position(x: feet.x, y: feet.y - size / 2)
-    }
-}
-
 /// Steady pseudo-random numbers for the scenes' painters.
 enum SceneNoise {
     /// A steady number in 0..<1 for `i`.
@@ -313,17 +240,5 @@ enum SceneNoise {
     /// 0…1 between `start` and `end`.
     static func progress(_ t: Double, _ start: Double, _ end: Double) -> Double {
         min(1, max(0, (t - start) / (end - start)))
-    }
-
-    /// A four-pointed sparkle centered on zero.
-    static func sparkle(_ r: CGFloat, thin: CGFloat = 0.28) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: 0, y: -r))
-        p.addQuadCurve(to: CGPoint(x: r, y: 0), control: CGPoint(x: r * thin, y: -r * thin))
-        p.addQuadCurve(to: CGPoint(x: 0, y: r), control: CGPoint(x: r * thin, y: r * thin))
-        p.addQuadCurve(to: CGPoint(x: -r, y: 0), control: CGPoint(x: -r * thin, y: r * thin))
-        p.addQuadCurve(to: CGPoint(x: 0, y: -r), control: CGPoint(x: -r * thin, y: -r * thin))
-        p.closeSubpath()
-        return p
     }
 }

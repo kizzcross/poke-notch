@@ -201,115 +201,38 @@ struct MythicalRitualTests {
         #expect(spots.first! == spots.last!)
     }
 
-    @Test func theAwakeningsAreInOrder() {
-        #expect(BirthIslandTimeline.meteorStart < BirthIslandTimeline.impact)
-        #expect(BirthIslandTimeline.impact < BirthIslandTimeline.descentStart)
-        #expect(BirthIslandTimeline.descentStart < BirthIslandTimeline.landing)
-        #expect(BirthIslandTimeline.landing < BirthIslandTimeline.end)
-        #expect(BirthIslandTimeline.flash(BirthIslandTimeline.impact) == 0.85)
-        #expect(BirthIslandTimeline.flash(BirthIslandTimeline.impact - 0.1) == 0)
-        #expect(BirthIslandTimeline.descent(BirthIslandTimeline.descentStart) == 1)
-        #expect(BirthIslandTimeline.descent(BirthIslandTimeline.landing) == 0)
-        #expect(NewmoonTimeline.eyes < NewmoonTimeline.riseStart && NewmoonTimeline.riseStart < NewmoonTimeline.riseEnd)
-        #expect(NewmoonTimeline.gloom(-1) == 0 && NewmoonTimeline.gloom(NewmoonTimeline.end) > 0)
-        #expect(NewmoonTimeline.color(NewmoonTimeline.riseStart) == 0 && NewmoonTimeline.color(NewmoonTimeline.riseEnd) == 1)
-        #expect(FarawayTimeline.bubbleStart < FarawayTimeline.bubbleTop && FarawayTimeline.bubbleTop < FarawayTimeline.pop)
-        #expect(FarawayTimeline.rise(FarawayTimeline.bubbleTop) == 1)
-        #expect(WishHillTimeline.beamStart < WishHillTimeline.open && WishHillTimeline.open < WishHillTimeline.riseEnd)
-        #expect(FlowerParadiseTimeline.glowStart < FlowerParadiseTimeline.popStart
-                && FlowerParadiseTimeline.popStart < FlowerParadiseTimeline.popEnd)
-        // Each scene's timeline is as long as its ritual says.
-        #expect(BirthIslandTimeline.end == MythicalEvents.birthIsland.ritual.awakening)
-        #expect(NewmoonTimeline.end == MythicalEvents.newmoonIsland.ritual.awakening)
-        #expect(FarawayTimeline.end == MythicalEvents.farawayIsland.ritual.awakening)
-        #expect(WishHillTimeline.end == MythicalEvents.wishHill.ritual.awakening)
-        #expect(FlowerParadiseTimeline.end == MythicalEvents.flowerParadise.ritual.awakening)
-        #expect(LibertyGardenTimeline.end == MythicalEvents.libertyGarden.ritual.awakening)
-        #expect(SpearPillarTimeline.end == MythicalEvents.spearPillar.ritual.awakening)
-        #expect(IlexForestTimeline.end == MythicalEvents.ilexForest.ritual.awakening)
-        #expect(SamiyaTimeline.end == MythicalEvents.samiya.ritual.awakening)
-        #expect(PledgeGroveTimeline.end == MythicalEvents.pledgeGrove.ritual.awakening)
-        #expect(DaharaCityTimeline.end == MythicalEvents.daharaCity.ritual.awakening)
-        #expect(P2LaboratoryTimeline.end == MythicalEvents.p2Laboratory.ritual.awakening)
+    @Test func theAwakeningsGoInOrder() {
+        typealias T = DSEventTimeline
+        #expect(0 < T.preludeEnd && T.preludeEnd < T.appear && T.appear < T.flashEnd)
+        #expect(T.flashEnd < T.colorStart && T.colorStart < T.colorEnd && T.colorEnd < T.cryStart && T.cryStart < 1)
+        // Two white flashes after the place does its thing, none before or after.
+        let flashing = T.flashEnd - T.preludeEnd
+        #expect(T.flash(T.preludeEnd - 0.01) == 0 && T.flash(T.flashEnd) == 0)
+        #expect(T.flash(T.preludeEnd + flashing * 0.25) > 0.8 && T.flash(T.preludeEnd + flashing * 0.75) > 0.8)
     }
 
-    @Test func victiniWritesItsVBeforeItComesOut() {
-        typealias T = LibertyGardenTimeline
-        #expect(T.lampEnd < T.launchEnd && T.launchEnd < T.pointAt && T.pointAt < T.vEnd)
-        #expect(T.vEnd <= T.victiniStart && T.victiniStart < T.victiniEnd && T.victiniEnd < T.end)
-        #expect(T.bursts.allSatisfy { $0.at >= T.vEnd && $0.at < T.end })
-        // The fireball leaves the lamp, reaches the V's point and ends at its other tip.
-        let layout = LibertyGardenLayout(size: CGSize(width: 500, height: 160))
-        #expect(layout.fireball(T.lampEnd) == layout.lamp)
-        #expect(layout.fireball(T.pointAt) == layout.vPoint)
-        #expect(layout.fireball(T.lampEnd - 0.01) == nil && layout.fireball(T.vEnd) == nil)
-        #expect(layout.vPath(T.launchEnd - 0.01).isEmpty && !layout.vPath(T.end).isEmpty)
-    }
-
-    @Test func arceusAndCelebiComeAfterTheirRituals() {
-        #expect(SpearPillarTimeline.climbEnd < SpearPillarTimeline.ringEnd)
-        #expect(SpearPillarTimeline.ringStart < SpearPillarTimeline.descendStart
-                && SpearPillarTimeline.descendStart < SpearPillarTimeline.descendEnd)
-        #expect(IlexForestTimeline.gatherEnd < IlexForestTimeline.riseStart
-                && IlexForestTimeline.riseStart < IlexForestTimeline.riseEnd)
-        // A step of light for every note, and the steps climb toward the Hall of Origin.
-        let layout = SpearPillarLayout(size: CGSize(width: 500, height: 160))
-        let steps = MythicalEvents.spearPillar.ritual.touches + SpearPillarLayout.extraSteps
-        let ys = (0..<steps).map { layout.step($0, of: steps).center.y }
-        #expect(zip(ys, ys.dropFirst()).allSatisfy { $0 > $1 })
-        #expect(ys.last! > layout.hall.y)
-    }
-
-    @Test func manaphyHatchesOnceTheSeaCrownShines() {
-        typealias T = SamiyaTimeline
-        #expect(0 < T.beamEnd && T.beamEnd < T.hatch && T.hatch < T.riseEnd && T.riseEnd < T.end)
-        // A lamp for every bubble, left to right over the gate, under the crown.
-        let layout = SamiyaLayout(size: CGSize(width: 500, height: 160))
-        let n = MythicalEvents.samiya.ritual.touches
-        let lamps = (0..<n).map { layout.lamp($0, of: n) }
-        #expect(zip(lamps, lamps.dropFirst()).allSatisfy { $0.x < $1.x })
-        #expect(lamps.allSatisfy { $0.y > layout.crown.y && $0.y < layout.egg.y })
-        // Manaphy floats up from the egg.
-        #expect(layout.manaphy.y < layout.egg.y)
-    }
-
-    @Test func keldeoLeapsAfterTheBladeOfLight() {
-        typealias T = PledgeGroveTimeline
-        #expect(T.eyesEnd < T.slash && T.slash < T.slashEnd && T.slash <= T.leapStart)
-        #expect(T.leapStart < T.landing && T.landing < T.end && T.clearEnd < T.end)
-        // The rain stops once the blade cuts it, and Keldeo lands on the water.
-        #expect(T.rain(-1) == 1 && T.rain(T.slash) == 1 && T.rain(T.clearEnd) == 0)
-        let layout = PledgeGroveLayout(size: CGSize(width: 500, height: 160))
-        #expect(layout.leap(T.leapStart) == layout.leapFrom && layout.leap(T.landing) == layout.keldeo)
-        #expect(layout.keldeo.y > layout.horizon)
-        for spot in MythicalEvents.pledgeGrove.ritual.spots { #expect(layout.hoof(spot).y > layout.horizon) }
-    }
-
-    @Test func hoopaComesThroughTheRingsJoined() {
-        typealias T = DaharaCityTimeline
-        #expect(T.gatherEnd < T.hoopaStart && T.hoopaStart < T.hoopaEnd && T.hoopaEnd < T.end)
-        #expect(T.gatherEnd < T.ringEnd && T.ringEnd <= T.hoopaEnd)
-        // The rings fly from where you touched them into the big ring.
-        let layout = DaharaCityLayout(size: CGSize(width: 500, height: 160))
-        let spot = MythicalEvents.daharaCity.ritual.spots[0]
-        #expect(layout.flying(spot, t: 0) == layout.ring(spot))
-        #expect(layout.flying(spot, t: T.gatherEnd) == layout.portal)
-        for spot in MythicalEvents.daharaCity.ritual.spots { #expect(layout.ring(spot).y < layout.skyline) }
-    }
-
-    @Test func genesectBreaksOutAfterThePowerSurge() {
-        typealias T = P2LaboratoryTimeline
-        #expect(T.crackStart < T.surgeEnd && T.surgeEnd < T.shatter && T.shatter == T.riseStart)
-        #expect(T.riseStart < T.riseEnd && T.riseEnd < T.end)
-        // The switches are on the walls, clear of the capsule in the middle.
-        let layout = P2LaboratoryLayout(size: CGSize(width: 500, height: 160))
-        for spot in MythicalEvents.p2Laboratory.ritual.spots {
-            let p = layout.switchPoint(spot)
-            #expect(abs(p.x - layout.capsule.x) > layout.capsuleWidth && p.y < layout.floor)
+    @Test func everyPlaceIsABattleBackground() {
+        for event in MythicalEvents.all {
+            let art = DSEventLook.of(event).art
+            #expect(art.hasPrefix("fx/bg-") || art.hasPrefix("sprites/gen6bgs/bg-"), "\(event.id)")
         }
-        // It jumps out of the capsule and lands on the floor in front of it.
-        #expect(layout.jump(T.riseStart).y == layout.base.minY && layout.jump(T.riseEnd) == layout.genesect)
-        #expect(layout.genesect.y > layout.floor)
+    }
+
+    @Test func theyStandOnTheGroundUnlessTheyFly() {
+        // Those that walk stand on their ground: only the ones that fly in the games hover.
+        let walkers = [MythicalEvents.birthIsland, MythicalEvents.flowerParadise, MythicalEvents.spearPillar,
+                       MythicalEvents.pledgeGrove, MythicalEvents.p2Laboratory]
+        for event in walkers { #expect(!DSEventLook.of(event).floats, "\(event.id)") }
+        let size = CGSize(width: 512, height: 160)
+        for event in MythicalEvents.all {
+            let layout = DSEventLayout(size: size, look: DSEventLook.of(event))
+            #expect(layout.feet.y > size.height / 2 && layout.feet.y < size.height)
+            // Everything to touch is inside the scene.
+            for spot in event.ritual.spots {
+                let p = layout.point(spot)
+                #expect(p.x > 0 && p.x < size.width && p.y > 0 && p.y < size.height, "\(event.id)")
+            }
+        }
     }
 }
 
