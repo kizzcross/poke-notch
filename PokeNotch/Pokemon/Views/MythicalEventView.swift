@@ -8,7 +8,7 @@
 //  battle (Ultra Balls). Each place draws its own scene: BirthIslandScene,
 //  NewmoonIslandScene, FarawayIslandScene, WishHillScene, FlowerParadiseScene,
 //  LibertyGardenScene, SpearPillarScene, IlexForestScene, SamiyaScene, PledgeGroveScene
-//  and DaharaCityScene.
+//  DaharaCityScene and P2LaboratoryScene.
 //
 
 import SwiftUI
@@ -80,6 +80,7 @@ struct MythicalEventView: View {
         case MythicalEvents.samiya.id: SamiyaScene(scene: scene)
         case MythicalEvents.pledgeGrove.id: PledgeGroveScene(scene: scene)
         case MythicalEvents.daharaCity.id: DaharaCityScene(scene: scene)
+        case MythicalEvents.p2Laboratory.id: P2LaboratoryScene(scene: scene)
         default: BirthIslandScene(scene: scene)
         }
     }
@@ -97,6 +98,7 @@ struct MythicalEventView: View {
         case MythicalEvents.samiya.id: Color(hex: 0x4FC3F7)
         case MythicalEvents.pledgeGrove.id: Color(hex: 0x8AB4F8)
         case MythicalEvents.daharaCity.id: Color(hex: 0xF2C14E)
+        case MythicalEvents.p2Laboratory.id: Color(hex: 0xC04AE8)
         default: Color(hex: 0x7FA3FF)
         }
     }

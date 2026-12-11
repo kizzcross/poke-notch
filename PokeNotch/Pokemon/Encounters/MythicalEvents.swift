@@ -35,6 +35,9 @@
 //    Fair: touch the golden rings it keeps opening while its Prison Bottle rattles,
 //    until they join into one and Hoopa pops out. The games had no ticket for it:
 //    the ring is one of its own, fallen out of the sky.
+//  - Genesect at the P2 Laboratory (Black and White), Plasma Card (Black 2 and White
+//    2), in Fossil Week and on Programmers' Day: power up Team Plasma's machine,
+//    switch by switch, until Genesect breaks out of its capsule.
 //  One visit a day while the event is on; once you catch it, the place is quiet.
 //  Pure value logic — unit tested.
 //
@@ -297,8 +300,26 @@ nonisolated enum MythicalEvents {
             awakening: 3.4),
         preposition: "in")
 
+    static let p2Laboratory = MythicalEvent(
+        id: "p2-laboratory", place: "P2 Laboratory", speciesID: 649, name: "Genesect",
+        ticket: "plasma-card", seasons: ["fossil", "programmer"], gone: "flew off over the sea",
+        ritual: MythicalRitual(
+            intro: ["The Plasma Card is beeping… It opens the doors of the P2 Laboratory, an old lab out at sea.",
+                    "Team Plasma left a machine running. In its capsule, a 300-million-year-old fossil is waiting…"],
+            // Switches on the lab's walls and how low (0 = up by the ceiling); the
+            // capsule stands in the middle.
+            spots: [RitualSpot(0.12, 0.3), RitualSpot(0.86, 0.6), RitualSpot(0.26, 0.78), RitualSpot(0.74, 0.14),
+                    RitualSpot(0.04, 0.66), RitualSpot(0.96, 0.28), RitualSpot(0.3, 0.1)],
+            first: "Touch a flashing switch.",
+            moved: "Power is flowing into the capsule!",
+            close: "The capsule is humming louder and louder…",
+            awaken: "Power surge! The capsule is cracking…",
+            appeared: "Genesect broke out of the capsule!",
+            awakening: 3.2),
+        preposition: "at")
+
     static let all = [birthIsland, newmoonIsland, farawayIsland, wishHill, flowerParadise,
-                      libertyGarden, spearPillar, ilexForest, samiya, pledgeGrove, daharaCity]
+                      libertyGarden, spearPillar, ilexForest, samiya, pledgeGrove, daharaCity, p2Laboratory]
 
     static func event(_ id: String) -> MythicalEvent? { all.first { $0.id == id } }
 

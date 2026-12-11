@@ -20,7 +20,7 @@ struct MythicalEventRulesTests {
 
     @Test func everyEventHasItsDaysTicketAndRitual() throws {
         let events = MythicalEvents.all
-        #expect(events.count == 11)
+        #expect(events.count == 12)
         #expect(Set(events.map(\.id)).count == events.count)
         #expect(Set(events.map(\.speciesID)).count == events.count)
         #expect(Set(events.map(\.ticket)).count == events.count)
@@ -89,6 +89,10 @@ struct MythicalEventRulesTests {
         let hoopa = MythicalEvents.daharaCity
         #expect(MythicalEvents.isOn(hoopa, at: day(4, 1)) && MythicalEvents.isOn(hoopa, at: day(1, 25)))
         #expect(!MythicalEvents.isOn(hoopa, at: day(4, 2)) && !MythicalEvents.isOn(hoopa, at: day(1, 29)))
+        // Genesect in Fossil Week and on Programmers' Day (the 256th day).
+        let genesect = MythicalEvents.p2Laboratory
+        #expect(MythicalEvents.isOn(genesect, at: day(8, 20)) && MythicalEvents.isOn(genesect, at: day(9, 13)))
+        #expect(!MythicalEvents.isOn(genesect, at: day(8, 24)) && !MythicalEvents.isOn(genesect, at: day(9, 14)))
     }
 
     @Test func darkraiComesOnTheNewMoon() {
@@ -226,6 +230,7 @@ struct MythicalRitualTests {
         #expect(SamiyaTimeline.end == MythicalEvents.samiya.ritual.awakening)
         #expect(PledgeGroveTimeline.end == MythicalEvents.pledgeGrove.ritual.awakening)
         #expect(DaharaCityTimeline.end == MythicalEvents.daharaCity.ritual.awakening)
+        #expect(P2LaboratoryTimeline.end == MythicalEvents.p2Laboratory.ritual.awakening)
     }
 
     @Test func victiniWritesItsVBeforeItComesOut() {
@@ -290,6 +295,19 @@ struct MythicalRitualTests {
         #expect(layout.flying(spot, t: 0) == layout.ring(spot))
         #expect(layout.flying(spot, t: T.gatherEnd) == layout.portal)
         for spot in MythicalEvents.daharaCity.ritual.spots { #expect(layout.ring(spot).y < layout.skyline) }
+    }
+
+    @Test func genesectBreaksOutAfterThePowerSurge() {
+        typealias T = P2LaboratoryTimeline
+        #expect(T.crackStart < T.surgeEnd && T.surgeEnd < T.shatter && T.shatter == T.riseStart)
+        #expect(T.riseStart < T.riseEnd && T.riseEnd < T.end)
+        // The switches are on the walls, clear of the capsule in the middle.
+        let layout = P2LaboratoryLayout(size: CGSize(width: 500, height: 160))
+        for spot in MythicalEvents.p2Laboratory.ritual.spots {
+            let p = layout.switchPoint(spot)
+            #expect(abs(p.x - layout.capsule.x) > layout.capsuleWidth && p.y < layout.floor)
+        }
+        #expect(layout.genesect.y < layout.capsule.y)
     }
 }
 
