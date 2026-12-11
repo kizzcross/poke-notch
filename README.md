@@ -252,7 +252,7 @@ Shooting stars fall all over the sky, and on top of the island stands a strange 
 
 **Hoopa in Dahara City.** No game had a place for Hoopa, so this one comes from its movie. A little golden ring falls out of the sky and grows big enough to step through, and you come out in Dahara City, a desert city at sunset with palms, pennants and a palace with a turquoise dome. Golden rings keep popping up over the roofs with eyes peeking out of them, and the old Prison Bottle on the terrace wall rattles harder with every ring you touch. After the last one the rings fly together into one big ring, a purple portal swirls open in it, and Hoopa pops out in a shower of little rings and confetti. Once Hoopa is yours, the Prison Bottle from the Battle Tower can unbind it.
 
-**Genesect at the P2 Laboratory.** As in Black and White, Genesect waits in Team Plasma's old lab out at sea, and the Plasma Card opens its doors. Inside, a glass capsule holds a fossil from 300 million years ago, with Genesect's four Drives on its base. Switches flash on the walls. Each one you throw sends power down its cable, and another Drive lights up. After the last one the alarms spin, lightning crawls over the capsule, the glass bursts, and Genesect rises out of the steam.
+**Genesect at the P2 Laboratory.** As in Black and White, Genesect waits in Team Plasma's old lab out at sea, and the Plasma Card opens its doors. Inside, a glass capsule holds a fossil from 300 million years ago, with Genesect's four Drives on its base. Switches flash on the walls. Each one you throw sends power down its cable, and another Drive lights up. After the last one the alarms spin, lightning crawls over the capsule, the glass bursts, and Genesect jumps out of the steam onto the floor.
 
 <table>
   <tr>
@@ -269,7 +269,7 @@ Shooting stars fall all over the sky, and on top of the island stands a strange 
   </tr>
   <tr>
     <td align="center"><b>Dahara City:</b> Hoopa pops out of the big ring.</td>
-    <td align="center"><b>P2 Laboratory:</b> the capsule bursts, and Genesect rises.</td>
+    <td align="center"><b>P2 Laboratory:</b> the capsule bursts, and Genesect jumps out.</td>
   </tr>
 </table>
 
