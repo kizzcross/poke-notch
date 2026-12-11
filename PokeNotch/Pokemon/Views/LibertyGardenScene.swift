@@ -114,6 +114,8 @@ struct LibertyGardenLayout {
 
 struct LibertyGardenScene: View {
     let scene: RitualScene
+    /// The grunts' Black and White sprite, once it's downloaded.
+    @State private var gruntSprite = TrainerArt.cachedPath(PlasmaGrunt.sprite)
 
     var body: some View {
         RitualClock(scene: scene) { size, now, t in
@@ -146,6 +148,7 @@ struct LibertyGardenScene: View {
                 .allowsHitTesting(false)
             }
         }
+        .task { if gruntSprite == nil { gruntSprite = await TrainerArt.ensure(PlasmaGrunt.sprite) } }
     }
 
     private func painter(_ ctx: GraphicsContext, _ layout: LibertyGardenLayout, now: Double, t: Double) -> LibertyGardenPainter {
@@ -159,7 +162,7 @@ struct LibertyGardenScene: View {
             let box = CGSize(width: layout.grunt * spot.scale, height: layout.grunt * 1.35 * spot.scale)
             RitualTouch(scene: scene, at: CGPoint(x: spot.point.x, y: spot.point.y - box.height / 2), size: box,
                         name: "Plasma Grunt") {
-                PlasmaGrunt(now: now, bush: layout.bush(scale: spot.scale))
+                PlasmaGrunt(now: now, bush: layout.bush(scale: spot.scale), sprite: gruntSprite)
             }
         }
     }
@@ -207,16 +210,51 @@ enum LibertyBush {
     }
 }
 
-/// A Team Plasma grunt peeking out from behind a bush, with a "!" over his hood.
+/// A Team Plasma grunt peeking out from behind a bush, with a "!" over his head: his
+/// sprite from Black and White (a Showdown trainer sprite, like the trainer battles'),
+/// or a drawn one until it's downloaded.
 private struct PlasmaGrunt: View {
+    static let sprite = "plasmagrunt-gen5bw"
     let now: Double
     let bush: CGSize
+    let sprite: String?
 
     var body: some View {
-        Canvas { ctx, size in
+        GeometryReader { geo in
+            let height = geo.size.height, u = height / 1.35
+            let peek = CGFloat(sin(now * 2.2)) * u * 0.05
+            ZStack(alignment: .topLeading) {
+                if let sprite {
+                    SpriteImage(path: sprite, size: height * 1.08, grounded: true)
+                        .frame(width: height * 1.08, height: height * 1.08)
+                        .position(x: geo.size.width / 2 + peek, y: height * 0.46 + bush.height * 0.22)
+                }
+                Canvas { ctx, size in
+                    if sprite == nil { Self.drawn(ctx, size: size, now: now) }
+                    Self.exclamation(ctx, at: CGPoint(x: size.width / 2 + peek + u * 0.3, y: u * 0.08 + CGFloat(sin(now * 4)) * 1.2),
+                                     radius: max(4, u * 0.12))
+                    LibertyBush.draw(ctx, foot: CGPoint(x: size.width / 2, y: size.height), size: bush)
+                }
+            }
+        }
+    }
+
+    /// "!": he's looking for Victini.
+    private static func exclamation(_ ctx: GraphicsContext, at bubble: CGPoint, radius r: CGFloat) {
+        let ink = Color(hex: 0x1B2238)
+        let circle = Path(ellipseIn: CGRect(x: bubble.x - r, y: bubble.y - r, width: r * 2, height: r * 2))
+        ctx.fill(circle, with: .color(.white))
+        ctx.stroke(circle, with: .color(ink), lineWidth: 1)
+        ctx.fill(Path(CGRect(x: bubble.x - r * 0.14, y: bubble.y - r * 0.62, width: r * 0.28, height: r * 0.78)), with: .color(Color(hex: 0xD8343C)))
+        ctx.fill(Path(CGRect(x: bubble.x - r * 0.14, y: bubble.y + r * 0.32, width: r * 0.28, height: r * 0.28)), with: .color(Color(hex: 0xD8343C)))
+    }
+
+    /// A grunt in his hooded tunic, drawn: only until the sprite is downloaded.
+    private static func drawn(_ ctx: GraphicsContext, size: CGSize, now: Double) {
+        do {
             let width = size.width, height = size.height
             let u = height / 1.35
-            let peek = CGFloat(sin(now * 2.2)) * u * 0.06
+            let peek = CGFloat(sin(now * 2.2)) * u * 0.05
             let cx = width / 2 + peek
             let shoulders = height - u * 0.66
             let ink = Color(hex: 0x1B2238)
@@ -267,16 +305,6 @@ private struct PlasmaGrunt: View {
                 ctx.fill(Path(ellipseIn: CGRect(x: eye.x - 1, y: eye.y - 1.2, width: 2, height: 2.4)), with: .color(ink))
             }
 
-            // "!": he's looking for Victini.
-            let bob = CGFloat(sin(now * 4)) * 1.2
-            let bubble = CGPoint(x: cx + u * 0.21, y: shoulders - u * 0.43 + bob)
-            let r = u * 0.11
-            ctx.fill(Path(ellipseIn: CGRect(x: bubble.x - r, y: bubble.y - r, width: r * 2, height: r * 2)), with: .color(.white))
-            ctx.stroke(Path(ellipseIn: CGRect(x: bubble.x - r, y: bubble.y - r, width: r * 2, height: r * 2)), with: .color(ink), lineWidth: 1)
-            ctx.fill(Path(CGRect(x: bubble.x - r * 0.14, y: bubble.y - r * 0.62, width: r * 0.28, height: r * 0.78)), with: .color(Color(hex: 0xD8343C)))
-            ctx.fill(Path(CGRect(x: bubble.x - r * 0.14, y: bubble.y + r * 0.32, width: r * 0.28, height: r * 0.28)), with: .color(Color(hex: 0xD8343C)))
-
-            LibertyBush.draw(ctx, foot: CGPoint(x: width / 2, y: height), size: bush)
         }
     }
 }
