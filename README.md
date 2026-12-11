@@ -54,7 +54,7 @@
 - **The League comes back stronger.** Your first battle against a Gym Leader, the Elite Four or a Champion is the one from their game. Beat them, and they return with six Pokémon of their type and an ace that Mega Evolves, like Falkner's Mega Pidgeot and Cynthia's Mega Garchomp. In Galar, the ace Dynamaxes.
 - **A new cup drawn every two weeks, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
 - **EXP exactly like Pokémon X & Y.** Every Pokémon you defeat pays your party right away, with the games' own formula and numbers. Whoever fought it gets it all and the rest of the party gets half, thanks to the Exp. Share. After the battle, a window shows what each Pokémon earned.
-- **Mythical events, like in the games.** Mythical Pokémon never show up in the wild. They come in their own events, each with its own ticket and its own place. During the meteor showers, the Aurora Ticket takes you to Birth Island, where a meteor falls on a strange triangle and Deoxys comes down from space. On the new moon, Darkrai waits on Newmoon Island. Mew hides in the grass of Faraway Island, Jirachi sleeps on Wish Hill during the Star Festival, and Shaymin hides among the flowers of Flower Paradise. On New Year's Eve, Victini flies out of the lighthouse in Liberty Garden and writes a giant V of fire across the sky. Arceus comes down a staircase of light at Spear Pillar, and Celebi comes out of the GS Ball in Ilex Forest.
+- **Mythical events, like in the games.** Mythical Pokémon never show up in the wild. They come in their own events, each with its own ticket and its own place. During the meteor showers, the Aurora Ticket takes you to Birth Island, where a meteor falls on a strange triangle and Deoxys comes down from space. On the new moon, Darkrai waits on Newmoon Island. Mew hides in the grass of Faraway Island, Jirachi sleeps on Wish Hill during the Star Festival, and Shaymin hides among the flowers of Flower Paradise. On New Year's Eve, Victini flies out of the lighthouse in Liberty Garden and writes a giant V of fire across the sky. Arceus comes down a staircase of light at Spear Pillar, and Celebi comes out of the GS Ball in Ilex Forest. Manaphy hatches from its egg in Samiya, the temple under the sea, Keldeo leaps out of the rain at Pledge Grove, Hoopa pops out of its golden rings in Dahara City, and Genesect breaks out of its capsule at the P2 Laboratory.
 - **Your legend for winning the League.** Become Champion and choose one of the region's legends, like you chose your starter: Ho-Oh or Lugia, Reshiram or Zekrom. Win a rematch and the other one is yours too.
 - **Your own gym after the League.** Beat a region's League and found a gym there. Challengers arrive while you work, and you climb from Gym Leader to the Elite Four and Champion.
 - **A fighter's career.** Every League fight goes on your record, like a UFC fighter's. Win to get famous, from Rookie to World Star to Legend, and climb a world ranking with every Gym Leader, Elite Four member and Champion from all eight regions.
@@ -167,6 +167,10 @@ In the games, you never found a Mythical Pokémon in the grass. A ticket came du
 | Victini | Liberty Pass | Liberty Garden | The New Year Fireworks (December 31 to January 2) and the Harvest Festival (November 22 to 28) |
 | Arceus | Azure Flute | Spear Pillar | The Sun and Moon Days: March 20 to 23 |
 | Celebi | GS Ball | Ilex Forest | Rainforest Days (September 4 to 8) and the Days of Memory (November 2 to 4) |
+| Manaphy | Manaphy Egg | Samiya | Ocean Days (June 5 to 9) and Beach Week (January 10 to 16) |
+| Keldeo | Sword Crest | Pledge Grove | Dojo Week (May 12 to 18) and Thunder Week (March 24 to 30) |
+| Hoopa | Golden Ring | Dahara City | April Fools (April 1) and the Psychic Fair (January 22 to 28) |
+| Genesect | Plasma Card | P2 Laboratory | Fossil Week (August 17 to 23) and Programmers' Day (the 256th day of the year) |
 
 **Deoxys on Birth Island.** During the meteor showers, the ship takes you to Birth Island, as in FireRed and LeafGreen.
 
@@ -239,6 +243,33 @@ Shooting stars fall all over the sky, and on top of the island stands a strange 
   <tr>
     <td align="center"><b>Spear Pillar:</b> Arceus comes down the staircase of light.</td>
     <td align="center"><b>Ilex Forest:</b> time ripples, and Celebi comes out of the GS Ball.</td>
+  </tr>
+</table>
+
+**Manaphy in Samiya.** Manaphy's egg came from Pokémon Ranger, so here a Pokémon Ranger gives you the Manaphy Egg. It wants to go home to Samiya, the Sea Temple from Manaphy's movie. You dive down to the seabed, where the temple stands among kelp and coral, with Luvdisc swimming by. Bubbles of light drift around it. Touch one and it floats into the temple and lights a lamp over the gate. After the last one the Sea Crown on the dome shines down on the egg, which wobbles, cracks and hatches in a burst of hearts, and Manaphy floats up.
+
+**Keldeo in Pledge Grove.** As in Black 2 and White 2, you cross the Moor of Icirrus in the rain to the quiet pond at Pledge Grove. Hoofprints of light race across the water. Touch them and something gallops off, leaving a trail of ripples behind it. After the last ones, the Swords of Justice open their eyes in the trees: Terrakion, Cobalion and Virizion. A blade of light cuts through the rain, the clouds part, and Keldeo leaps out of the grove and lands on the water. The games never had a ticket for Keldeo, so the Sword Crest is new. It carries the marks of the three Swords.
+
+**Hoopa in Dahara City.** No game had a place for Hoopa, so this one comes from its movie. A little golden ring falls out of the sky and grows big enough to step through, and you come out in Dahara City, a desert city at sunset with palms, pennants and a palace with a turquoise dome. Golden rings keep popping up over the roofs with eyes peeking out of them, and the old Prison Bottle on the terrace wall rattles harder with every ring you touch. After the last one the rings fly together into one big ring, a purple portal swirls open in it, and Hoopa pops out in a shower of little rings and confetti. Once Hoopa is yours, the Prison Bottle from the Battle Tower can unbind it.
+
+**Genesect at the P2 Laboratory.** As in Black and White, Genesect waits in Team Plasma's old lab out at sea, and the Plasma Card opens its doors. Inside, a glass capsule holds a fossil from 300 million years ago, with Genesect's four Drives on its base. Switches flash on the walls. Each one you throw sends power down its cable, and another Drive lights up. After the last one the alarms spin, lightning crawls over the capsule, the glass bursts, and Genesect rises out of the steam.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/event-manaphy.png" alt="Manaphy hatches from its egg in front of Samiya, the Sea Temple"></td>
+    <td width="50%"><img src="docs/screenshots/event-keldeo.png" alt="A blade of light cuts the rain as Keldeo leaps out at Pledge Grove"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Samiya:</b> Manaphy hatches in a burst of hearts.</td>
+    <td align="center"><b>Pledge Grove:</b> a blade of light cuts the rain, and Keldeo leaps out.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/event-hoopa.png" alt="Hoopa pops out of the big golden ring over Dahara City"></td>
+    <td width="50%"><img src="docs/screenshots/event-genesect.png" alt="Genesect breaks out of its capsule at the P2 Laboratory"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Dahara City:</b> Hoopa pops out of the big ring.</td>
+    <td align="center"><b>P2 Laboratory:</b> the capsule bursts, and Genesect rises.</td>
   </tr>
 </table>
 
