@@ -31,6 +31,10 @@
 //  - Keldeo in Pledge Grove (Black 2 and White 2), Sword Crest, in Dojo Week and
 //    Thunder Week: follow its hoofprints across the rainy pond while the Swords of
 //    Justice watch, until its horn cuts the rain like a sword.
+//  - Hoopa in Dahara City (its movie), Golden Ring, on April Fools and at the Psychic
+//    Fair: touch the golden rings it keeps opening while its Prison Bottle rattles,
+//    until they join into one and Hoopa pops out. The games had no ticket for it:
+//    the ring is one of its own, fallen out of the sky.
 //  One visit a day while the event is on; once you catch it, the place is quiet.
 //  Pure value logic — unit tested.
 //
@@ -276,8 +280,25 @@ nonisolated enum MythicalEvents {
             awakening: 3.2),
         preposition: "in")
 
+    static let daharaCity = MythicalEvent(
+        id: "dahara-city", place: "Dahara City", speciesID: 720, name: "Hoopa",
+        ticket: "golden-ring", seasons: ["aprilfools", "psychicfair"], gone: "slipped back through a ring",
+        ritual: MythicalRitual(
+            intro: ["The Golden Ring is spinning… It grows big enough to step through, and you come out in Dahara City.",
+                    "Golden rings keep popping up all over the desert city. Someone is playing tricks…"],
+            // Rings across the sky and how low (0 = the top of the sky).
+            spots: [RitualSpot(0.2, 0.25), RitualSpot(0.78, 0.6), RitualSpot(0.36, 0.8), RitualSpot(0.9, 0.12),
+                    RitualSpot(0.08, 0.62), RitualSpot(0.64, 0.08), RitualSpot(0.5, 0.45)],
+            first: "Touch a golden ring.",
+            moved: "Something peeked out of the ring and giggled! Another ring popped up.",
+            close: "The old Prison Bottle on the wall is shaking harder and harder…",
+            awaken: "The rings are joining into one big ring! Something is coming through…",
+            appeared: "Hoopa popped out of the ring, laughing!",
+            awakening: 3.4),
+        preposition: "in")
+
     static let all = [birthIsland, newmoonIsland, farawayIsland, wishHill, flowerParadise,
-                      libertyGarden, spearPillar, ilexForest, samiya, pledgeGrove]
+                      libertyGarden, spearPillar, ilexForest, samiya, pledgeGrove, daharaCity]
 
     static func event(_ id: String) -> MythicalEvent? { all.first { $0.id == id } }
 

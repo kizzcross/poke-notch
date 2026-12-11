@@ -20,7 +20,7 @@ struct MythicalEventRulesTests {
 
     @Test func everyEventHasItsDaysTicketAndRitual() throws {
         let events = MythicalEvents.all
-        #expect(events.count == 10)
+        #expect(events.count == 11)
         #expect(Set(events.map(\.id)).count == events.count)
         #expect(Set(events.map(\.speciesID)).count == events.count)
         #expect(Set(events.map(\.ticket)).count == events.count)
@@ -85,6 +85,10 @@ struct MythicalEventRulesTests {
         let keldeo = MythicalEvents.pledgeGrove
         #expect(MythicalEvents.isOn(keldeo, at: day(5, 15)) && MythicalEvents.isOn(keldeo, at: day(3, 27)))
         #expect(!MythicalEvents.isOn(keldeo, at: day(5, 19)) && !MythicalEvents.isOn(keldeo, at: day(3, 23)))
+        // Hoopa on April Fools and at the Psychic Fair.
+        let hoopa = MythicalEvents.daharaCity
+        #expect(MythicalEvents.isOn(hoopa, at: day(4, 1)) && MythicalEvents.isOn(hoopa, at: day(1, 25)))
+        #expect(!MythicalEvents.isOn(hoopa, at: day(4, 2)) && !MythicalEvents.isOn(hoopa, at: day(1, 29)))
     }
 
     @Test func darkraiComesOnTheNewMoon() {
@@ -221,6 +225,7 @@ struct MythicalRitualTests {
         #expect(IlexForestTimeline.end == MythicalEvents.ilexForest.ritual.awakening)
         #expect(SamiyaTimeline.end == MythicalEvents.samiya.ritual.awakening)
         #expect(PledgeGroveTimeline.end == MythicalEvents.pledgeGrove.ritual.awakening)
+        #expect(DaharaCityTimeline.end == MythicalEvents.daharaCity.ritual.awakening)
     }
 
     @Test func victiniWritesItsVBeforeItComesOut() {
@@ -273,6 +278,18 @@ struct MythicalRitualTests {
         #expect(layout.leap(T.leapStart) == layout.leapFrom && layout.leap(T.landing) == layout.keldeo)
         #expect(layout.keldeo.y > layout.horizon)
         for spot in MythicalEvents.pledgeGrove.ritual.spots { #expect(layout.hoof(spot).y > layout.horizon) }
+    }
+
+    @Test func hoopaComesThroughTheRingsJoined() {
+        typealias T = DaharaCityTimeline
+        #expect(T.gatherEnd < T.hoopaStart && T.hoopaStart < T.hoopaEnd && T.hoopaEnd < T.end)
+        #expect(T.gatherEnd < T.ringEnd && T.ringEnd <= T.hoopaEnd)
+        // The rings fly from where you touched them into the big ring.
+        let layout = DaharaCityLayout(size: CGSize(width: 500, height: 160))
+        let spot = MythicalEvents.daharaCity.ritual.spots[0]
+        #expect(layout.flying(spot, t: 0) == layout.ring(spot))
+        #expect(layout.flying(spot, t: T.gatherEnd) == layout.portal)
+        for spot in MythicalEvents.daharaCity.ritual.spots { #expect(layout.ring(spot).y < layout.skyline) }
     }
 }
 
