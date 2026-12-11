@@ -6,7 +6,8 @@
 //  its scene, and the DS text box. The scene has something to touch that moves after
 //  every touch; after the last one the Mythical awakens, and Fight starts the wild
 //  battle (Ultra Balls). Each place draws its own scene: BirthIslandScene,
-//  NewmoonIslandScene, FarawayIslandScene, WishHillScene and FlowerParadiseScene.
+//  NewmoonIslandScene, FarawayIslandScene, WishHillScene, FlowerParadiseScene,
+//  LibertyGardenScene, SpearPillarScene and IlexForestScene.
 //
 
 import SwiftUI
@@ -72,6 +73,9 @@ struct MythicalEventView: View {
         case MythicalEvents.farawayIsland.id: FarawayIslandScene(scene: scene)
         case MythicalEvents.wishHill.id: WishHillScene(scene: scene)
         case MythicalEvents.flowerParadise.id: FlowerParadiseScene(scene: scene)
+        case MythicalEvents.libertyGarden.id: LibertyGardenScene(scene: scene)
+        case MythicalEvents.spearPillar.id: SpearPillarScene(scene: scene)
+        case MythicalEvents.ilexForest.id: IlexForestScene(scene: scene)
         default: BirthIslandScene(scene: scene)
         }
     }
@@ -83,6 +87,9 @@ struct MythicalEventView: View {
         case MythicalEvents.farawayIsland.id: Color(hex: 0xF59AC4)
         case MythicalEvents.wishHill.id: Color(hex: 0xF2CF5B)
         case MythicalEvents.flowerParadise.id: Color(hex: 0x7CCF7A)
+        case MythicalEvents.libertyGarden.id: Color(hex: 0xFF8A3D)
+        case MythicalEvents.spearPillar.id: Color(hex: 0xE9D28A)
+        case MythicalEvents.ilexForest.id: Color(hex: 0x9BD85E)
         default: Color(hex: 0x7FA3FF)
         }
     }

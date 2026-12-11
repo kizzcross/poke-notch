@@ -20,7 +20,7 @@ struct MythicalEventRulesTests {
 
     @Test func everyEventHasItsDaysTicketAndRitual() throws {
         let events = MythicalEvents.all
-        #expect(events.count == 5)
+        #expect(events.count == 8)
         #expect(Set(events.map(\.id)).count == events.count)
         #expect(Set(events.map(\.speciesID)).count == events.count)
         #expect(Set(events.map(\.ticket)).count == events.count)
@@ -63,6 +63,19 @@ struct MythicalEventRulesTests {
         #expect(MythicalEvents.whenLine(jirachi) == "the Star Festival (July 5 to 9)")
         #expect(MythicalEvents.ticketHint(mew)
                 == "A gift during the Partners' Birthday (February 26 to 28) and the Pirate Days (September 18 to 20), once you have eight badges.")
+        // Victini at the New Year Fireworks (across the new year) and the Harvest
+        // Festival, Arceus on the Sun and Moon Days, Celebi on Rainforest Days and
+        // the Days of Memory.
+        let victini = MythicalEvents.libertyGarden, arceus = MythicalEvents.spearPillar, celebi = MythicalEvents.ilexForest
+        for (m, d) in [(12, 31), (1, 1), (1, 2), (11, 22), (11, 28)] {
+            #expect(MythicalEvents.isOn(victini, at: day(m, d)), "\(m)/\(d)")
+        }
+        #expect(!MythicalEvents.isOn(victini, at: day(12, 30)) && !MythicalEvents.isOn(victini, at: day(1, 3)))
+        #expect(MythicalEvents.whenLine(victini)
+                == "the New Year Fireworks (December 31 to January 2) and the Harvest Festival (November 22 to 28)")
+        #expect(MythicalEvents.isOn(arceus, at: day(3, 21)) && !MythicalEvents.isOn(arceus, at: day(3, 24)))
+        #expect(MythicalEvents.isOn(celebi, at: day(9, 6)) && MythicalEvents.isOn(celebi, at: day(11, 3)))
+        #expect(!MythicalEvents.isOn(celebi, at: day(11, 5)))
     }
 
     @Test func darkraiComesOnTheNewMoon() {
@@ -194,6 +207,36 @@ struct MythicalRitualTests {
         #expect(FarawayTimeline.end == MythicalEvents.farawayIsland.ritual.awakening)
         #expect(WishHillTimeline.end == MythicalEvents.wishHill.ritual.awakening)
         #expect(FlowerParadiseTimeline.end == MythicalEvents.flowerParadise.ritual.awakening)
+        #expect(LibertyGardenTimeline.end == MythicalEvents.libertyGarden.ritual.awakening)
+        #expect(SpearPillarTimeline.end == MythicalEvents.spearPillar.ritual.awakening)
+        #expect(IlexForestTimeline.end == MythicalEvents.ilexForest.ritual.awakening)
+    }
+
+    @Test func victiniWritesItsVBeforeItComesOut() {
+        typealias T = LibertyGardenTimeline
+        #expect(T.lampEnd < T.launchEnd && T.launchEnd < T.pointAt && T.pointAt < T.vEnd)
+        #expect(T.vEnd <= T.victiniStart && T.victiniStart < T.victiniEnd && T.victiniEnd < T.end)
+        #expect(T.bursts.allSatisfy { $0.at >= T.vEnd && $0.at < T.end })
+        // The fireball leaves the lamp, reaches the V's point and ends at its other tip.
+        let layout = LibertyGardenLayout(size: CGSize(width: 500, height: 160))
+        #expect(layout.fireball(T.lampEnd) == layout.lamp)
+        #expect(layout.fireball(T.pointAt) == layout.vPoint)
+        #expect(layout.fireball(T.lampEnd - 0.01) == nil && layout.fireball(T.vEnd) == nil)
+        #expect(layout.vPath(T.launchEnd - 0.01).isEmpty && !layout.vPath(T.end).isEmpty)
+    }
+
+    @Test func arceusAndCelebiComeAfterTheirRituals() {
+        #expect(SpearPillarTimeline.climbEnd < SpearPillarTimeline.ringEnd)
+        #expect(SpearPillarTimeline.ringStart < SpearPillarTimeline.descendStart
+                && SpearPillarTimeline.descendStart < SpearPillarTimeline.descendEnd)
+        #expect(IlexForestTimeline.gatherEnd < IlexForestTimeline.riseStart
+                && IlexForestTimeline.riseStart < IlexForestTimeline.riseEnd)
+        // A step of light for every note, and the steps climb toward the Hall of Origin.
+        let layout = SpearPillarLayout(size: CGSize(width: 500, height: 160))
+        let steps = MythicalEvents.spearPillar.ritual.touches + SpearPillarLayout.extraSteps
+        let ys = (0..<steps).map { layout.step($0, of: steps).center.y }
+        #expect(zip(ys, ys.dropFirst()).allSatisfy { $0 > $1 })
+        #expect(ys.last! > layout.hall.y)
     }
 }
 
@@ -252,5 +295,23 @@ struct MythicalEventStoreTests {
         let shaymin = try #require(store.currentEncounter)
         #expect(shaymin.speciesID == 492 && store.isMythicalEncounter(shaymin))
         #expect(store.encounterNote(for: shaymin) == "Met in Flower Paradise")
+    }
+
+    @Test func libertyGardenOnNewYearsEve() async throws {
+        let (store, _) = try makeStore()
+        store.extras.update { $0.badges = Set(GymCatalog.all.prefix(8).map(\.id)) }
+        let now = day(12, 31)
+        store.mythicalTick(now: now)
+        #expect(store.bag.items["liberty-pass"] != nil)
+        #expect(store.newsLine()?.title == "A gift arrived: the Liberty Pass! Liberty Garden is waiting for you.")
+        #expect(store.pendingMythicalEvent(now: now) == MythicalEvents.libertyGarden)
+        await store.meetMythical(MythicalEvents.libertyGarden, now: now)
+        let victini = try #require(store.currentEncounter)
+        #expect(victini.speciesID == 494 && store.isMythicalEncounter(victini))
+        #expect(store.encounterNote(for: victini) == "Met in Liberty Garden")
+        // It gets away: it comes back the next day, in the new year.
+        store.encounterFled()
+        #expect(store.newsLine()?.title.hasPrefix("Victini flew back into the lighthouse.") == true)
+        #expect(store.pendingMythicalEvent(now: day(1, 1, year: 2027)) == MythicalEvents.libertyGarden)
     }
 }

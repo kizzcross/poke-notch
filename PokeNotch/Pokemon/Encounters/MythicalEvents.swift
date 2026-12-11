@@ -17,6 +17,14 @@
 //    this one comes from Tanabata and its movie.
 //  - Shaymin in Flower Paradise (Platinum), Oak's Letter, on Earth Days and at the
 //    Blossom Festival: the buds bloom one by one until the whole field is in flower.
+//  - Victini in Liberty Garden (Black and White), Liberty Pass, at the New Year
+//    Fireworks and the Harvest Festival (its movie's festival): chase off the Team
+//    Plasma grunts hiding around the lighthouse, and Victini writes a V of fire in
+//    the sky.
+//  - Arceus at Spear Pillar (Diamond and Pearl), Azure Flute, on the Sun and Moon
+//    Days: the flute's notes become a staircase of light to the Hall of Origin.
+//  - Celebi in Ilex Forest (Crystal), GS Ball, on Rainforest Days and the Days of
+//    Memory: green lights fly into the shrine until the GS Ball opens.
 //  One visit a day while the event is on; once you catch it, the place is quiet.
 //  Pure value logic — unit tested.
 //
@@ -177,7 +185,59 @@ nonisolated enum MythicalEvents {
             awakening: 2.8),
         preposition: "in")
 
-    static let all = [birthIsland, newmoonIsland, farawayIsland, wishHill, flowerParadise]
+    static let libertyGarden = MythicalEvent(
+        id: "liberty-garden", place: "Liberty Garden", speciesID: 494, name: "Victini",
+        ticket: "liberty-pass", seasons: ["newyear", "harvest"], gone: "flew back into the lighthouse",
+        ritual: MythicalRitual(
+            intro: ["The Liberty Pass is glowing… The boat from Castelia City takes you across the bay to Liberty Garden.",
+                    "Team Plasma is here! Their grunts are hiding around the lighthouse, looking for Victini."],
+            // Across the lawn and how near.
+            spots: [RitualSpot(0.18, 0.2), RitualSpot(0.56, 0.75), RitualSpot(0.3, 0.9), RitualSpot(0.9, 0.55),
+                    RitualSpot(0.08, 0.6), RitualSpot(0.44, 0.35)],
+            first: "Touch a Plasma Grunt.",
+            moved: "The grunt ran away! Another one is hiding nearby.",
+            close: "The lighthouse is getting warm… Only a few grunts are left!",
+            awaken: "Team Plasma ran away! Something in the lighthouse is burning bright…",
+            appeared: "Victini flew out of the lighthouse and wrote a V in the sky!",
+            awakening: 3.8),
+        preposition: "in")
+
+    static let spearPillar = MythicalEvent(
+        id: "spear-pillar", place: "Spear Pillar", speciesID: 493, name: "Arceus",
+        ticket: "azure-flute", seasons: ["equinox"], gone: "went back to the Hall of Origin",
+        ritual: MythicalRitual(
+            intro: ["The Azure Flute is shining… You climb Mt. Coronet, up to Spear Pillar above the clouds.",
+                    "Broken pillars stand under the stars. You play the flute, and its notes float in the air."],
+            // Notes across the sky and how low (0 = the top of the sky).
+            spots: [RitualSpot(0.2, 0.5), RitualSpot(0.78, 0.35), RitualSpot(0.34, 0.12), RitualSpot(0.88, 0.7),
+                    RitualSpot(0.1, 0.2), RitualSpot(0.66, 0.08), RitualSpot(0.5, 0.45)],
+            first: "Touch a note of light.",
+            moved: "The note became a step of light!",
+            close: "The staircase is climbing into the sky…",
+            awaken: "The staircase reached the sky! The Hall of Origin is opening…",
+            appeared: "Arceus came down the staircase of light!",
+            awakening: 3.4),
+        preposition: "at")
+
+    static let ilexForest = MythicalEvent(
+        id: "ilex-forest", place: "Ilex Forest", speciesID: 251, name: "Celebi",
+        ticket: "gs-ball", seasons: ["rainforest", "memory"], gone: "went back to its own time",
+        ritual: MythicalRitual(
+            intro: ["Kurt looked at the GS Ball all night. \"Take it to the shrine in Ilex Forest,\" he said.",
+                    "You put the GS Ball before the old shrine. Little green lights drift between the trees…"],
+            // Lights across the forest and how low (0 = up in the canopy).
+            spots: [RitualSpot(0.16, 0.4), RitualSpot(0.82, 0.2), RitualSpot(0.3, 0.8), RitualSpot(0.7, 0.66),
+                    RitualSpot(0.06, 0.1), RitualSpot(0.92, 0.85), RitualSpot(0.56, 0.12)],
+            first: "Touch a green light.",
+            moved: "The light flew into the shrine!",
+            close: "The GS Ball is starting to shake…",
+            awaken: "The GS Ball is opening! Time is rippling around the shrine…",
+            appeared: "Celebi came out of the GS Ball!",
+            awakening: 3.2),
+        preposition: "in")
+
+    static let all = [birthIsland, newmoonIsland, farawayIsland, wishHill, flowerParadise,
+                      libertyGarden, spearPillar, ilexForest]
 
     static func event(_ id: String) -> MythicalEvent? { all.first { $0.id == id } }
 
