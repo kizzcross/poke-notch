@@ -7,7 +7,8 @@
 //  light falling through the leaves. Little green lights drift between the trees;
 //  touch one and it flies into the shrine and circles it. After the last one the
 //  lights spiral into the GS Ball, which shakes and opens, time ripples around the
-//  shrine, leaves swirl, and Celebi flies out.
+//  shrine, leaves swirl, and Celebi flies out. The forest itself is Showdown's
+//  painted forest (SceneBackdrop), with the drawn one as the fallback.
 //
 
 import SwiftUI
@@ -59,8 +60,12 @@ struct IlexForestScene: View {
                 Canvas { ctx, _ in
                     let draw = painter(ctx, layout, now: now, t: t)
                     draw.forest()
-                    draw.sunbeams()
                     draw.floor()
+                }
+                SceneBackdrop(art: "sprites/gen6bgs/bg-forest.jpg", focus: 0.42)
+                Canvas { ctx, _ in
+                    let draw = painter(ctx, layout, now: now, t: t)
+                    draw.sunbeams()
                     draw.shrine()
                     draw.gsBall()
                     draw.circling()

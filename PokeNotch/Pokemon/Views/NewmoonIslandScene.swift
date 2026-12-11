@@ -6,7 +6,8 @@
 //  Diamond and Pearl: a dark forest under a sky with no moon. A shadow with one cold
 //  blue eye watches you from between the trees; touch it and it slips away somewhere
 //  else while the fog thickens. After the last touch the fog swirls into the clearing,
-//  an eye opens in the dark, and Darkrai comes out of it.
+//  an eye opens in the dark, and Darkrai comes out of it. The forest is Showdown's
+//  painted forest turned to night (SceneBackdrop), with the drawn one as the fallback.
 //
 
 import SwiftUI
@@ -63,8 +64,16 @@ struct NewmoonIslandScene: View {
                                               reduced: scene.reduced)
                     draw.night()
                     draw.forest()
-                    draw.fog()
                 }
+                // The forest by night: the painted forest under no moon.
+                SceneBackdrop(art: "sprites/gen6bgs/bg-forest.jpg", focus: 0.2)
+                    .colorMultiply(Color(hex: 0x7A84DC))
+                    .saturation(0.6)
+                Canvas { ctx, _ in
+                    NewmoonPainter(ctx: ctx, layout: layout, now: now, t: t, thickness: scene.progress,
+                                   reduced: scene.reduced).fog()
+                }
+                .allowsHitTesting(false)
                 Color.black.opacity(NewmoonTimeline.gloom(t))
                     .allowsHitTesting(false)
                 Canvas { ctx, _ in

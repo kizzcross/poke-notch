@@ -6,7 +6,8 @@
 //  whole island is tall grass, and something hides in it. One patch rustles, with a
 //  pink tail peeking out; touch it and it runs off to another patch. After the last
 //  touch it's cornered: the grass bursts open, a pink bubble rises out of it and
-//  pops, and Mew floats there giggling.
+//  pops, and Mew floats there giggling. The sky, the sea and the far shore are
+//  Showdown's painted beach (SceneBackdrop); the grass is drawn over it.
 //
 
 import SwiftUI
@@ -65,6 +66,11 @@ struct FarawayIslandScene: View {
                     draw.sky()
                     draw.sea()
                     draw.island()
+                }
+                SceneBackdrop(art: "sprites/gen6bgs/bg-beach.jpg", focus: 0.1)
+                Canvas { ctx, _ in
+                    let draw = FarawayPainter(ctx: ctx, layout: layout, now: now, t: t, last: scene.last,
+                                              reduced: scene.reduced)
                     draw.grass()
                     draw.burst()
                 }
