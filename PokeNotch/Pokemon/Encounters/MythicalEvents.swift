@@ -25,6 +25,9 @@
 //    Days: the flute's notes become a staircase of light to the Hall of Origin.
 //  - Celebi in Ilex Forest (Crystal), GS Ball, on Rainforest Days and the Days of
 //    Memory: green lights fly into the shrine until the GS Ball opens.
+//  - Manaphy in Samiya, the Sea Temple (Pokémon Ranger and its movie), Manaphy Egg,
+//    on Ocean Days and in Beach Week: bubbles of light float into the temple until
+//    the Sea Crown shines and the egg hatches, as the egg came from Ranger.
 //  One visit a day while the event is on; once you catch it, the place is quiet.
 //  Pure value logic — unit tested.
 //
@@ -236,8 +239,25 @@ nonisolated enum MythicalEvents {
             awakening: 3.2),
         preposition: "in")
 
+    static let samiya = MythicalEvent(
+        id: "samiya", place: "Samiya", speciesID: 490, name: "Manaphy",
+        ticket: "manaphy-egg", seasons: ["ocean", "beach"], gone: "swam off into the deep sea",
+        ritual: MythicalRitual(
+            intro: ["A Pokémon Ranger gave you a blue egg. \"It wants to go home, to Samiya,\" she said.",
+                    "You dive down to Samiya, the Sea Temple. Bubbles of light are drifting around it…"],
+            // Bubbles across the sea and how deep (0 = up near the surface).
+            spots: [RitualSpot(0.16, 0.3), RitualSpot(0.84, 0.55), RitualSpot(0.3, 0.85), RitualSpot(0.7, 0.12),
+                    RitualSpot(0.06, 0.7), RitualSpot(0.94, 0.2), RitualSpot(0.42, 0.4)],
+            first: "Touch a bubble of light.",
+            moved: "The bubble floated into the temple! A lamp lit up.",
+            close: "The egg is glowing and moving…",
+            awaken: "The Sea Crown is shining on the egg! It's hatching…",
+            appeared: "Manaphy hatched from the egg!",
+            awakening: 3.2),
+        preposition: "in")
+
     static let all = [birthIsland, newmoonIsland, farawayIsland, wishHill, flowerParadise,
-                      libertyGarden, spearPillar, ilexForest]
+                      libertyGarden, spearPillar, ilexForest, samiya]
 
     static func event(_ id: String) -> MythicalEvent? { all.first { $0.id == id } }
 

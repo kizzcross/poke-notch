@@ -20,7 +20,7 @@ struct MythicalEventRulesTests {
 
     @Test func everyEventHasItsDaysTicketAndRitual() throws {
         let events = MythicalEvents.all
-        #expect(events.count == 8)
+        #expect(events.count == 9)
         #expect(Set(events.map(\.id)).count == events.count)
         #expect(Set(events.map(\.speciesID)).count == events.count)
         #expect(Set(events.map(\.ticket)).count == events.count)
@@ -76,6 +76,11 @@ struct MythicalEventRulesTests {
         #expect(MythicalEvents.isOn(arceus, at: day(3, 21)) && !MythicalEvents.isOn(arceus, at: day(3, 24)))
         #expect(MythicalEvents.isOn(celebi, at: day(9, 6)) && MythicalEvents.isOn(celebi, at: day(11, 3)))
         #expect(!MythicalEvents.isOn(celebi, at: day(11, 5)))
+        // Manaphy on Ocean Days and in Beach Week.
+        let manaphy = MythicalEvents.samiya
+        #expect(MythicalEvents.isOn(manaphy, at: day(6, 7)) && MythicalEvents.isOn(manaphy, at: day(1, 12)))
+        #expect(!MythicalEvents.isOn(manaphy, at: day(6, 10)) && !MythicalEvents.isOn(manaphy, at: day(1, 17)))
+        #expect(MythicalEvents.whenLine(manaphy) == "the Ocean Days (June 5 to 9) and the Beach Week (January 10 to 16)")
     }
 
     @Test func darkraiComesOnTheNewMoon() {
@@ -210,6 +215,7 @@ struct MythicalRitualTests {
         #expect(LibertyGardenTimeline.end == MythicalEvents.libertyGarden.ritual.awakening)
         #expect(SpearPillarTimeline.end == MythicalEvents.spearPillar.ritual.awakening)
         #expect(IlexForestTimeline.end == MythicalEvents.ilexForest.ritual.awakening)
+        #expect(SamiyaTimeline.end == MythicalEvents.samiya.ritual.awakening)
     }
 
     @Test func victiniWritesItsVBeforeItComesOut() {
@@ -237,6 +243,19 @@ struct MythicalRitualTests {
         let ys = (0..<steps).map { layout.step($0, of: steps).center.y }
         #expect(zip(ys, ys.dropFirst()).allSatisfy { $0 > $1 })
         #expect(ys.last! > layout.hall.y)
+    }
+
+    @Test func manaphyHatchesOnceTheSeaCrownShines() {
+        typealias T = SamiyaTimeline
+        #expect(0 < T.beamEnd && T.beamEnd < T.hatch && T.hatch < T.riseEnd && T.riseEnd < T.end)
+        // A lamp for every bubble, left to right over the gate, under the crown.
+        let layout = SamiyaLayout(size: CGSize(width: 500, height: 160))
+        let n = MythicalEvents.samiya.ritual.touches
+        let lamps = (0..<n).map { layout.lamp($0, of: n) }
+        #expect(zip(lamps, lamps.dropFirst()).allSatisfy { $0.x < $1.x })
+        #expect(lamps.allSatisfy { $0.y > layout.crown.y && $0.y < layout.egg.y })
+        // Manaphy floats up from the egg.
+        #expect(layout.manaphy.y < layout.egg.y)
     }
 }
 
@@ -313,5 +332,21 @@ struct MythicalEventStoreTests {
         store.encounterFled()
         #expect(store.newsLine()?.title.hasPrefix("Victini flew back into the lighthouse.") == true)
         #expect(store.pendingMythicalEvent(now: day(1, 1, year: 2027)) == MythicalEvents.libertyGarden)
+    }
+
+    @Test func samiyaWithTheManaphyEgg() async throws {
+        let (store, _) = try makeStore()
+        store.extras.update { $0.badges = Set(GymCatalog.all.prefix(8).map(\.id)) }
+        let now = day(6, 5, year: 2027)
+        store.mythicalTick(now: now)
+        #expect(store.bag.items["manaphy-egg"] != nil)
+        #expect(store.newsLine()?.title == "A gift arrived: the Manaphy Egg! Samiya is waiting for you.")
+        #expect(store.pendingMythicalEvent(now: now) == MythicalEvents.samiya)
+        await store.meetMythical(MythicalEvents.samiya, now: now)
+        let manaphy = try #require(store.currentEncounter)
+        #expect(manaphy.speciesID == 490 && store.isMythicalEncounter(manaphy))
+        #expect(store.encounterNote(for: manaphy) == "Met in Samiya")
+        store.encounterFled()
+        #expect(store.newsLine()?.title.hasPrefix("Manaphy swam off into the deep sea.") == true)
     }
 }
