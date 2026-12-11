@@ -66,7 +66,7 @@
 - **A picture of your gym to show off.** You, your team and everything you built, in one click.
 - **Your game is backed up every day.** PokeNotch keeps a copy of each of the last 7 days on your Mac, and one click brings any of them back.
 - **One-click updates.** When a new version is out, the notch tells you. Click, and you're on it with your save untouched.
-- **A Trainer Card like the DS one.** It changes colour as you earn stars, or you can give it your own look, like in Black and White: pick from 16 colours and 5 patterns. Bronze, Silver and Gold still have to be earned with stars. Flip it over to see your records: your Hall of Fame debut, your League rank and wins, your best Battle Tower streak, and how many Mythicals, legends, shinies and key items you have. Your whole party stands on the back too. Flip it once more to meet your Pokémon: your first one and how many days you've been together, your best friend, the one you've trained the most and your latest catch. It also shows your totals since you started. It saves as an image you can share, with all of it on it.
+- **A Trainer Card like the DS one.** It changes colour as you earn stars, or you can give it your own look, like in Black and White: pick from 16 colours and 5 patterns. Bronze, Silver and Gold still have to be earned with stars. Flip it over to see your records: your Hall of Fame debut, your League rank and wins, your best Battle Tower streak, and how many Mythicals, legends, shinies and key items you have. Your whole party stands on the back too. Flip it once more to meet your Pokémon: your first one and how many days you've been together, your best friend, the one you've trained the most and your latest catch. It also shows your totals since you started. One more flip opens your badge case with all 64 badges from every region, and the ones you haven't earned yet are greyed out. It saves as an image you can share, with all of it on it.
 - **The PokéGear.** A music player for whatever is playing (Music, Spotify, browsers) with a tuning dial, an equalizer, and your party dancing along the bottom. Press Back to go to the main menu while the music keeps playing, and pick Radio in the menu to come back.
 - **The PokéDock.** A full dock replacement with magnification, launch bounce, drag-to-reorder and resizing. It has 14 looks, from Liquid Glass and frosted to Poké Ball and Master Ball, and it hides the macOS Dock if you want.
 - **31 Pokétch apps.** These are dock widgets redrawn as Pokétch apps. Pin any of them to the dock as a live tile.
@@ -92,7 +92,7 @@ Hover the notch to open it. The menu under the camera has **League** (once you'v
   </tr>
   <tr>
     <td align="center"><b>PC Box:</b> move Pokémon like the games. Take out your party, pick a Pokémon up and drop it where it goes. Sort the Box by Pokédex number, level, name, type, or with legendaries, mythicals or starters first.</td>
-    <td align="center"><b>Trainer Card:</b> drawn like the DS card. Pick its colour and pattern, flip it to see your records, your party and your Pokémon's story, and save it as an image.</td>
+    <td align="center"><b>Trainer Card:</b> drawn like the DS card. Pick its colour and pattern, flip it to see your records, your party, your Pokémon's story and every badge, and save it as an image.</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/notch-league.png" alt="Your gym in the League"></td>
