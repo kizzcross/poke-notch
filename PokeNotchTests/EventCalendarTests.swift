@@ -117,6 +117,20 @@ struct EventCalendarTests {
         #expect(full.contains { abs($0 - day) <= 1 })
     }
 
+    @Test func theMoonIsNewOnceALunarMonth() {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let start = utc.date(from: DateComponents(year: 2026, month: 1, day: 1))!
+        let new = (0..<365).filter { EventDates.isNewMoon(on: utc.date(byAdding: .day, value: $0, to: start)!, calendar: utc) }
+        #expect((12...13).contains(new.count))
+        #expect(zip(new, new.dropFirst()).allSatisfy { (29...30).contains($1 - $0) })
+        // The real new moon of August 12, 2026, the day of the solar eclipse (the mean
+        // one is at most a day away).
+        let day = utc.dateComponents([.day], from: start, to: utc.date(from: DateComponents(year: 2026, month: 8, day: 12))!).day!
+        #expect(new.contains { abs($0 - day) <= 1 })
+        #expect(names(2026, 8, 12).contains("New Moon") || names(2026, 8, 11).contains("New Moon") || names(2026, 8, 13).contains("New Moon"))
+    }
+
     @Test func weekdaysAndHours() {
         #expect(names(2026, 12, 7).contains("Monday Blues"))
         #expect(names(2026, 12, 3).contains("Bug Hunt") && names(2026, 12, 8).contains("Bug Hunt"))

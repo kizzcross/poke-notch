@@ -63,6 +63,7 @@ nonisolated enum EventWhen: Sendable, Equatable {
     case dayOfYear(Int)
     case friday13
     case fullMoon
+    case newMoon
 
     func contains(_ date: Date, calendar: Calendar) -> Bool {
         let c = calendar.dateComponents([.year, .month, .day, .weekday, .hour], from: date)
@@ -87,6 +88,7 @@ nonisolated enum EventWhen: Sendable, Equatable {
         case let .dayOfYear(n): return daysFrom(1, 1) + 1 == n
         case .friday13: return weekday == 6 && day == 13
         case .fullMoon: return EventDates.isFullMoon(on: date, calendar: calendar)
+        case .newMoon: return EventDates.isNewMoon(on: date, calendar: calendar)
         }
     }
 }
@@ -104,12 +106,22 @@ nonisolated enum EventDates {
 
     /// The day the (mean) full moon falls on.
     static func isFullMoon(on date: Date, calendar: Calendar) -> Bool {
+        isMoonPhase(0.5, on: date, calendar: calendar)
+    }
+
+    /// The day the (mean) new moon falls on.
+    static func isNewMoon(on date: Date, calendar: Calendar) -> Bool {
+        isMoonPhase(0, on: date, calendar: calendar)
+    }
+
+    /// Whether the moon passes `phase` (0 = new, 0.5 = full) during that day.
+    private static func isMoonPhase(_ phase: Double, on date: Date, calendar: Calendar) -> Bool {
         let synodicMonth = 29.530588853 * 86_400
-        // New moon of 2000-01-06 18:14 UTC; full half a month later.
-        let full = 947_182_440.0 + synodicMonth / 2
+        // New moon of 2000-01-06 18:14 UTC.
+        let moment = 947_182_440.0 + synodicMonth * phase
         let start = calendar.startOfDay(for: date)
         guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return false }
-        func moons(_ d: Date) -> Double { ((d.timeIntervalSince1970 - full) / synodicMonth).rounded(.up) }
+        func moons(_ d: Date) -> Double { ((d.timeIntervalSince1970 - moment) / synodicMonth).rounded(.up) }
         return moons(end) > moons(start)
     }
 
@@ -180,7 +192,7 @@ nonisolated enum SeasonalEvents {
                   detail: "Something is bubbling in the Toxic Lab… Poison types are leaking out!"),
         EventRule(key: "anniversary", name: "Partners' Birthday", when: .dates(226, 228), icon: "birthday.cake.fill",
                   featured: [25, 133, 1, 4, 7], bias: 0.4, shiny: 6,
-                  detail: "Happy birthday, partners! Pikachu, Eevee and old friends came to the party."),
+                  detail: "Happy birthday, partners! Pikachu and Eevee came, and something giggles on a faraway island…"),
         EventRule(key: "leapday", name: "Leap Day", when: .dates(229, 229), icon: "hare.fill",
                   featured: [60, 187, 325, 427, 656], bias: 0.5, shiny: 12,
                   detail: "It's Leap Day! Every Pokémon that hops is out, and shinies are very common."),
@@ -213,7 +225,7 @@ nonisolated enum SeasonalEvents {
                   detail: "The forge is hot! Scizor, Steelix and other Steel types are here."),
         EventRule(key: "earth", name: "Earth Days", when: .dates(420, 424), icon: "globe.americas.fill", types: ["ground", "grass"],
                   featured: [387, 546, 568, 328, 449],
-                  detail: "Earth Days! Turtwig is planting trees, and Trubbish is helping to clean up."),
+                  detail: "Earth Days! Turtwig plants trees, and flowers are opening in a paradise across the sea…"),
         EventRule(key: "penguin", name: "Penguin Day", when: .dates(425, 426), icon: "figure.walk", types: ["ice"],
                   featured: [393, 875, 225], shiny: 4,
                   detail: "Waddle, waddle! Piplup and Eiscue are marching by for Penguin Day."),
@@ -252,7 +264,7 @@ nonisolated enum SeasonalEvents {
                   detail: "La la la! Jigglypuff, Chatot and Kricketot started a band for Music Day."),
         EventRule(key: "stars", name: "Star Festival", when: .dates(705, 709), icon: "star.fill", types: ["psychic"],
                   featured: [35, 120, 605, 774], shiny: 3,
-                  detail: "Make a wish! Staryu and Minior are twinkling for the Star Festival."),
+                  detail: "Make a wish! Staryu and Minior twinkle, and a crystal sleeps on top of a hill…"),
         EventRule(key: "rock", name: "Rock Festival", when: .dates(711, 715), icon: "guitars.fill", types: ["rock"],
                   featured: [74, 185, 294, 524, 744, 848],
                   detail: "Let's rock! Rock types are on stage, and Toxel plugged in the guitar."),
@@ -285,10 +297,10 @@ nonisolated enum SeasonalEvents {
                   detail: "Day 256: it's Programmers' Day! Porygon came to thank you, and shinies are common."),
         EventRule(key: "pirate", name: "Pirate Days", when: .dates(918, 920), icon: "sailboat.fill", types: ["water", "dark"],
                   featured: [441, 551, 688, 692, 781],
-                  detail: "Arrr! Chatot is on your shoulder, and Dhelmise raised the anchor."),
+                  detail: "Arrr! Chatot is on your shoulder, and an old sea map points to a faraway island…"),
         EventRule(key: "blossom", name: "Blossom Festival", when: .dates(922, 928), icon: "camera.macro", types: ["grass"],
                   featured: [43, 315, 420, 548, 669, 753],
-                  detail: "Flowers are blooming! Grass types are dancing at the Blossom Festival."),
+                  detail: "Flowers are blooming! Grass types dance, and a letter from Professor Oak is on its way…"),
         EventRule(key: "coffee", name: "Coffee Break", when: .dates(1001, 1002), icon: "cup.and.saucer.fill",
                   featured: [854, 324, 1012], bias: 0.4, shiny: 4,
                   detail: "Take a Coffee Break! Something is moving inside your cup…"),
@@ -326,6 +338,9 @@ nonisolated enum SeasonalEvents {
         EventRule(key: "fullmoon", name: "Full Moon", when: .fullMoon, icon: "moon.fill", types: ["fairy", "dark"],
                   featured: [35, 197, 216, 261, 744], shiny: 3,
                   detail: "The moon is full tonight! Clefairy dance, and something howls far away…"),
+        EventRule(key: "newmoon", name: "New Moon", when: .newMoon, icon: "moonphase.new.moon", types: ["dark", "ghost"],
+                  featured: [96, 517, 198, 200, 302], shiny: 3,
+                  detail: "No moon tonight. Ghosts roam, and in Canalave City a boy is having bad dreams…"),
         EventRule(key: "friday13", name: "Friday the 13th", when: .friday13, icon: "exclamationmark.triangle.fill", types: ["ghost", "dark"],
                   featured: [198, 302, 359, 353, 778], bias: 0.45, shiny: 6,
                   detail: "Friday the 13th… Absol tried to warn you. Ghost types are everywhere!"),
