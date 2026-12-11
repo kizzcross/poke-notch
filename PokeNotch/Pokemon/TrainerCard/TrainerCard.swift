@@ -74,6 +74,16 @@ nonisolated struct TrainerCardData: Sendable, Equatable {
         var hearts: Int? = nil
     }
 
+    /// Every region's badge case (gym ids, earned or not), Kanto first.
+    var allBadges: [RegionBadges] = []
+
+    struct RegionBadges: Sendable, Equatable {
+        let region: String
+        let gyms: [String]
+        let earned: [Bool]
+        var count: Int { earned.filter { $0 }.count }
+    }
+
     /// The Pokémon side of the card (from what the save already keeps).
     var highlights: [Highlight] = []
     /// Totals since you started, from your day logs.
@@ -206,6 +216,10 @@ extension GameStore {
             shinies: everyone.filter(\.isShiny).count,
             owned: everyone.count,
             keyItems: KeyItems.all.filter { bag.items[$0.id] != nil }.count,
+            allBadges: regions.map { region in
+                let gyms = GymCatalog.gyms(in: region)
+                return .init(region: region.name, gyms: gyms.map(\.id), earned: gyms.map { earned.contains($0.id) })
+            },
             highlights: highlights, allTime: allTime,
             cardColor: TrainerCardColor(rawValue: trainer.cardColor) ?? .auto,
             cardPattern: TrainerCardPattern(rawValue: trainer.cardPattern) ?? .stripes)
@@ -373,11 +387,19 @@ struct TrainerCardView: View {
                 }
                 .frame(height: 158)
             }
-            badgeCase(p)
+            TrainerCardBadgeCase(data: data, palette: p, scale: 1.18) { gym, earned, size in
+                if let art = gym.badgeArtID, let path = BadgeArt.cachedPath(art) {
+                    CardSprite(path: path, size: size)
+                        .saturation(earned ? 1 : 0).brightness(earned ? 0 : -0.3).opacity(earned ? 1 : 0.35)
+                } else {
+                    BadgeMedallion(type: gym.type, earned: earned, size: size)
+                }
+            }
+            .frame(height: 132)
             partyRow(p)
         }
         .padding(14)
-        .frame(width: 640, height: data.highlights.isEmpty ? 586 : 754)
+        .frame(width: 640, height: data.highlights.isEmpty ? 672 : 840)
         .background {
             TrainerCardBackground(palette: p, pattern: data.cardPattern)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -475,34 +497,6 @@ struct TrainerCardView: View {
                 .overlay(Capsule().strokeBorder(p.dark.opacity(0.6), lineWidth: 1.5))
             }
         }
-    }
-
-    private func badgeCase(_ p: Palette) -> some View {
-        HStack(spacing: 8) {
-            Text("\(data.caseRegion.uppercased())\nBADGES")
-                .font(.poke(9))
-                .foregroundStyle(.white.opacity(0.85))
-                .multilineTextAlignment(.leading)
-                .frame(width: 58, alignment: .leading)
-            ForEach(Array(data.caseGyms.enumerated()), id: \.offset) { index, id in
-                ZStack {
-                    Circle().fill(Color.black.opacity(0.25))
-                    Circle().strokeBorder(Color.white.opacity(0.2), lineWidth: 1)
-                    if let gym = GymCatalog.all.first(where: { $0.id == id }), data.caseEarned[index] {
-                        if let art = gym.badgeArtID, let path = BadgeArt.cachedPath(art) {
-                            CardSprite(path: path, size: 26)
-                        } else {
-                            BadgeMedallion(type: gym.type, earned: true, size: 26)
-                        }
-                    }
-                }
-                .frame(width: 34, height: 34)
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .padding(.horizontal, 12).padding(.vertical, 6)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(p.dark.opacity(0.85)))
     }
 
     private func partyRow(_ p: Palette) -> some View {
@@ -695,5 +689,64 @@ struct TrainerCardHighlights<Sprite: View>: View {
         .background(RoundedRectangle(cornerRadius: 7 * scale, style: .continuous).fill(TrainerCardPalette.sheet))
         .overlay(RoundedRectangle(cornerRadius: 7 * scale, style: .continuous).strokeBorder(palette.dark.opacity(0.7), lineWidth: 2))
         .help("\(h.title.capitalized): \(h.member.name)")
+    }
+}
+
+/// Every region's badge case, two regions to a line: its name, its eight badges
+/// (the ones you don't have yet greyed out) and how many you have. The badge view
+/// is the caller's (the notch downloads missing art, the saved image reads disk).
+struct TrainerCardBadgeCase<Badge: View>: View {
+    let data: TrainerCardData
+    let palette: TrainerCardPalette
+    var scale: CGFloat = 1
+    @ViewBuilder let badge: (_ gym: Gym, _ earned: Bool, _ size: CGFloat) -> Badge
+
+    var body: some View {
+        let cases = data.allBadges
+        let total = cases.reduce(0) { $0 + $1.count }
+        let slots = cases.reduce(0) { $0 + $1.gyms.count }
+        VStack(spacing: 2 * scale) {
+            HStack {
+                Text("BADGES").font(.poke(9 * scale)).foregroundStyle(.white)
+                Spacer()
+                Text("\(total)/\(slots)").font(.poke(9 * scale).monospacedDigit()).foregroundStyle(.white.opacity(0.85))
+            }
+            .shadow(color: palette.dark, radius: 0, x: 1, y: 1)
+            .padding(.horizontal, 4 * scale)
+            ForEach(0..<((cases.count + 1) / 2), id: \.self) { line in
+                HStack(spacing: 10 * scale) {
+                    ForEach(cases.indices.filter { $0 / 2 == line }, id: \.self) { i in region(cases[i]) }
+                }
+                .frame(maxHeight: .infinity)
+            }
+        }
+        .padding(.horizontal, 8 * scale).padding(.vertical, 5 * scale)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 8 * scale, style: .continuous).fill(palette.dark.opacity(0.88)))
+        .overlay(RoundedRectangle(cornerRadius: 8 * scale, style: .continuous).strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
+    }
+
+    private func region(_ r: TrainerCardData.RegionBadges) -> some View {
+        let size = 15 * scale
+        return HStack(spacing: 3 * scale) {
+            Text(r.region.uppercased()).font(.poke(7.5 * scale)).foregroundStyle(.white.opacity(0.9))
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .frame(width: 44 * scale, alignment: .leading)
+            ForEach(Array(r.gyms.enumerated()), id: \.offset) { i, id in
+                ZStack {
+                    Circle().fill(Color.black.opacity(0.3))
+                    Circle().strokeBorder(Color.black.opacity(0.35), lineWidth: 1.5)
+                    if let gym = GymCatalog.gym(id: id) { badge(gym, r.earned[i], size) }
+                }
+                .frame(width: size + 3 * scale, height: size + 3 * scale)
+                .frame(maxWidth: .infinity)
+                .help(GymCatalog.gym(id: id).map { "\($0.badgeName) · \($0.leader)" } ?? "")
+            }
+            Text("\(r.count)/\(r.gyms.count)").font(.poke(7.5 * scale).monospacedDigit())
+                .foregroundStyle(r.count == r.gyms.count ? Color(hex: 0xFFE27A) : .white.opacity(0.75))
+                .frame(width: 22 * scale, alignment: .trailing)
+        }
+        .shadow(color: palette.dark, radius: 0, x: 1, y: 1)
+        .frame(maxWidth: .infinity)
     }
 }

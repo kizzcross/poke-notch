@@ -70,3 +70,21 @@ struct TrainerCardHighlightTests {
         #expect(store.trainerCardData().allTime.map(\.label) == ["DAYS", "CATCHES", "BATTLES WON", "PRs", "MEGAS"])
     }
 }
+
+/// The card shows every region's badges, not just one region's.
+@MainActor
+struct TrainerCardBadgeTests {
+    @Test func everyRegionsBadges() throws {
+        let (store, _) = try makeStore()
+        let kanto = GymCatalog.gyms(in: .kanto).map(\.id)
+        let galar = GymCatalog.gyms(in: .galar).prefix(2).map(\.id)
+        store.extras.update { $0.badges = Set(kanto + galar) }
+        let cases = store.trainerCardData().allBadges
+        #expect(cases.map(\.region) == GymRegion.allCases.map(\.name))
+        #expect(cases.allSatisfy { $0.gyms.count == 8 && $0.earned.count == 8 })
+        #expect(cases.reduce(0) { $0 + $1.gyms.count } == GymCatalog.all.count)
+        #expect(cases.first { $0.region == "Kanto" }?.count == 8)
+        #expect(cases.first { $0.region == "Galar" }?.count == 2)
+        #expect(cases.first { $0.region == "Paldea" }?.count == 0)
+    }
+}

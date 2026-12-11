@@ -13,7 +13,8 @@ import SwiftUI
 /// Home tab: your Trainer Card, drawn like the DS games' card — a coloured card
 /// (its colour rises with your stars) with a ruled ID sheet, your photo with your
 /// partner, and the badge case. Flip it for your records and your whole party, then
-/// for your Pokémon (your first, your best friend, the most trained, the latest);
+/// for your Pokémon (your first, your best friend, the most trained, the latest),
+/// then for every region's badges;
 /// Style picks its colour and pattern (like Black and White). Click your photo to
 /// change how you look.
 struct TrainerTabView: View {
@@ -56,7 +57,7 @@ private struct TrainerCardFace: View {
     let onChangeLook: () -> Void
     let onSave: () -> Void
 
-    /// Half-turns so far: the side up is turns % 3 (front, records, Pokémon).
+    /// Half-turns so far: the side up is turns % 4 (front, records, Pokémon, badges).
     @State private var turns = 0
     /// Picking the card's colour and pattern.
     @State private var styling = false
@@ -86,9 +87,15 @@ private struct TrainerCardFace: View {
                         SpriteImage(path: path, size: size, grounded: true)
                     }
                     .modifier(CardSide(turn: turn, face: 2))
+                    TrainerCardBadgeCase(data: data, palette: p) { gym, earned, size in
+                        BadgeIcon(gym: gym, earned: earned, size: size)
+                    }
+                    .modifier(CardSide(turn: turn, face: 3))
                 }
             }
             badgeCase.frame(height: 32)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: showAllBadges)
         }
         .padding(.horizontal, 9).padding(.vertical, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -119,13 +126,14 @@ private struct TrainerCardFace: View {
             .buttonStyle(CardButtonStyle(palette: p))
             .help(styling ? "Keep this look" : "Pick your card's colour and pattern")
             if !styling {
-                Button(turns % 3 == 2 ? "Front" : "Flip") {
+                Button(turns % 4 == 3 ? "Front" : "Flip") {
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { turns += 1 }
                 }
                 .buttonStyle(CardButtonStyle(palette: p))
                 .help(["Turn your card over: your records and your party",
                        "Your Pokémon: your first, your best friend, the most trained, the latest catch",
-                       "Back to the front of your card"][turns % 3])
+                       "Every region's badges",
+                       "Back to the front of your card"][turns % 4])
             }
             Button("Save", action: onSave)
                 .buttonStyle(CardButtonStyle(palette: p))
@@ -281,6 +289,15 @@ private struct TrainerCardFace: View {
         .accessibilityLabel("Your trainer photo. Change how you look")
         .task(id: partner?.pokemonID) {
             if let id = partner?.pokemonID { await game.ensureHeights([id]) }
+        }
+    }
+
+    /// Turns the card to the side with every region's badges (or back to the front).
+    private func showAllBadges() {
+        let steps = (3 - turns % 4 + 4) % 4
+        styling = false
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45 + 0.1 * Double(max(0, steps - 1)))) {
+            turns += steps == 0 ? 1 : steps
         }
     }
 
@@ -824,7 +841,7 @@ private struct CardSide: ViewModifier, Animatable {
     /// Degrees turned so far (180 per side).
     var turn: Double
     let face: Int
-    var faces = 3
+    var faces = 4
 
     var animatableData: Double {
         get { turn }
