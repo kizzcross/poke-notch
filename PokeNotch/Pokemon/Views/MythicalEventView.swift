@@ -62,7 +62,10 @@ struct MythicalEventView: View {
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 12)
-        .task { if spritePath == nil { spritePath = await loadSprite(event.speciesID) } }
+        .task {
+            if spritePath == nil { spritePath = await loadSprite(event.speciesID) }
+            await SpriteImage.measureGround(spritePath)
+        }
         .task(id: awakenedAt) { await awaken() }
     }
 
@@ -236,6 +239,65 @@ struct RitualTouch<Label: View>: View {
         .position(at)
         .accessibilityLabel(name)
         .accessibilityHint(scene.phase.isPuzzle ? "Touch it" : "")
+    }
+}
+
+/// A painted place under a scene: one of Pokémon Showdown's battle backgrounds (the
+/// same art as the gym rooms, see GymBackdropArt), filling the scene's width with
+/// the band at `focus` showing (0 = the image's top, 1 = its bottom). Until it's
+/// downloaded, or offline, it draws nothing and the scene's own drawing shows.
+struct SceneBackdrop: View {
+    let art: String
+    var focus: CGFloat = 0.5
+    /// How much wider than the scene the image is drawn (1 = just the width).
+    var zoom: CGFloat = 1
+
+    @State private var loaded: String?
+
+    var body: some View {
+        GeometryReader { geo in
+            if let path = loaded ?? GymBackdropArt.cachedPath(art), let image = GymBackdropImages.image(at: path) {
+                let width = geo.size.width * zoom
+                let height = max(geo.size.height, width * image.size.height / max(1, image.size.width))
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: width, height: height)
+                    .offset(x: (geo.size.width - width) / 2, y: -(height - geo.size.height) * focus)
+            }
+        }
+        .clipped()
+        .allowsHitTesting(false)
+        .task(id: art) {
+            guard GymBackdropArt.cachedPath(art) == nil else { return }
+            loaded = await GymBackdropArt.ensure(art)
+        }
+    }
+}
+
+/// A Mythical standing on the ground: the sprite's lowest pixel on `feet`, with a
+/// soft shadow under it, so it never hovers over the scene. It grows from its feet.
+struct StandingSprite: View {
+    let path: String?
+    let size: CGFloat
+    let feet: CGPoint
+    /// How wide its shadow is, as a fraction of `size`.
+    var shadowWidth: CGFloat = 0.5
+    var shadow: Double = 0.4
+    var scale: CGFloat = 1
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Ellipse()
+                .fill(RadialGradient(colors: [Color.black.opacity(shadow), Color.black.opacity(shadow * 0.4), .clear],
+                                     center: .center, startRadius: 0, endRadius: size * shadowWidth * 0.5))
+                .frame(width: size * shadowWidth, height: size * shadowWidth * 0.22)
+                .offset(y: size * shadowWidth * 0.08)
+            SpriteImage(path: path, size: size, grounded: true)
+        }
+        .frame(width: size, height: size, alignment: .bottom)
+        .scaleEffect(scale, anchor: .bottom)
+        .position(x: feet.x, y: feet.y - size / 2)
     }
 }
 

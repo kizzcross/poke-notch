@@ -142,6 +142,22 @@ struct SpriteImage: View {
         cache.setObject(image, forKey: path as NSString)
     }
 
+    /// Measures where a sprite's feet are before it's shown, so a grounded sprite
+    /// stands on the ground from its first frame instead of dropping onto it.
+    @MainActor static func measureGround(_ path: String?) async {
+        guard let path, groundCache[path] == nil, let data = await loadData(path) else { return }
+        if let measured = await Task.detached(priority: .utility, operation: { groundMetrics(data) }).value {
+            groundCache[path] = measured
+        }
+    }
+
+    /// Same, at once (snapshots, where `.task` never runs).
+    @MainActor static func preloadGround(_ path: String) {
+        guard groundCache[path] == nil, let data = FileManager.default.contents(atPath: path),
+              let measured = groundMetrics(data) else { return }
+        groundCache[path] = measured
+    }
+
     /// The trimmed image if it's decoded already (cheap; safe in a view body).
     static func cachedTrimmed(_ path: String) -> NSImage? {
         cache.object(forKey: (path + "#trimmed") as NSString)
