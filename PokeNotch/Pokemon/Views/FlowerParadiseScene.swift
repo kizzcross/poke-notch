@@ -3,11 +3,11 @@
 //  PokeNotch
 //
 //  Flower Paradise on a spring day (MythicalEvents.flowerParadise), as in Platinum:
-//  across the sea, the cliff with the stone tablet where you wrote your thanks and the
-//  path that opened over the water; here, a meadow full of closed Gracidea. One bud
-//  glows; touch it and it blooms, and another bud starts to glow. After the last one
-//  the whole field bursts into bloom, petals fly in the wind, a green light rises out
-//  of the flowers, and Shaymin pops out of them.
+//  a meadow full of closed Gracidea, ringed by trees (Showdown's painted meadow, see
+//  SceneBackdrop; offline, the drawn sea and cliff with the stone tablet show). One
+//  bud glows; touch it and it blooms, and another bud starts to glow. After the last
+//  one the whole field bursts into bloom, petals fly in the wind, a green light rises
+//  out of the flowers, and Shaymin pops out of them and stands among them.
 //
 
 import SwiftUI
@@ -31,7 +31,7 @@ struct FlowerParadiseLayout {
 
     var horizon: CGFloat { size.height * 0.3 }
     /// Where the sea gives way to the meadow.
-    var meadow: CGFloat { size.height * 0.44 }
+    var meadow: CGFloat { size.height * 0.58 }
     /// The bud's height, near.
     var bud: CGFloat { max(20, size.height * 0.26) }
 
@@ -58,6 +58,11 @@ struct FlowerParadiseScene: View {
                     let draw = painter(ctx)
                     draw.sky()
                     draw.sea()
+                }
+                // The trees around the meadow, painted.
+                SceneBackdrop(art: "sprites/gen6bgs/bg-meadow.jpg", focus: 0)
+                Canvas { ctx, _ in
+                    let draw = painter(ctx)
                     draw.meadow()
                     draw.glow()
                 }
@@ -88,13 +93,12 @@ struct FlowerParadiseScene: View {
     /// Shaymin popping out of the flowers.
     @ViewBuilder private func shaymin(_ layout: FlowerParadiseLayout, t: Double) -> some View {
         if t >= FlowerParadiseTimeline.popStart || scene.phase == .appeared {
-            let size = layout.size.height * 0.72
+            let size = layout.size.height * 0.86
             let foot = layout.spot(scene.last).point
             let p = SceneNoise.progress(t, FlowerParadiseTimeline.popStart, FlowerParadiseTimeline.popEnd)
-            let hop = (1 - p) * size * 0.4 - CGFloat(sin(p * .pi)) * size * 0.18
-            SpriteImage(path: scene.spritePath, size: size, grounded: true)
-                .frame(width: size, height: size, alignment: .bottom)
-                .position(x: foot.x, y: foot.y - size * 0.5 + size * 0.06 + hop)
+            let hop = (1 - p) * size * 0.3 - CGFloat(sin(p * .pi)) * size * 0.2
+            StandingSprite(path: scene.spritePath, size: size, feet: CGPoint(x: foot.x, y: foot.y + hop),
+                           shadowWidth: 0.4, shadow: 0.3 * p)
                 .opacity(min(1, p * 3))
                 .allowsHitTesting(false)
         }
