@@ -51,8 +51,18 @@ struct P2LaboratoryLayout {
     }
 
     var switchSize: CGFloat { max(18, h * 0.2) }
-    /// Where Genesect stands once it's out.
-    var genesect: CGPoint { CGPoint(x: w * 0.5, y: h * 0.46) }
+    /// Where Genesect's feet land once it's out: on the floor in front of the capsule.
+    var genesect: CGPoint { CGPoint(x: w * 0.5, y: h * 0.97) }
+
+    /// Genesect's feet as it jumps out of the capsule at `t`.
+    func jump(_ t: Double) -> CGPoint {
+        let from = CGPoint(x: capsule.x, y: base.minY)
+        let p = SceneNoise.progress(t, P2LaboratoryTimeline.riseStart, P2LaboratoryTimeline.riseEnd)
+        if p <= 0 { return from }
+        if p >= 1 { return genesect }
+        let u = 1 - pow(1 - CGFloat(p), 2)
+        return CGPoint(x: from.x, y: from.y + (genesect.y - from.y) * u - CGFloat(sin(p * .pi)) * h * 0.32)
+    }
 }
 
 struct P2LaboratoryScene: View {
@@ -111,18 +121,17 @@ struct P2LaboratoryScene: View {
             let size = layout.size.height * 0.76
             let p = SceneNoise.progress(t, P2LaboratoryTimeline.riseStart, P2LaboratoryTimeline.riseEnd)
             let eased = 1 - pow(1 - p, 3)
-            let hover = sin(now * 2.4) * 2 * p
-            let y = layout.capsule.y + (layout.genesect.y - layout.capsule.y) * eased + hover
-            ZStack {
+            let feet = layout.jump(t)
+            let landed = SceneNoise.progress(t, P2LaboratoryTimeline.riseEnd - 0.1, P2LaboratoryTimeline.riseEnd + 0.2)
+            ZStack(alignment: .topLeading) {
                 Ellipse()
                     .fill(RadialGradient(colors: [Color(hex: 0xF07AFF).opacity(0.45), Color(hex: 0xC04AE8).opacity(0.15), .clear],
                                          center: .center, startRadius: 2, endRadius: size * 0.5))
                     .frame(width: size * 1.1, height: size * 1.1)
-                SpriteImage(path: scene.spritePath, size: size)
-                    .scaleEffect(0.5 + 0.5 * eased)
+                    .position(x: feet.x, y: feet.y - size * 0.42 * (0.5 + 0.5 * eased))
+                StandingSprite(path: scene.spritePath, size: size, feet: feet, shadowWidth: 0.62,
+                               shadow: 0.5 * landed, scale: 0.5 + 0.5 * eased)
             }
-            .frame(width: size, height: size)
-            .position(x: layout.genesect.x, y: y)
             .opacity(SceneNoise.progress(t, P2LaboratoryTimeline.riseStart, P2LaboratoryTimeline.riseStart + 0.3))
             .allowsHitTesting(false)
         }

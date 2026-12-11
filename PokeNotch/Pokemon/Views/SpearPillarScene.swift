@@ -56,8 +56,8 @@ struct SpearPillarLayout {
     }
 
     var noteSize: CGFloat { max(18, h * 0.2) }
-    /// Where Arceus stands at the foot of the stairs.
-    var arceus: CGPoint { CGPoint(x: w * 0.5, y: h * 0.53) }
+    /// Where Arceus's hooves stand at the foot of the stairs.
+    var arceus: CGPoint { CGPoint(x: w * 0.5, y: h * 0.9) }
 }
 
 struct SpearPillarScene: View {
@@ -108,17 +108,17 @@ struct SpearPillarScene: View {
             let size = layout.size.height * 0.74
             let p = SceneNoise.progress(t, SpearPillarTimeline.descendStart, SpearPillarTimeline.descendEnd)
             let eased = 1 - pow(1 - p, 2.2)
-            let y = layout.hall.y + (layout.arceus.y - layout.hall.y) * eased
-            ZStack {
+            let feet = CGPoint(x: layout.arceus.x, y: layout.hall.y + (layout.arceus.y - layout.hall.y) * eased)
+            let grow = 0.3 + 0.7 * eased
+            ZStack(alignment: .topLeading) {
                 Ellipse()
                     .fill(RadialGradient(colors: [Color(hex: 0xFFF1B8).opacity(0.55), Color(hex: 0xFFE07A).opacity(0.15), .clear],
                                          center: .center, startRadius: 2, endRadius: size * 0.5))
                     .frame(width: size * 1.2, height: size * 1.2)
-                SpriteImage(path: scene.spritePath, size: size)
+                    .position(x: feet.x, y: feet.y - size * 0.45 * grow)
+                StandingSprite(path: scene.spritePath, size: size, feet: feet, shadowWidth: 0.6,
+                               shadow: 0.45 * eased, scale: grow)
             }
-            .frame(width: size, height: size)
-            .scaleEffect(0.3 + 0.7 * eased)
-            .position(x: layout.arceus.x, y: y)
             .opacity(SceneNoise.progress(t, SpearPillarTimeline.descendStart, SpearPillarTimeline.descendStart + 0.4))
             .allowsHitTesting(false)
         }

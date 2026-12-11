@@ -307,7 +307,9 @@ struct MythicalRitualTests {
             let p = layout.switchPoint(spot)
             #expect(abs(p.x - layout.capsule.x) > layout.capsuleWidth && p.y < layout.floor)
         }
-        #expect(layout.genesect.y < layout.capsule.y)
+        // It jumps out of the capsule and lands on the floor in front of it.
+        #expect(layout.jump(T.riseStart).y == layout.base.minY && layout.jump(T.riseEnd) == layout.genesect)
+        #expect(layout.genesect.y > layout.floor)
     }
 }
 
