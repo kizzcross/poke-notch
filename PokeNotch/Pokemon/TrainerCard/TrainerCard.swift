@@ -65,6 +65,25 @@ nonisolated struct TrainerCardData: Sendable, Equatable {
     var owned = 0
     var keyItems = 0
     var keyItemTotal = KeyItems.all.count
+    /// A Pokémon the card remembers: your first one, your best friend…
+    struct Highlight: Sendable, Equatable {
+        let title: String
+        let member: Member
+        let detail: String
+        /// Friendship hearts (0…5) instead of a detail line.
+        var hearts: Int? = nil
+    }
+
+    /// The Pokémon side of the card (from what the save already keeps).
+    var highlights: [Highlight] = []
+    /// Totals since you started, from your day logs.
+    var allTime: [Stat] = []
+
+    struct Stat: Sendable, Equatable {
+        let label: String
+        let value: String
+    }
+
     /// The look you picked for the card.
     var cardColor: TrainerCardColor = .auto
     var cardPattern: TrainerCardPattern = .stripes
@@ -125,6 +144,36 @@ extension GameStore {
         let everyone = allOwned()
         let career = leagueCareer
         let league = career.map(regionLeague)
+        // Days since a date, today included.
+        func daysSince(_ date: Date) -> Int {
+            (calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: end).day ?? 0) + 1
+        }
+        let oldestFirst = everyone.sorted { $0.acquiredAt < $1.acquiredAt }
+        var highlights: [TrainerCardData.Highlight] = []
+        if let first = oldestFirst.first {
+            let n = daysSince(first.acquiredAt)
+            highlights.append(.init(title: "FIRST POKÉMON", member: member(first), detail: "\(n) DAY\(n == 1 ? "" : "S") TOGETHER"))
+        }
+        // Ties: the one that's been with you longest.
+        if let friend = everyone.max(by: { (affection(of: $0), $1.acquiredAt) < (affection(of: $1), $0.acquiredAt) }) {
+            highlights.append(.init(title: "BEST FRIEND", member: member(friend), detail: "",
+                                    hearts: BondRules.hearts(affection(of: friend))))
+        }
+        if let trained = everyone.max(by: { $0.totalXP < $1.totalXP }) {
+            highlights.append(.init(title: "MOST TRAINED", member: member(trained), detail: "\(trained.totalXP.formatted()) EXP"))
+        }
+        if let latest = oldestFirst.last {
+            highlights.append(.init(title: "LATEST CATCH", member: member(latest),
+                                    detail: latest.acquiredAt.formatted(.dateTime.day().month(.abbreviated)).uppercased()))
+        }
+        let lifetime = extras.state.dayLogs.values.reduce(DayLog(), +)
+        let allTime: [TrainerCardData.Stat] = [
+            .init(label: "DAYS", value: "\(daysSince(progress.createdAt))"),
+            .init(label: "CATCHES", value: lifetime.catches.formatted()),
+            .init(label: "BATTLES WON", value: lifetime.battlesWon.formatted()),
+            .init(label: "PRs", value: lifetime.prsMerged.formatted()),
+            .init(label: "MEGAS", value: lifetime.megaEvolutions.formatted()),
+        ]
         return TrainerCardData(
             trainerName: settings.githubUsername.isEmpty ? "Trainer" : settings.githubUsername,
             trainerSpritePath: TrainerArt.cachedPath(trainerSpriteID),
@@ -157,6 +206,7 @@ extension GameStore {
             shinies: everyone.filter(\.isShiny).count,
             owned: everyone.count,
             keyItems: KeyItems.all.filter { bag.items[$0.id] != nil }.count,
+            highlights: highlights, allTime: allTime,
             cardColor: TrainerCardColor(rawValue: trainer.cardColor) ?? .auto,
             cardPattern: TrainerCardPattern(rawValue: trainer.cardPattern) ?? .stripes)
     }
@@ -317,11 +367,17 @@ struct TrainerCardView: View {
             }
             TrainerCardRecords(data: data, palette: p, labelSize: 11, valueSize: 13.5)
                 .frame(height: 128)
+            if !data.highlights.isEmpty {
+                TrainerCardHighlights(data: data, palette: p, scale: 1.3) { path, size in
+                    CardSprite(path: path, size: size, grounded: true)
+                }
+                .frame(height: 158)
+            }
             badgeCase(p)
             partyRow(p)
         }
         .padding(14)
-        .frame(width: 640, height: 586)
+        .frame(width: 640, height: data.highlights.isEmpty ? 586 : 754)
         .background {
             TrainerCardBackground(palette: p, pattern: data.cardPattern)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -564,5 +620,80 @@ struct TrainerCardRecords: View {
             path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
             return path
         }
+    }
+}
+
+/// The Pokémon side of the Trainer Card: your first Pokémon, your best friend, the
+/// most trained and the latest catch, each standing on its shadow, then your
+/// totals since you started. The sprite view is the caller's (the notch uses the
+/// app's sprites, the saved image reads them from disk).
+struct TrainerCardHighlights<Sprite: View>: View {
+    let data: TrainerCardData
+    let palette: TrainerCardPalette
+    var scale: CGFloat = 1
+    @ViewBuilder let sprite: (_ path: String?, _ size: CGFloat) -> Sprite
+
+    var body: some View {
+        VStack(spacing: 4 * scale) {
+            HStack(spacing: 5 * scale) {
+                ForEach(Array(data.highlights.enumerated()), id: \.offset) { _, h in tile(h) }
+            }
+            HStack(spacing: 0) {
+                Text("SINCE YOU STARTED").font(.poke(7 * scale)).foregroundStyle(.white.opacity(0.8))
+                Spacer(minLength: 6)
+                ForEach(Array(data.allTime.enumerated()), id: \.offset) { i, stat in
+                    if i > 0 { Spacer(minLength: 6) }
+                    HStack(spacing: 3 * scale) {
+                        Text(stat.label).font(.poke(7 * scale)).foregroundStyle(.white.opacity(0.7))
+                        Text(stat.value).font(.poke(8.5 * scale).monospacedDigit()).foregroundStyle(.white)
+                    }
+                }
+            }
+            .shadow(color: palette.dark, radius: 0, x: 1, y: 1)
+            .padding(.horizontal, 8 * scale)
+            .frame(height: 16 * scale)
+            .background(RoundedRectangle(cornerRadius: 6 * scale, style: .continuous).fill(palette.dark.opacity(0.85)))
+        }
+    }
+
+    private func tile(_ h: TrainerCardData.Highlight) -> some View {
+        let size = 54 * scale
+        return VStack(spacing: 1 * scale) {
+            Text(h.title).font(.poke(7.5 * scale)).foregroundStyle(palette.ink.opacity(0.85))
+            ZStack(alignment: .bottom) {
+                Ellipse().fill(Color.black.opacity(0.18)).frame(width: size * 0.85, height: 6 * scale).underFeet()
+                sprite(h.member.spritePath, size)
+                if h.member.shiny {
+                    ShinyStar().fill(Color(hex: 0xE8B923)).frame(width: 7 * scale, height: 7 * scale)
+                        .frame(width: size, height: size, alignment: .topTrailing)
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .padding(.bottom, 2 * scale)
+            HStack(spacing: 3 * scale) {
+                Text(h.member.name.uppercased()).font(.poke(8.5 * scale)).lineLimit(1).minimumScaleFactor(0.6)
+                Text("Lv\(h.member.level)").font(.poke(7.5 * scale).monospacedDigit()).foregroundStyle(palette.ink.opacity(0.8))
+            }
+            .foregroundStyle(TrainerCardPalette.sheetText)
+            if let hearts = h.hearts {
+                HStack(spacing: 1.5 * scale) {
+                    ForEach(0..<5, id: \.self) { i in
+                        Image(systemName: i < hearts ? "heart.fill" : "heart")
+                            .font(.system(size: 7 * scale, weight: .bold))
+                            .foregroundStyle(i < hearts ? Color(hex: 0xE0628F) : palette.ink.opacity(0.35))
+                    }
+                }
+                .frame(height: 10 * scale)
+            } else {
+                Text(h.detail).font(.poke(7.5 * scale).monospacedDigit()).foregroundStyle(palette.ink.opacity(0.85))
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .frame(height: 10 * scale)
+            }
+        }
+        .padding(.horizontal, 4 * scale).padding(.vertical, 4 * scale)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 7 * scale, style: .continuous).fill(TrainerCardPalette.sheet))
+        .overlay(RoundedRectangle(cornerRadius: 7 * scale, style: .continuous).strokeBorder(palette.dark.opacity(0.7), lineWidth: 2))
+        .help("\(h.title.capitalized): \(h.member.name)")
     }
 }

@@ -38,3 +38,35 @@ struct TrainerCardStyleTests {
         #expect(TrainerCardColor.allCases.filter { $0.starsNeeded == 0 }.count == 13)
     }
 }
+
+/// The card's Pokémon side, from what the save already keeps.
+@MainActor
+struct TrainerCardHighlightTests {
+    @Test func firstBestFriendMostTrainedAndLatest() throws {
+        let (store, ctx) = try makeStore()
+        let now = Date()
+        func mon(_ id: Int, _ name: String, daysAgo: Double, xp: Int) -> OwnedPokemon {
+            let m = OwnedPokemon(pokemonID: id, speciesID: id, name: name, level: 10, totalXP: xp,
+                                 acquiredAt: now.addingTimeInterval(-86_400 * daysAgo))
+            ctx.insert(m)
+            return m
+        }
+        let first = mon(1, "Bulbasaur", daysAgo: 30, xp: 100)
+        let friend = mon(25, "Pikachu", daysAgo: 10, xp: 200)
+        _ = mon(6, "Charizard", daysAgo: 5, xp: 900)
+        _ = mon(94, "Gengar", daysAgo: 1, xp: 50)
+        try ctx.save()
+        store.extras.update { $0.bond.affection[friend.uuid] = 250; $0.bond.affection[first.uuid] = 60 }
+        let h = store.trainerCardData(now: now).highlights
+        #expect(h.map(\.title) == ["FIRST POKÉMON", "BEST FRIEND", "MOST TRAINED", "LATEST CATCH"])
+        #expect(h.map(\.member.name) == ["Bulbasaur", "Pikachu", "Charizard", "Gengar"])
+        #expect(h[0].detail == "31 DAYS TOGETHER")
+        #expect(h[1].hearts == 4)
+    }
+
+    @Test func noPokemonNoHighlights() throws {
+        let (store, _) = try makeStore()
+        #expect(store.trainerCardData().highlights.isEmpty)
+        #expect(store.trainerCardData().allTime.map(\.label) == ["DAYS", "CATCHES", "BATTLES WON", "PRs", "MEGAS"])
+    }
+}

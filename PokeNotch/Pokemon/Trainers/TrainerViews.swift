@@ -12,7 +12,8 @@ import SwiftUI
 
 /// Home tab: your Trainer Card, drawn like the DS games' card — a coloured card
 /// (its colour rises with your stars) with a ruled ID sheet, your photo with your
-/// partner, and the badge case. Flip it for your records and your whole party;
+/// partner, and the badge case. Flip it for your records and your whole party, then
+/// for your Pokémon (your first, your best friend, the most trained, the latest);
 /// Style picks its colour and pattern (like Black and White). Click your photo to
 /// change how you look.
 struct TrainerTabView: View {
@@ -55,8 +56,8 @@ private struct TrainerCardFace: View {
     let onChangeLook: () -> Void
     let onSave: () -> Void
 
-    /// Turned over: the back (records and party) faces you.
-    @State private var turned = false
+    /// Half-turns so far: the side up is turns % 3 (front, records, Pokémon).
+    @State private var turns = 0
     /// Picking the card's colour and pattern.
     @State private var styling = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -70,16 +71,21 @@ private struct TrainerCardFace: View {
                 if styling {
                     stylePanel
                 } else {
+                    let turn = Double(turns) * 180
                     HStack(spacing: 7) {
                         sheet
                         photo.frame(width: 168)
                     }
-                    .modifier(CardSide(turn: turned ? 180 : 0, isBack: false))
+                    .modifier(CardSide(turn: turn, face: 0))
                     HStack(spacing: 7) {
                         TrainerCardRecords(data: data, palette: p)
                         partyBox.frame(width: 168)
                     }
-                    .modifier(CardSide(turn: turned ? 180 : 0, isBack: true))
+                    .modifier(CardSide(turn: turn, face: 1))
+                    TrainerCardHighlights(data: data, palette: p) { path, size in
+                        SpriteImage(path: path, size: size, grounded: true)
+                    }
+                    .modifier(CardSide(turn: turn, face: 2))
                 }
             }
             badgeCase.frame(height: 32)
@@ -113,11 +119,13 @@ private struct TrainerCardFace: View {
             .buttonStyle(CardButtonStyle(palette: p))
             .help(styling ? "Keep this look" : "Pick your card's colour and pattern")
             if !styling {
-                Button(turned ? "Front" : "Flip") {
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { turned.toggle() }
+                Button(turns % 3 == 2 ? "Front" : "Flip") {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { turns += 1 }
                 }
                 .buttonStyle(CardButtonStyle(palette: p))
-                .help(turned ? "Back to the front of your card" : "Turn your card over: your records and your party")
+                .help(["Turn your card over: your records and your party",
+                       "Your Pokémon: your first, your best friend, the most trained, the latest catch",
+                       "Back to the front of your card"][turns % 3])
             }
             Button("Save", action: onSave)
                 .buttonStyle(CardButtonStyle(palette: p))
@@ -810,11 +818,13 @@ private struct ChallengeIntro: View {
     }
 }
 
-/// Turns the card over like the DS card: each side spins with it and shows only
-/// while it faces you.
+/// Turns the card over like the DS card, side after side: each spins with it and
+/// shows only while it faces you.
 private struct CardSide: ViewModifier, Animatable {
+    /// Degrees turned so far (180 per side).
     var turn: Double
-    let isBack: Bool
+    let face: Int
+    var faces = 3
 
     var animatableData: Double {
         get { turn }
@@ -822,9 +832,10 @@ private struct CardSide: ViewModifier, Animatable {
     }
 
     func body(content: Content) -> some View {
-        let facing = isBack ? turn > 90 : turn <= 90
+        let halfTurns = ((turn + 90) / 180).rounded(.down)
+        let facing = Int(halfTurns) % faces == face
         content
-            .rotation3DEffect(.degrees(isBack ? turn - 180 : turn), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
+            .rotation3DEffect(.degrees(turn - halfTurns * 180), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
             .opacity(facing ? 1 : 0)
             .allowsHitTesting(facing)
             .accessibilityHidden(!facing)
