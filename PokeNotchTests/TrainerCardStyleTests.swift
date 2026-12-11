@@ -88,3 +88,17 @@ struct TrainerCardBadgeTests {
         #expect(cases.first { $0.region == "Paldea" }?.count == 0)
     }
 }
+
+/// The saved card's photo stands your partner next to you to scale.
+@MainActor
+struct TrainerCardPhotoTests {
+    @Test func partnersHeightComesWithTheCard() throws {
+        let (store, ctx) = try makeStore()
+        let mon = OwnedPokemon(pokemonID: 384, speciesID: 384, name: "Rayquaza", level: 70, isActive: true)
+        ctx.insert(mon)
+        try ctx.save()
+        #expect(store.trainerCardData().partnerMeters == nil)
+        store.extras.update { $0.heights[384] = 70 }
+        #expect(store.trainerCardData().partnerMeters == 7.0)
+    }
+}

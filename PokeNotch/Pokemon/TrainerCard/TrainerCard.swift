@@ -27,6 +27,9 @@ nonisolated struct TrainerCardData: Sendable, Equatable {
     var weekEnd: Date
     var partner: Member?
     var partnerTypes: [String]
+    /// The partner's real height (nil until it's been looked up once), so the
+    /// photo stands it next to you to scale, like the notch card.
+    var partnerMeters: Double? = nil
     /// The whole party, partner first (up to 6).
     var party: [Member]
     var characters: Int
@@ -190,6 +193,7 @@ extension GameStore {
             idNumber: TrainerCardData.idNumber(from: progress.createdAt),
             startedAt: progress.createdAt, weekStart: start, weekEnd: end,
             partner: partner.map(member), partnerTypes: partner?.types ?? [],
+            partnerMeters: partner.flatMap { heightMeters(pokemonID: $0.pokemonID) },
             party: party.map(member),
             characters: activity.reduce(0) { $0 + $1.characterCount },
             commits: activity.reduce(0) { $0 + $1.commitCount },
@@ -460,23 +464,43 @@ struct TrainerCardView: View {
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(p.dark.opacity(0.6), lineWidth: 2))
     }
 
+    /// You and your partner side by side, both standing on the ground and drawn to
+    /// scale (a Rayquaza towers over you, a Pikachu reaches your knees), centred
+    /// together like the notch card's photo.
+    @ViewBuilder private var photoFigures: some View {
+        let budget: CGFloat = 160 - 32
+        let partner = data.partner
+        if let trainer = data.trainerSpritePath {
+            if let partner, let meters = data.partnerMeters {
+                let h = RealSize.heights([RealSize.trainerMeters, meters], budget: budget, minimum: 12)
+                HStack(alignment: .bottom, spacing: 8) {
+                    CardFigure(path: trainer, height: h[0], maxWidth: h[0])
+                    CardFigure(path: partner.spritePath, height: h[1], maxWidth: 104, flipped: true)
+                }
+            } else {
+                // Height not looked up yet: you, and your partner at a Pikachu's size.
+                HStack(alignment: .bottom, spacing: 8) {
+                    CardFigure(path: trainer, height: budget - 12, maxWidth: budget - 12)
+                    if let partner { CardFigure(path: partner.spritePath, height: 40, maxWidth: 60, flipped: true) }
+                }
+            }
+        } else if let partner {
+            CardFigure(path: partner.spritePath, height: budget - 20, maxWidth: 150, flipped: true)
+        }
+    }
+
     private func portrait(_ p: Palette) -> some View {
         VStack(spacing: 4) {
             ZStack(alignment: .bottom) {
                 TrainerPhotoBackdrop(palette: p)
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                // The shadow's middle on everyone's feet (10 above the bottom).
-                Ellipse().fill(Color.black.opacity(0.18)).frame(width: 110, height: 18).padding(.bottom, 1)
-                if let trainer = data.trainerSpritePath {
-                    // You and your partner, side by side.
-                    HStack(alignment: .bottom, spacing: -14) {
-                        CardSprite(path: trainer, size: 120, grounded: true)
-                        CardSprite(path: data.partner?.spritePath, size: 86, grounded: true).scaleEffect(x: -1, y: 1)
+                photoFigures
+                    // One shadow under everyone, its middle on their feet.
+                    .background(alignment: .bottom) {
+                        Ellipse().fill(Color.black.opacity(0.18))
+                            .frame(height: 16).padding(.horizontal, -16).offset(y: 8)
                     }
-                    .padding(.bottom, 10)
-                } else {
-                    CardSprite(path: data.partner?.spritePath, size: 128, grounded: true).padding(.bottom, 10)
-                }
+                    .padding(.bottom, 14)
                 if data.partner?.shiny == true {
                     ShinyStar().fill(Color(hex: 0xFFE27A)).frame(width: 14, height: 14)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
@@ -534,6 +558,29 @@ struct TrainerCardView: View {
 /// A sprite read straight from disk while the card is drawn. The card is rendered
 /// off-screen in one pass (no `.task`), and the app's shared sprite cache can evict
 /// entries at any time when the PC Box has filled it — so it must not depend on it.
+/// A sprite drawn `height` tall by the creature itself (its empty edges trimmed),
+/// like the app's HeightSprite but read from disk right away: the saved image is
+/// drawn in one go and can't wait for sprites to load.
+private struct CardFigure: View {
+    let path: String?
+    let height: CGFloat
+    var maxWidth: CGFloat = .infinity
+    var flipped = false
+
+    var body: some View {
+        if let path, let data = FileManager.default.contents(atPath: path),
+           let image = SpriteImage.trimTransparentPadding(data) {
+            let aspect = image.size.width / max(1, image.size.height)
+            let width = min(maxWidth, height * aspect)
+            Image(nsImage: image).interpolation(.none).resizable()
+                .frame(width: width, height: width / max(0.01, aspect))
+                .scaleEffect(x: flipped ? -1 : 1, y: 1)
+        } else {
+            PokeballView(size: height * 0.35).opacity(0.25).frame(width: height, height: height)
+        }
+    }
+}
+
 private struct CardSprite: View {
     let path: String?
     let size: CGFloat
