@@ -54,7 +54,7 @@
 - **The League comes back stronger.** Your first battle against a Gym Leader, the Elite Four or a Champion is the one from their game. Beat them, and they return with six Pokémon of their type and an ace that Mega Evolves, like Falkner's Mega Pidgeot and Cynthia's Mega Garchomp. In Galar, the ace Dynamaxes.
 - **A new cup drawn every two weeks, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
 - **EXP exactly like Pokémon X & Y.** Every Pokémon you defeat pays your party right away, with the games' own formula and numbers. Whoever fought it gets it all and the rest of the party gets half, thanks to the Exp. Share. After the battle, a window shows what each Pokémon earned.
-- **Mythical events, like in the games.** Mythical Pokémon never show up in the wild. They come in their own events, each with its own ticket and its own place. During the meteor showers, the Aurora Ticket takes you to Birth Island, where a meteor falls on a strange triangle and Deoxys comes down from space. On the new moon, Darkrai waits on Newmoon Island. Mew hides in the grass of Faraway Island, Jirachi sleeps on Wish Hill during the Star Festival, and Shaymin hides among the flowers of Flower Paradise.
+- **Mythical events, like in the games.** Mythical Pokémon never show up in the wild. They come in their own events, each with its own ticket and its own place. During the meteor showers, the Aurora Ticket takes you to Birth Island, where a meteor falls on a strange triangle and Deoxys comes down from space. On the new moon, Darkrai waits on Newmoon Island. Mew hides in the grass of Faraway Island, Jirachi sleeps on Wish Hill during the Star Festival, and Shaymin hides among the flowers of Flower Paradise. On New Year's Eve, Victini flies out of the lighthouse in Liberty Garden and writes a giant V of fire across the sky. Arceus comes down a staircase of light at Spear Pillar, and Celebi comes out of the GS Ball in Ilex Forest.
 - **Your legend for winning the League.** Become Champion and choose one of the region's legends, like you chose your starter: Ho-Oh or Lugia, Reshiram or Zekrom. Win a rematch and the other one is yours too.
 - **Your own gym after the League.** Beat a region's League and found a gym there. Challengers arrive while you work, and you climb from Gym Leader to the Elite Four and Champion.
 - **A fighter's career.** Every League fight goes on your record, like a UFC fighter's. Win to get famous, from Rookie to World Star to Legend, and climb a world ranking with every Gym Leader, Elite Four member and Champion from all eight regions.
@@ -164,6 +164,9 @@ In the games, you never found a Mythical Pokémon in the grass. A ticket came du
 | Mew | Old Sea Map | Faraway Island | The Partners' Birthday (February 26 to 28) and the Pirate Days (September 18 to 20) |
 | Jirachi | Comet Shard | Wish Hill | The Star Festival: July 5 to 9 |
 | Shaymin | Oak's Letter | Flower Paradise | Earth Days (April 20 to 24) and the Blossom Festival (September 22 to 28) |
+| Victini | Liberty Pass | Liberty Garden | The New Year Fireworks (December 31 to January 2) and the Harvest Festival (November 22 to 28) |
+| Arceus | Azure Flute | Spear Pillar | The Sun and Moon Days: March 20 to 23 |
+| Celebi | GS Ball | Ilex Forest | Rainforest Days (September 4 to 8) and the Days of Memory (November 2 to 4) |
 
 **Deoxys on Birth Island.** During the meteor showers, the ship takes you to Birth Island, as in FireRed and LeafGreen.
 
@@ -206,6 +209,36 @@ Shooting stars fall all over the sky, and on top of the island stands a strange 
   <tr>
     <td align="center"><b>Wish Hill:</b> the Millennium Comet wakes Jirachi.</td>
     <td align="center"><b>Flower Paradise:</b> Shaymin comes out of the flowers.</td>
+  </tr>
+</table>
+
+**Victini in Liberty Garden.** As in Black and White, the Liberty Pass takes you on the boat from Castelia City to the little island with the lighthouse. Castelia's towers glitter across the bay, and fireworks pop over them. But Team Plasma got there first, and their grunts are hiding behind the bushes, looking for Victini. Touch a grunt and he runs off, and the lighthouse's lamp burns warmer with every grunt gone. When the last one runs away, the lamp blazes, a fireball shoots out of it and writes a giant V of fire across the sky. Fireworks burst all around the V, and Victini comes out of its point.
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/event-victini-grunt.png" alt="A Team Plasma grunt hides behind a bush in Liberty Garden"></td>
+    <td width="33%"><img src="docs/screenshots/event-victini-v.png" alt="A fireball writes a V of fire over Castelia City"></td>
+    <td width="33%"><img src="docs/screenshots/event-victini.png" alt="Victini in front of its V of fire, with fireworks all around"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Team Plasma:</b> touch the grunts to chase them off the island.</td>
+    <td align="center"><b>The V:</b> a fireball shoots out of the lighthouse and writes it in the sky.</td>
+    <td align="center"><b>Victini:</b> it comes out of the V's point, with fireworks all around.</td>
+  </tr>
+</table>
+
+**Arceus at Spear Pillar.** As in Diamond and Pearl, the Azure Flute takes you to the ruins at the top of Mt. Coronet, above a sea of clouds. You play the flute, and its notes float in the air. Touch a note and it becomes a step of light. After the last note the staircase climbs into the sky, the Hall of Origin opens in a golden ring of light, and Arceus comes down the stairs.
+
+**Celebi in Ilex Forest.** As in Crystal, Kurt looks at the GS Ball all night and tells you to take it to the shrine in Ilex Forest. Little green lights drift between the trees, and each one you touch flies into the shrine. After the last one the GS Ball shakes and opens, time ripples around the shrine, leaves swirl, and Celebi flies out.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/event-arceus.png" alt="Arceus at the foot of the staircase of light at Spear Pillar"></td>
+    <td width="50%"><img src="docs/screenshots/event-celebi.png" alt="Celebi flies out of the GS Ball at the shrine in Ilex Forest"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Spear Pillar:</b> Arceus comes down the staircase of light.</td>
+    <td align="center"><b>Ilex Forest:</b> time ripples, and Celebi comes out of the GS Ball.</td>
   </tr>
 </table>
 

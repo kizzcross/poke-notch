@@ -59,6 +59,9 @@ Mythical Pokémon don't show up in the wild. Each one comes in its own event, as
 | Old Sea Map | Faraway Island | The Partners' Birthday (February 26 to 28) and the Pirate Days (September 18 to 20) | Mew. Touch the rustling grass until you corner it |
 | Comet Shard | Wish Hill | The Star Festival: July 5 to 9 | Jirachi. Touch seven wishing stars, and the Millennium Comet wakes it |
 | Oak's Letter | Flower Paradise | Earth Days (April 20 to 24) and the Blossom Festival (September 22 to 28) | Shaymin. Touch the glowing buds until the whole field blooms |
+| Liberty Pass | Liberty Garden | The New Year Fireworks (December 31 to January 2) and the Harvest Festival (November 22 to 28) | Victini. Chase the Team Plasma grunts off the island, and it writes a V of fire in the sky |
+| Azure Flute | Spear Pillar | The Sun and Moon Days: March 20 to 23 | Arceus. Touch the flute's notes until the staircase of light reaches the Hall of Origin |
+| GS Ball | Ilex Forest | Rainforest Days (September 4 to 8) and the Days of Memory (November 2 to 4) | Celebi. Touch the green lights until the GS Ball opens at the shrine |
 
 ## Not in the Bag
 

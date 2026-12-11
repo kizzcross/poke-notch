@@ -59,6 +59,9 @@ Os Pokémon míticos não aparecem na natureza. Cada um vem no seu próprio even
 | Old Sea Map | Faraway Island | No Partners' Birthday (de 26 a 28 de fevereiro) e nos Pirate Days (de 18 a 20 de setembro) | Mew. Toque no mato que se mexe até encurralar ele |
 | Comet Shard | Wish Hill | No Star Festival: de 5 a 9 de julho | Jirachi. Toque em sete estrelas dos desejos, e o Millennium Comet acorda ele |
 | Oak's Letter | Flower Paradise | Nos Earth Days (de 20 a 24 de abril) e no Blossom Festival (de 22 a 28 de setembro) | Shaymin. Toque nos botões que brilham até o campo inteiro florir |
+| Liberty Pass | Liberty Garden | Nos New Year Fireworks (de 31 de dezembro a 2 de janeiro) e no Harvest Festival (de 22 a 28 de novembro) | Victini. Expulse da ilha os grunts da Team Plasma, e ele escreve um V de fogo no céu |
+| Azure Flute | Spear Pillar | Nos Sun and Moon Days: de 20 a 23 de março | Arceus. Toque nas notas da flauta até a escada de luz chegar ao Hall of Origin |
+| GS Ball | Ilex Forest | Nos Rainforest Days (de 4 a 8 de setembro) e nos Days of Memory (de 2 a 4 de novembro) | Celebi. Toque nas luzes verdes até a GS Ball se abrir no santuário |
 
 ## O que não está na mochila
 
