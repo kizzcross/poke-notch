@@ -12,8 +12,9 @@ import SwiftUI
 
 /// Home tab: your Trainer Card, drawn like the DS games' card — a coloured card
 /// (its colour rises with your stars) with a ruled ID sheet, your photo with your
-/// partner, and the badge case. Flip it for your records and your whole party.
-/// Click your photo to change how you look.
+/// partner, and the badge case. Flip it for your records and your whole party;
+/// Style picks its colour and pattern (like Black and White). Click your photo to
+/// change how you look.
 struct TrainerTabView: View {
     @EnvironmentObject var game: GameStore
     @State private var picking = false
@@ -56,30 +57,36 @@ private struct TrainerCardFace: View {
 
     /// Turned over: the back (records and party) faces you.
     @State private var turned = false
+    /// Picking the card's colour and pattern.
+    @State private var styling = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var p: TrainerCardPalette { TrainerCardPalette(stars: data.stars) }
+    private var p: TrainerCardPalette { data.palette }
 
     var body: some View {
         VStack(spacing: 5) {
             header
             ZStack {
-                HStack(spacing: 7) {
-                    sheet
-                    photo.frame(width: 168)
+                if styling {
+                    stylePanel
+                } else {
+                    HStack(spacing: 7) {
+                        sheet
+                        photo.frame(width: 168)
+                    }
+                    .modifier(CardSide(turn: turned ? 180 : 0, isBack: false))
+                    HStack(spacing: 7) {
+                        TrainerCardRecords(data: data, palette: p)
+                        partyBox.frame(width: 168)
+                    }
+                    .modifier(CardSide(turn: turned ? 180 : 0, isBack: true))
                 }
-                .modifier(CardSide(turn: turned ? 180 : 0, isBack: false))
-                HStack(spacing: 7) {
-                    TrainerCardRecords(data: data, palette: p)
-                    partyBox.frame(width: 168)
-                }
-                .modifier(CardSide(turn: turned ? 180 : 0, isBack: true))
             }
             badgeCase.frame(height: 32)
         }
         .padding(.horizontal, 9).padding(.vertical, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(TrainerCardBackground(palette: p))
+        .background(TrainerCardBackground(palette: p, pattern: data.cardPattern))
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(p.dark, lineWidth: 3))
         .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
@@ -97,14 +104,21 @@ private struct TrainerCardFace: View {
                 .font(.poke(8)).foregroundStyle(.white.opacity(0.8))
                 .padding(.horizontal, 5).frame(height: 13)
                 .background(Capsule().fill(p.dark.opacity(0.55)))
-                .help("Your card's colour: it rises with each star")
+                .help(data.cardColor == .auto ? "Your card's colour: it rises with each star" : "Your card's colour")
             Spacer(minLength: 4)
             TrainerCardStars(stars: data.stars, size: 11, shadow: p.dark)
-            Button(turned ? "Front" : "Flip") {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { turned.toggle() }
+            Button(styling ? "Done" : "Style") {
+                withAnimation(.easeInOut(duration: 0.2)) { styling.toggle() }
             }
             .buttonStyle(CardButtonStyle(palette: p))
-            .help(turned ? "Back to the front of your card" : "Turn your card over: your records and your party")
+            .help(styling ? "Keep this look" : "Pick your card's colour and pattern")
+            if !styling {
+                Button(turned ? "Front" : "Flip") {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) { turned.toggle() }
+                }
+                .buttonStyle(CardButtonStyle(palette: p))
+                .help(turned ? "Back to the front of your card" : "Turn your card over: your records and your party")
+            }
             Button("Save", action: onSave)
                 .buttonStyle(CardButtonStyle(palette: p))
                 .help(saveHelp)
@@ -262,6 +276,101 @@ private struct TrainerCardFace: View {
         }
     }
 
+    // MARK: Style: the card's colour and pattern
+
+    private var stylePanel: some View {
+        let colors = TrainerCardColor.allCases
+        let perRow = (colors.count + 1) / 2
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                label("COLOUR")
+                Text(data.cardColor == .auto ? "AUTO · \(TrainerCardPalette(stars: data.stars).name)" : p.name)
+                    .font(.poke(9)).foregroundStyle(TrainerCardPalette.sheetText)
+                Spacer(minLength: 0)
+                Text("BRONZE, SILVER AND GOLD COME WITH STARS")
+                    .font(.poke(7)).foregroundStyle(p.ink.opacity(0.6))
+            }
+            VStack(spacing: 5) {
+                ForEach(0..<2, id: \.self) { row in
+                    HStack(spacing: 5) {
+                        ForEach(colors[(row * perRow)..<min(colors.count, (row + 1) * perRow)], id: \.self) { swatch($0) }
+                    }
+                }
+            }
+            .padding(.horizontal, 3)
+            label("PATTERN").padding(.top, 2)
+            HStack(spacing: 6) {
+                ForEach(TrainerCardPattern.allCases, id: \.self) { patternChip($0) }
+            }
+            .padding(.horizontal, 3)
+        }
+        .padding(.horizontal, 8).padding(.vertical, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(TrainerCardPalette.sheet))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(p.dark.opacity(0.7), lineWidth: 2))
+    }
+
+    private func swatch(_ color: TrainerCardColor) -> some View {
+        let locked = color.starsNeeded > data.stars
+        let picked = data.cardColor == color
+        let look = color.palette(stars: data.stars)
+        return Button { game.setTrainerCard(color: color) } label: {
+            ZStack {
+                RoundedRectangle(cornerRadius: 4, style: .continuous).fill(look.card)
+                LinearGradient(colors: [Color.white.opacity(0.25), .clear], startPoint: .top, endPoint: .center)
+                    .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                if color == .auto {
+                    Text("AUTO").font(.poke(7)).foregroundStyle(.white).shadow(color: look.dark, radius: 0, x: 1, y: 1)
+                } else if locked {
+                    HStack(spacing: 1) {
+                        CardStar().fill(Color.white.opacity(0.9)).frame(width: 7, height: 7)
+                        Text("\(color.starsNeeded)").font(.poke(7)).foregroundStyle(.white)
+                    }
+                    .shadow(color: look.dark, radius: 0, x: 1, y: 1)
+                }
+                RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(look.dark, lineWidth: 1.5)
+            }
+            .frame(maxWidth: .infinity).frame(height: 19)
+            .opacity(locked ? 0.45 : 1)
+            .padding(2)
+            .overlay {
+                if picked {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(PokeUI.red, lineWidth: 2)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(locked)
+        .help(locked ? "\(color.name): earn \(color.starsNeeded) stars" : color == .auto ? "Auto: your stars' colour" : color.name)
+        .accessibilityLabel(color.name)
+        .accessibilityAddTraits(picked ? .isSelected : [])
+    }
+
+    private func patternChip(_ pattern: TrainerCardPattern) -> some View {
+        let picked = data.cardPattern == pattern
+        return Button { game.setTrainerCard(pattern: pattern) } label: {
+            VStack(spacing: 2) {
+                TrainerCardBackground(palette: p, pattern: pattern)
+                    .frame(height: 20)
+                    .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(p.dark, lineWidth: 1.5))
+                    .padding(2)
+                    .overlay {
+                        if picked {
+                            RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(PokeUI.red, lineWidth: 2)
+                        }
+                    }
+                Text(pattern.name.uppercased()).font(.poke(7)).foregroundStyle(TrainerCardPalette.sheetText)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(pattern.name)
+        .accessibilityAddTraits(picked ? .isSelected : [])
+    }
+
     // MARK: The back: your party, each on its patch of floor
 
     private var partyBox: some View {
@@ -342,10 +451,11 @@ private struct TrainerCardFace: View {
     }
 }
 
-/// The card's face: its colour, the fine stripes, a light sheen across the top and a
-/// big Poké Ball pressed into the corner.
+/// The card's face: its colour, its printed pattern (fine stripes unless you pick
+/// another), a light sheen across the top and a big Poké Ball pressed into the corner.
 struct TrainerCardBackground: View {
     let palette: TrainerCardPalette
+    var pattern: TrainerCardPattern = .stripes
 
     var body: some View {
         GeometryReader { geo in
@@ -353,10 +463,49 @@ struct TrainerCardBackground: View {
             ZStack {
                 palette.card
                 Canvas { context, size in
-                    var y: CGFloat = 0
-                    while y < size.height {
-                        context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1.5)), with: .color(.black.opacity(0.07)))
-                        y += 4
+                    let ink = GraphicsContext.Shading.color(.black.opacity(0.07))
+                    switch pattern {
+                    case .stripes:
+                        var y: CGFloat = 0
+                        while y < size.height {
+                            context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1.5)), with: ink)
+                            y += 4
+                        }
+                    case .dots:
+                        var row = 0
+                        var y: CGFloat = 3
+                        while y < size.height {
+                            var x: CGFloat = row.isMultiple(of: 2) ? 3 : 7.5
+                            while x < size.width {
+                                context.fill(Path(ellipseIn: CGRect(x: x - 1.4, y: y - 1.4, width: 2.8, height: 2.8)),
+                                             with: .color(.black.opacity(0.09)))
+                                x += 9
+                            }
+                            y += 7; row += 1
+                        }
+                    case .checks:
+                        let step: CGFloat = 8
+                        var y: CGFloat = 0, row = 0
+                        while y < size.height {
+                            var x: CGFloat = row.isMultiple(of: 2) ? 0 : step
+                            while x < size.width {
+                                context.fill(Path(CGRect(x: x, y: y, width: step, height: step)), with: ink)
+                                x += step * 2
+                            }
+                            y += step; row += 1
+                        }
+                    case .diamonds:
+                        let step: CGFloat = 10
+                        var x: CGFloat = -size.height
+                        while x < size.width + size.height {
+                            var a = Path(); a.move(to: CGPoint(x: x, y: 0)); a.addLine(to: CGPoint(x: x + size.height, y: size.height))
+                            var b = Path(); b.move(to: CGPoint(x: x + size.height, y: 0)); b.addLine(to: CGPoint(x: x, y: size.height))
+                            context.stroke(a, with: .color(.black.opacity(0.08)), lineWidth: 1.2)
+                            context.stroke(b, with: .color(.black.opacity(0.08)), lineWidth: 1.2)
+                            x += step
+                        }
+                    case .plain:
+                        break
                     }
                 }
                 LinearGradient(colors: [Color.white.opacity(0.22), .clear], startPoint: .top, endPoint: .center)

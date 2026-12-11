@@ -392,6 +392,9 @@ nonisolated struct TrainerState: Codable, Sendable, Equatable {
     var offerDay = ""
     var offersToday = 0
     var lastOfferAt: Date?
+    /// Your Trainer Card's look (TrainerCardColor / TrainerCardPattern raw values).
+    var cardColor = "auto"
+    var cardPattern = "stripes"
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -403,5 +406,7 @@ nonisolated struct TrainerState: Codable, Sendable, Equatable {
         offerDay = c.value(.offerDay, or: "")
         offersToday = c.value(.offersToday, or: 0)
         lastOfferAt = c.value(.lastOfferAt, or: nil)
+        cardColor = c.value(.cardColor, or: "auto")
+        cardPattern = c.value(.cardPattern, or: "stripes")
     }
 }

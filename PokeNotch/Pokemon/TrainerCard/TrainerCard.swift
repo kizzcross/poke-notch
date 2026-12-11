@@ -65,6 +65,14 @@ nonisolated struct TrainerCardData: Sendable, Equatable {
     var owned = 0
     var keyItems = 0
     var keyItemTotal = KeyItems.all.count
+    /// The look you picked for the card.
+    var cardColor: TrainerCardColor = .auto
+    var cardPattern: TrainerCardPattern = .stripes
+
+    /// The card's colours: your pick, or your stars' (a metal needs its stars).
+    var palette: TrainerCardPalette {
+        cardColor.starsNeeded > stars ? TrainerCardPalette(stars: stars) : cardColor.palette(stars: stars)
+    }
 
     /// The back's records, two to a line: (label, value).
     var records: [(String, String)] {
@@ -148,7 +156,9 @@ extension GameStore {
             legends: Set(everyone.filter(isLegendary).map(\.speciesID)).count,
             shinies: everyone.filter(\.isShiny).count,
             owned: everyone.count,
-            keyItems: KeyItems.all.filter { bag.items[$0.id] != nil }.count)
+            keyItems: KeyItems.all.filter { bag.items[$0.id] != nil }.count,
+            cardColor: TrainerCardColor(rawValue: trainer.cardColor) ?? .auto,
+            cardPattern: TrainerCardPattern(rawValue: trainer.cardPattern) ?? .stripes)
     }
 
     /// Renders the card and asks where to save it. Returns a status line.
@@ -189,6 +199,10 @@ struct TrainerCardPalette {
     static let sheet = Color(hex: 0xF7F5EE)
     static let sheetText = Color(hex: 0x1E2126)
 
+    init(card: Color, dark: Color, ink: Color, name: String) {
+        (self.card, self.dark, self.ink, self.name) = (card, dark, ink, name)
+    }
+
     init(stars: Int) {
         switch stars {
         case 0: (card, dark, ink, name) = (Color(hex: 0x5B7FB0), Color(hex: 0x34507A), Color(hex: 0x23385A), "BLUE")
@@ -198,6 +212,55 @@ struct TrainerCardPalette {
         default: (card, dark, ink, name) = (Color(hex: 0xC6A94E), Color(hex: 0x86702C), Color(hex: 0x56461A), "GOLD")
         }
     }
+}
+
+/// The colours you can give your card, like customizing it in Black and White.
+/// Auto follows your stars like the games; the metals need their stars.
+nonisolated enum TrainerCardColor: String, CaseIterable, Sendable {
+    case auto, blue, green, bronze, silver, gold, red, orange, yellow, mint, teal, sky, purple, pink, brown, black
+
+    var name: String { self == .auto ? "Auto" : rawValue.capitalized }
+
+    /// Stars it takes: Bronze 2, Silver 3, Gold 4 (the colours they give the card).
+    var starsNeeded: Int {
+        switch self {
+        case .bronze: 2
+        case .silver: 3
+        case .gold: 4
+        default: 0
+        }
+    }
+
+    func palette(stars: Int) -> TrainerCardPalette {
+        func p(_ card: UInt, _ dark: UInt, _ ink: UInt) -> TrainerCardPalette {
+            TrainerCardPalette(card: Color(hex: card), dark: Color(hex: dark), ink: Color(hex: ink), name: rawValue.uppercased())
+        }
+        switch self {
+        case .auto: return TrainerCardPalette(stars: stars)
+        case .blue: return TrainerCardPalette(stars: 0)
+        case .green: return TrainerCardPalette(stars: 1)
+        case .bronze: return TrainerCardPalette(stars: 2)
+        case .silver: return TrainerCardPalette(stars: 3)
+        case .gold: return TrainerCardPalette(stars: 4)
+        case .red: return p(0xB8605A, 0x7C3B36, 0x542522)
+        case .orange: return p(0xD08A4E, 0x8E552A, 0x5E381B)
+        case .yellow: return p(0xC9B24F, 0x87742A, 0x574A19)
+        case .mint: return p(0x6DB29A, 0x3E7A66, 0x285244)
+        case .teal: return p(0x4D9799, 0x2E6466, 0x1E4446)
+        case .sky: return p(0x62A3C9, 0x376C8E, 0x23485F)
+        case .purple: return p(0x8471B0, 0x53457B, 0x372D55)
+        case .pink: return p(0xC27A9C, 0x87486A, 0x5C2F48)
+        case .brown: return p(0x93745A, 0x5E4632, 0x3E2E20)
+        case .black: return p(0x50555E, 0x2B2F36, 0x1C1F24)
+        }
+    }
+}
+
+/// The card's printed pattern.
+nonisolated enum TrainerCardPattern: String, CaseIterable, Sendable {
+    case stripes, dots, checks, diamonds, plain
+
+    var name: String { rawValue.capitalized }
 }
 
 /// The card's four stars, drawn (no SF Symbols): earned ones gold.
@@ -242,7 +305,7 @@ struct TrainerCardView: View {
     let data: TrainerCardData
 
     private typealias Palette = TrainerCardPalette
-    private var palette: Palette { Palette(stars: data.stars) }
+    private var palette: Palette { data.palette }
 
     var body: some View {
         let p = palette
@@ -260,7 +323,7 @@ struct TrainerCardView: View {
         .padding(14)
         .frame(width: 640, height: 586)
         .background {
-            TrainerCardBackground(palette: p)
+            TrainerCardBackground(palette: p, pattern: data.cardPattern)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(p.dark, lineWidth: 5))

@@ -54,6 +54,17 @@ extension GameStore {
         Task { _ = await TrainerArt.ensure(id) }
     }
 
+    /// Your Trainer Card's colour and pattern. A metal colour you haven't earned
+    /// the stars for is ignored.
+    func setTrainerCard(color: TrainerCardColor? = nil, pattern: TrainerCardPattern? = nil) {
+        if let color, color.starsNeeded > trainerCardData().stars { return }
+        extras.update { s in
+            if let color { s.trainer.cardColor = color.rawValue }
+            if let pattern { s.trainer.cardPattern = pattern.rawValue }
+        }
+        objectWillChange.send()
+    }
+
     // MARK: - Items (temporary multipliers)
 
     func activeBoosts(now: Date = Date()) -> [TimedBoost] {
