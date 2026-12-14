@@ -52,7 +52,7 @@
 - **Battles that look like the DS games.** Real battle backgrounds, your Pokémon seen from behind, the light HP boxes, the white text box and the HGSS party screen.
 - **Legendary moves with their own animations.** Dialga's Roar of Time lays a giant clock over the battle, Zekrom's Bolt Strike calls a bolt down from the sky and Rayquaza dives back as a comet with Dragon Ascent. Every Legendary and Mythical Pokémon with a move of its own has one.
 - **The League comes back stronger.** Your first battle against a Gym Leader, the Elite Four or a Champion is the one from their game. Beat them, and they return with six Pokémon of their type and an ace that Mega Evolves, like Falkner's Mega Pidgeot and Cynthia's Mega Garchomp. In Galar, the ace Dynamaxes.
-- **A new cup drawn every two weeks, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
+- **A new cup drawn every week, with no bans.** Like the VGC's rule sets, each rotation decides how many legendaries, mythicals and starters fight at full power, which two types are featured and what kind of team gets a boost. Any team can battle. Some just fight better than others, and the Party screen shows you who.
 - **EXP exactly like Pokémon X & Y.** Every Pokémon you defeat pays your party right away, with the games' own formula and numbers. Whoever fought it gets it all and the rest of the party gets half, thanks to the Exp. Share. After the battle, a window shows what each Pokémon earned.
 - **Mythical events, like in the games.** Mythical Pokémon never show up in the wild. They come in their own events, each with its own ticket and its own place. During the meteor showers, the Aurora Ticket takes you to Birth Island, where a meteor falls on a strange triangle and Deoxys comes down from space. On the new moon, Darkrai waits on Newmoon Island. Mew hides in the grass of Faraway Island, Jirachi sleeps on Wish Hill during the Star Festival, and Shaymin hides among the flowers of Flower Paradise. On New Year's Eve, Victini chases Team Plasma off Liberty Garden and writes a giant V of fire across the sky. Arceus comes down a staircase of light at Spear Pillar, and Celebi comes out of the GS Ball in Ilex Forest. Manaphy hatches from its egg in Samiya under the sea, Keldeo comes out of the rain at Pledge Grove, Hoopa pops out of its golden rings in Dahara City, and Genesect breaks out of its capsule at the P2 Laboratory.
 - **Your legend for winning the League.** Become Champion and choose one of the region's legends, like you chose your starter: Ho-Oh or Lugia, Reshiram or Zekrom. Win a rematch and the other one is yours too.
@@ -359,13 +359,13 @@ Every Legendary and Mythical Pokémon with a move of its own plays its own anima
   </tr>
 </table>
 
-### Rotations: a new cup every two weeks
+### Rotations: a new cup every week
 
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/notch-rotation.png" alt="The Legends Cup rotation in the Party tab"></td>
     <td width="50%">
-      <b>No bans, ever. Every team can battle, but every two weeks the rules change who fights best.</b> Each rotation is a cup with its own rules, like the VGC's rule sets: how many legendaries fight at full power, how many mythicals (they count apart), how many starters, and which two types are featured.
+      <b>No bans, ever. Every team can battle, but every week the rules change who fights best.</b> Each rotation is a cup with its own rules, like the VGC's rule sets: how many legendaries fight at full power, how many mythicals (they count apart), how many starters, and which two types are featured.
       <br><br>
       Past a limit, a Pokémon still battles, but 10% to 20% weaker. A bonus makes it 8% to 12% stronger, and a featured type adds 10%. In the Grassroots Cup a team of legendaries is weaker than a team without them, and in the Legends Cup it's the other way round.
       <br><br>
@@ -377,7 +377,7 @@ Every Legendary and Mythical Pokémon with a move of its own plays its own anima
 - **Ten cups:** Classic (one legendary, one mythical, two starters), Starter Cup (every starter +12%), Grassroots (no legendaries or mythicals: everyone +10%), Union (three of a type: +12%), Legends Cup (bring them all: +8% each), Rising Star (Pokémon that can still evolve: +12%), Mythic Cup, Rainbow (five types or more: +8%), Twin Legends (two legendaries at full power) and Open Cup (no limits).
 - **Party order counts.** Under a limit, the first ones in your party fight at full power.
 - **You see it on every stat.** A Pokémon's Summary shows how much this cup changes each of its stats, in gold when they go up and in red when they go down, with the reason underneath.
-- **Drawn at random.** Every other Monday a new cup and two featured types are drawn. The same cup never comes twice in a row and a featured type never stays on, and the longer a cup or a type has been away, the likelier it is to come back.
+- **Drawn at random.** Every Monday a new cup and two featured types are drawn. The same cup never comes twice in a row and a featured type never stays on, and the longer a cup or a type has been away, the likelier it is to come back.
 - **Same for everyone.** The draw is the same on every Mac, so you and your friends are always in the same cup. Against a friend, the rules apply to both teams.
 - **Where it counts:** gyms, the League, the Battle Tower, trainers on the road, your gym's challengers, the World Championship and friends. Raids are about your work, so they don't use it.
 - **The rotation is the only rule about your party.** There are no type pairs to collect and no team bonuses to chase. Your EXP, catches and raids are the same whoever is in your party.

@@ -2,7 +2,7 @@
 //  RotationTests.swift
 //  PokeNotchTests
 //
-//  Two-week rotations: no bans, only stronger or weaker Pokémon.
+//  Weekly rotations: no bans, only stronger or weaker Pokémon.
 //
 
 import Foundation
@@ -31,15 +31,25 @@ struct RotationTests {
 
     // MARK: Calendar
 
-    @Test func everyRotationLastsTwoWeeksFromAMonday() {
-        let r = RotationCalendar.current(at: date(2026, 12, 7), calendar: calendar)
+    @Test func everyRotationLastsAWeekFromAMonday() {
+        let r = RotationCalendar.current(at: date(2026, 12, 14), calendar: calendar)
         #expect(calendar.component(.weekday, from: r.start) == 2)   // Monday
-        #expect(calendar.dateComponents([.day], from: r.start, to: r.end).day == 14)
-        // The whole fortnight is the same rotation; the Monday after is the next one.
+        #expect(calendar.dateComponents([.day], from: r.start, to: r.end).day == 7)
+        // The whole week is the same rotation; the Monday after is the next one.
         #expect(RotationCalendar.number(at: date(2026, 12, 20, 23), calendar: calendar) == r.number)
         #expect(RotationCalendar.number(at: date(2026, 12, 21, 0), calendar: calendar) == r.number + 1)
         #expect(RotationCalendar.daysLeft(r, at: date(2026, 12, 20), calendar: calendar) == 1)
-        #expect(RotationCalendar.daysLeft(r, at: r.start, calendar: calendar) == 14)
+        #expect(RotationCalendar.daysLeft(r, at: r.start, calendar: calendar) == 7)
+    }
+
+    /// Going from two weeks to one didn't reshuffle anything: the Legends Cup keeps
+    /// its Monday and the cup announced after it just comes a week sooner.
+    @Test func theWeekAfterTheLegendsCupIsTheOneAnnounced() {
+        let legends = RotationCalendar.current(at: date(2026, 12, 13, 23), calendar: calendar)
+        #expect(legends.number == 24 && legends.ruleSet.id == "legends")
+        #expect(legends.start == date(2026, 12, 7, 0))
+        let next = RotationCalendar.current(at: date(2026, 12, 14, 0), calendar: calendar)
+        #expect(next.number == 25 && next.ruleSet.id == "grassroots" && Set(next.featured) == ["water", "rock"])
     }
 
     @Test func rotationsChangeRulesAndFeaturedTypes() {
@@ -90,7 +100,7 @@ struct RotationTests {
         }
         #expect(cupSeen.count == RotationCalendar.ruleSets.count)
         #expect(typeSeen.count == 18)
-        // No cup or type waits years for its turn (about a year at most)…
+        // No cup or type waits forever for its turn (about eight months at most)…
         #expect(maxCupGap <= 30)
         #expect(maxTypeGap <= 35)
         // …and the cups no longer come in the old fixed order.

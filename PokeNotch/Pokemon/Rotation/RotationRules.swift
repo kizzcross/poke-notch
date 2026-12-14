@@ -2,13 +2,13 @@
 //  RotationRules.swift
 //  PokeNotch
 //
-//  Rotations, like the VGC's regulation sets — without bans. Every two weeks a new
-//  rule set decides which parties fight better: how many legendaries, mythicals and
+//  Rotations, like the VGC's regulation sets — without bans. Every week a new rule
+//  set decides which parties fight better: how many legendaries, mythicals and
 //  starters fight at full power, which types are featured, what kind of team gets a
 //  boost. Any party is allowed; the rotation only makes some Pokémon stronger or
 //  weaker in trainer battles (a stat change on your side, shown on the Party screen).
 //
-//  The calendar is the same for everyone: rotation N starts on a Monday, 14 days
+//  The calendar is the same for everyone: rotation N starts on a Monday, a week
 //  after rotation N-1, and its cup and featured types are drawn at random with a
 //  seed, so every Mac draws the same. Pure value logic, unit tested.
 //
@@ -61,7 +61,7 @@ nonisolated struct RotationRuleSet: Sendable, Equatable, Identifiable {
 }
 
 nonisolated struct Rotation: Sendable, Equatable {
-    /// Counted from the first rotation (Jan 5, 2026).
+    /// Counted one a week; 24 is the week of Dec 7, 2026.
     let number: Int
     let start: Date
     /// When the next one starts.
@@ -88,9 +88,12 @@ nonisolated enum RotationBalance {
 }
 
 nonisolated enum RotationCalendar {
-    static let days = 14
-    /// Rotation 0 starts Monday, January 5, 2026, at midnight (your clock).
-    static let epoch = DateComponents(year: 2026, month: 1, day: 5)
+    /// One week each (two until Dec 13, 2026).
+    static let days = 7
+    /// Where the count starts: a Monday at midnight (your clock), so that rotation 24
+    /// still starts on Dec 7, 2026, as it did when they lasted two weeks, and the
+    /// cups drawn after it stay the same.
+    static let epoch = DateComponents(year: 2026, month: 6, day: 22)
 
     private static func limit(_ g: RotationGroup, _ n: Int, _ penalty: Double = RotationBalance.penalty) -> RotationClause {
         .limit(g, fullPower: n, penalty: penalty)
@@ -153,7 +156,7 @@ nonisolated enum RotationCalendar {
     ]
 
     static func epochDate(_ calendar: Calendar = .current) -> Date {
-        calendar.date(from: epoch) ?? Date(timeIntervalSince1970: 1_767_571_200)
+        calendar.date(from: epoch) ?? Date(timeIntervalSince1970: 1_782_086_400)
     }
 
     /// Which rotation `date` falls in.
@@ -163,8 +166,8 @@ nonisolated enum RotationCalendar {
     }
 
     /// Rotations up to this one came in a fixed order (cup after cup, pair after
-    /// pair). It's the one running when the draw began (Dec 7–20, 2026, the Legends
-    /// Cup), so it stays as it was.
+    /// pair). It's the one running when the draw began (the Legends Cup of Dec 7,
+    /// 2026), so it stays as it was.
     static let lastFixed = 24
 
     static func rotation(number n: Int, calendar: Calendar = .current) -> Rotation {
@@ -177,7 +180,7 @@ nonisolated enum RotationCalendar {
     /// Rotation `n`'s cup (an index into `ruleSets`) and featured types. From
     /// `lastFixed + 1` on, both are drawn at random. The longer a cup or a type has
     /// been away, the likelier it comes up, and whatever ran last time can't come
-    /// straight back: random, but no cup waits years for its turn. The draw is seeded
+    /// straight back: random, but no cup waits forever for its turn. The draw is seeded
     /// by the rotation's number, so it's the same on every Mac (you and your friends
     /// are always in the same cup) and the same every time the app opens.
     static func draw(_ n: Int) -> (cup: Int, featured: [String]) {
