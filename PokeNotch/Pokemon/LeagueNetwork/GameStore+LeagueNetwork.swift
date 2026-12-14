@@ -6,7 +6,7 @@
 //  there and climb Gym Leader → Elite Four → Champion. One career at a time: you
 //  can move to another region whose League you beat, starting over as its Gym
 //  Leader. Challengers arrive over time (your gym defends itself against most;
-//  the big ones you fight by hand), PDL moves you up or puts your seat on the
+//  the big ones you fight by hand), LP moves you up or puts your seat on the
 //  line, and light news keeps every region feeling alive. All of it is computed
 //  on demand from timestamps — the minute tick only compares dates.
 //  Rules: LeagueNetworkRules.swift.
@@ -56,7 +56,7 @@ extension GameStore {
         return GymRegion.allCases.filter { regionLeague($0).isFounded }
             .max { a, b in
                 let (ra, rb) = (regionLeague(a), regionLeague(b))
-                return ra.rank != rb.rank ? ra.rank < rb.rank : ra.pdl < rb.pdl
+                return ra.rank != rb.rank ? ra.rank < rb.rank : ra.lp < rb.lp
             }
     }
 
@@ -122,8 +122,8 @@ extension GameStore {
             r.gym = gym
             r.rank = .gymLeader
             r.rankSince = now
-            r.pdl = LeagueBalance.startPDL
-            r.bestPDL = max(r.bestPDL, LeagueBalance.startPDL)
+            r.lp = LeagueBalance.startLP
+            r.bestLP = max(r.bestLP, LeagueBalance.startLP)
             r.build = build
         }
         extras.update { s in
@@ -176,10 +176,10 @@ extension GameStore {
             let what = r.rank == .champion ? "the \(from.name) title" : "your \(from.name) Elite Four seat"
             seat = "You give up \(what)" + (holder.map { " and \($0.name) returns." } ?? ".")
         }
-        return "\(seat) You start over in \(region.name): Gym Leader, \(LeagueBalance.startPDL) PDL and an empty gym. Your team, record, rivals and lines come with you."
+        return "\(seat) You start over in \(region.name): Gym Leader, \(LeagueBalance.startLP) LP and an empty gym. Your team, record, rivals and lines come with you."
     }
 
-    /// Leaves your current region and founds your gym in `region` (Gym Leader, 500 PDL),
+    /// Leaves your current region and founds your gym in `region` (Gym Leader, 500 LP),
     /// taking one part of the old gym with you.
     func moveLeagueCareer(to region: GymRegion, draft: PlayerGym, packed: GymPart? = nil, now: Date = Date()) {
         guard let from = leagueCareer, from != region, networkUnlocked(region),
@@ -400,7 +400,7 @@ extension GameStore {
         let outcome = AutoBattle.resolve(player: await strength(of: team, gymType: gym.type, floor: build.level(.floor)),
                                          foe: await strength(of: foe), roll: roll,
                                          help: GymBuilding.crewHelp[build.level(.crew)])
-        let delta = GymBuilding.pdl(LeagueBalance.pdlDelta(kind: .regular, won: outcome.won), build: build)
+        let delta = GymBuilding.lp(LeagueBalance.lpDelta(kind: .regular, won: outcome.won), build: build)
         let prize = gymPrize(region, kind: .regular, won: outcome.won)
         let summary = AutoBattle.summary(outcome, foe: foe, ace: nil, gymName: gym.name, delta: delta)
             + " +\(GymBuilding.money(prize))."
@@ -411,13 +411,13 @@ extension GameStore {
         if outcome.won { trainTeam(region, against: foe.level) }
         addNews(region, summary, personal: true, now: now)
         postLeagueToast(LeagueToast(region: region,
-                                    text: outcome.won ? "Gym defended! +\(applied)" : "Gym lost \(applied) PDL",
+                                    text: outcome.won ? "Gym defended! +\(applied)" : "Gym lost \(applied) LP",
                                     sprite: foe.sprite, tone: outcome.won ? .good : .bad))
     }
 
-    // MARK: - Results, PDL and rank
+    // MARK: - Results, LP and rank
 
-    /// Books a result and returns the PDL change actually applied.
+    /// Books a result and returns the LP change actually applied.
     @discardableResult
     func applyLeagueResult(_ region: GymRegion, foe: LeagueFoe, kind: LeagueChallengeKind, won: Bool, manual: Bool,
                            summary: String, detail: FightDetail? = nil, now: Date = Date()) -> Int {
@@ -425,11 +425,11 @@ extension GameStore {
         let rank = regionLeague(region).rank
         var applied = 0
         updateRegion(region) { s in
-            let before = s.pdl
-            let delta = GymBuilding.pdl(LeagueBalance.pdlDelta(kind: kind, won: won), build: s.build)
-            s.pdl = min(LeagueBalance.promotionPDL, max(0, s.pdl + delta))
-            applied = s.pdl - before
-            s.bestPDL = max(s.bestPDL, s.pdl)
+            let before = s.lp
+            let delta = GymBuilding.lp(LeagueBalance.lpDelta(kind: kind, won: won), build: s.build)
+            s.lp = min(LeagueBalance.promotionLP, max(0, s.lp + delta))
+            applied = s.lp - before
+            s.bestLP = max(s.bestLP, s.lp)
             if won {
                 s.wins += 1
                 s.streak += 1
@@ -443,13 +443,13 @@ extension GameStore {
                 if s.rank == .gymLeader { s.badgesGiven += 1 }
             }
             s.recent.insert(LeagueResult(date: now, foeName: foe.fullName, foeSprite: foe.sprite, kind: kind, won: won,
-                                         pdlDelta: applied, manual: manual, summary: summary), at: 0)
+                                         lpDelta: applied, manual: manual, summary: summary), at: 0)
             if s.recent.count > LeagueBalance.maxRecent { s.recent.removeLast(s.recent.count - LeagueBalance.maxRecent) }
         }
-        recordFight(region, foe: foe, kind: kind, won: won, manual: manual, pdl: applied, rank: rank, detail: detail, now: now)
+        recordFight(region, foe: foe, kind: kind, won: won, manual: manual, lp: applied, rank: rank, detail: detail, now: now)
         let r = regionLeague(region)
         extras.update { s in
-            s.leagueNetwork.bestPDL = max(s.leagueNetwork.bestPDL, r.bestPDL)
+            s.leagueNetwork.bestLP = max(s.leagueNetwork.bestLP, r.bestLP)
             s.leagueNetwork.bestStreak = max(s.leagueNetwork.bestStreak, r.bestStreak)
         }
         if r.streak > 0, r.streak % 10 == 0 {
@@ -459,19 +459,19 @@ extension GameStore {
         return applied
     }
 
-    /// 1000 PDL → promotion battle; 0 PDL → your seat is on the line.
+    /// 1000 LP → promotion battle; 0 LP → your seat is on the line.
     func checkLeagueThresholds(_ region: GymRegion, now: Date = Date()) {
         let r = regionLeague(region)
         guard r.isFounded else { return }
-        if r.rank != .champion, r.pdl >= LeagueBalance.promotionPDL, !r.pending.contains(where: { $0.kind == .promotion }),
+        if r.rank != .champion, r.lp >= LeagueBalance.promotionLP, !r.pending.contains(where: { $0.kind == .promotion }),
            let target = LeagueHierarchy.promotionTarget(region: region, state: r) {
             let foe = promotionFoe(target, region: region)
             updateRegion(region) { $0.pending.insert(LeagueChallenge(kind: .promotion, foe: foe, createdAt: now, expiresAt: nil), at: 0) }
             let seat = target.rank == .champion ? "the title" : "a seat in the Elite Four"
-            addNews(region, "1000 PDL! Beat \(target.name) to win \(seat).", personal: true, now: now)
+            addNews(region, "1000 LP! Beat \(target.name) to win \(seat).", personal: true, now: now)
             postLeagueToast(LeagueToast(region: region, text: "Promotion battle!", sprite: target.sprite, tone: .alert))
         }
-        if r.pdl <= 0, !r.pending.contains(where: { $0.kind == .permanence }), let gym = r.gym {
+        if r.lp <= 0, !r.pending.contains(where: { $0.kind == .permanence }), let gym = r.gym {
             let foe = LeagueChallengers.make(kind: .permanence, rank: r.rank, gymType: gym.type,
                                              teamLevel: leagueTeamLevel(), rival: nil,
                                              lastSpeciesID: PokemonPool(maxGeneration: xp.gameSettings().maxGeneration).lastSpeciesID,
@@ -481,7 +481,7 @@ extension GameStore {
             addNews(region, "\(what) Beat \(foe.fullName) to keep it.", personal: true, now: now)
             postLeagueToast(LeagueToast(region: region, text: r.rank == .champion ? "Title under threat!" : "Seat on the line!",
                                         sprite: foe.sprite, tone: .alert))
-        } else if r.pdl > 0, r.pending.contains(where: { $0.kind == .permanence }) {
+        } else if r.lp > 0, r.pending.contains(where: { $0.kind == .permanence }) {
             updateRegion(region) { $0.pending.removeAll { $0.kind == .permanence } }
             addNews(region, "You climbed out of the danger zone. Your seat is safe for now.", personal: true, now: now)
         }
@@ -495,7 +495,7 @@ extension GameStore {
         updateRegion(region) { s in
             s.rank = to
             s.rankSince = now
-            s.pdl = LeagueBalance.afterPromotionPDL
+            s.lp = LeagueBalance.afterPromotionLP
             s.displacedNPC = npc.id
             s.pending.removeAll { $0.kind == .promotion || $0.kind == .permanence }
         }
@@ -530,7 +530,7 @@ extension GameStore {
         guard let to = before.rank.previous else {
             // Gym Leaders can't fall further: the gym survives, its standing doesn't.
             updateRegion(region) { s in
-                s.pdl = LeagueBalance.afterPermanenceWinPDL
+                s.lp = LeagueBalance.afterPermanenceWinLP
                 s.reputation = max(0, s.reputation - 10)
                 s.pending.removeAll { $0.kind == .permanence }
             }
@@ -541,7 +541,7 @@ extension GameStore {
         updateRegion(region) { s in
             s.rank = to
             s.rankSince = now
-            s.pdl = LeagueBalance.afterDemotionPDL
+            s.lp = LeagueBalance.afterDemotionLP
             s.pending.removeAll { $0.kind == .permanence || $0.kind == .promotion }
             if to == .eliteFour {
                 // Back to the Elite Four: you take the weakest seat again.
@@ -726,27 +726,27 @@ extension GameStore {
         switch challenge.kind {
         case .promotion:
             if won, let npcID = foe.npcID, let npc = LeagueHierarchy.npc(npcID, in: region) {
-                recordFight(region, foe: foe, kind: .promotion, won: true, manual: true, pdl: 0, rank: rank, detail: detail, now: now)
+                recordFight(region, foe: foe, kind: .promotion, won: true, manual: true, lp: 0, rank: rank, detail: detail, now: now)
                 pages += promote(region, over: npc, now: now)
             } else {
                 let delta = applyLeagueResult(region, foe: foe, kind: .promotion, won: false, manual: true,
                                               summary: "Lost the promotion battle to \(foe.name).", detail: detail, now: now)
-                pages.append("\(foe.name) keeps the seat. \(delta) PDL — climb back to 1000 to try again.")
+                pages.append("\(foe.name) keeps the seat. \(delta) LP — climb back to 1000 to try again.")
             }
         case .permanence:
             recordFight(region, foe: foe, kind: .permanence, won: won, manual: true,
-                        pdl: won ? LeagueBalance.afterPermanenceWinPDL : 0, rank: rank, detail: detail, now: now)
+                        lp: won ? LeagueBalance.afterPermanenceWinLP : 0, rank: rank, detail: detail, now: now)
             if won {
                 updateRegion(region) { s in
-                    s.pdl = LeagueBalance.afterPermanenceWinPDL
+                    s.lp = LeagueBalance.afterPermanenceWinLP
                     s.wins += 1
                     s.streak += 1
                     s.recent.insert(LeagueResult(date: now, foeName: foe.fullName, foeSprite: foe.sprite, kind: .permanence,
-                                                 won: true, pdlDelta: LeagueBalance.afterPermanenceWinPDL, manual: true,
+                                                 won: true, lpDelta: LeagueBalance.afterPermanenceWinLP, manual: true,
                                                  summary: "Kept your seat against \(foe.fullName)."), at: 0)
                     if s.recent.count > LeagueBalance.maxRecent { s.recent.removeLast() }
                 }
-                pages.append("You kept your place in the League! PDL is back to \(LeagueBalance.afterPermanenceWinPDL).")
+                pages.append("You kept your place in the League! LP is back to \(LeagueBalance.afterPermanenceWinLP).")
                 addNews(region, "You beat \(foe.fullName) and kept your seat.", personal: true, now: now)
             } else {
                 pages += demote(region, by: foe, now: now)
@@ -755,8 +755,8 @@ extension GameStore {
             let summary = won ? "Beat \(foe.fullName) in a hand-fought battle." : "Lost to \(foe.fullName)."
             let delta = applyLeagueResult(region, foe: foe, kind: challenge.kind, won: won, manual: true, summary: summary,
                                           detail: detail, now: now)
-            pages.append("\(delta >= 0 ? "+" : "")\(delta) PDL in \(region.name).")
-            addNews(region, "\(summary) \(delta >= 0 ? "+" : "")\(delta) PDL.", personal: true, now: now)
+            pages.append("\(delta >= 0 ? "+" : "")\(delta) LP in \(region.name).")
+            addNews(region, "\(summary) \(delta >= 0 ? "+" : "")\(delta) LP.", personal: true, now: now)
         }
         pages += rival?.after ?? []
         objectWillChange.send()

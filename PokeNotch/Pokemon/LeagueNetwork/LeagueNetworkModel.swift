@@ -3,7 +3,7 @@
 //  PokeNotch
 //
 //  Saved state of the Pokémon League Network (the post-League endgame): one career
-//  at a time — your gym, rank, PDL, defense team, record and pending challengers in
+//  at a time — your gym, rank, LP, defense team, record and pending challengers in
 //  the active region — plus every region's news, your rivals and your legacy. A handful of small records in extras.json — no
 //  simulation state. Every decoder is tolerant so old saves always load.
 //
@@ -59,7 +59,7 @@ nonisolated enum LeagueChallengeKind: String, Codable, Sendable {
     case worlds, worldsFinal
 
     var isManual: Bool { self != .regular }
-    /// Big stakes: ±30 / −40 PDL.
+    /// Big stakes: ±30 / −40 LP.
     var isHard: Bool { self != .regular }
 
     var label: String {
@@ -180,9 +180,14 @@ nonisolated struct LeagueResult: Codable, Sendable, Equatable {
     var foeSprite: String
     var kind: LeagueChallengeKind
     var won: Bool
-    var pdlDelta: Int
+    var lpDelta: Int
     var manual: Bool
     var summary: String
+
+    // Saved under its first name (PDL), so older saves keep their history.
+    enum CodingKeys: String, CodingKey {
+        case date, foeName, foeSprite, kind, won, lpDelta = "pdlDelta", manual, summary
+    }
 }
 
 nonisolated struct LeagueNewsItem: Codable, Sendable, Equatable {
@@ -264,8 +269,8 @@ nonisolated struct RegionLeagueState: Codable, Sendable, Equatable {
     var gym: PlayerGym?
     var rank: LeagueRank = .gymLeader
     var rankSince: Date?
-    var pdl = LeagueBalance.startPDL
-    var bestPDL = LeagueBalance.startPDL
+    var lp = LeagueBalance.startLP
+    var bestLP = LeagueBalance.startLP
     /// Legacy: the old separate defense team. Your party defends your gym now; kept
     /// only so older saves round-trip.
     var team: [UUID] = []
@@ -290,6 +295,14 @@ nonisolated struct RegionLeagueState: Codable, Sendable, Equatable {
     /// What you've built in this gym, and its prize money.
     var build = GymBuild()
 
+    // LP (League Points) used to be called PDL. They're still saved under that name,
+    // so every save keeps its points.
+    enum CodingKeys: String, CodingKey {
+        case gym, rank, rankSince, lp = "pdl", bestLP = "bestPDL", team, wins, losses, badgesGiven, reputation
+        case streak, bestStreak, titleDefenses, recent, pending, news, npcRating, displacedNPC
+        case lastTitleChallengeAt, milestones, build
+    }
+
     init() {}
 
     init(from decoder: Decoder) throws {
@@ -297,8 +310,8 @@ nonisolated struct RegionLeagueState: Codable, Sendable, Equatable {
         gym = c.value(.gym, or: nil)
         rank = c.value(.rank, or: .gymLeader)
         rankSince = c.value(.rankSince, or: nil)
-        pdl = c.value(.pdl, or: LeagueBalance.startPDL)
-        bestPDL = c.value(.bestPDL, or: LeagueBalance.startPDL)
+        lp = c.value(.lp, or: LeagueBalance.startLP)
+        bestLP = c.value(.bestLP, or: LeagueBalance.startLP)
         team = c.value(.team, or: [])
         wins = c.value(.wins, or: 0)
         losses = c.value(.losses, or: 0)
@@ -310,11 +323,19 @@ nonisolated struct RegionLeagueState: Codable, Sendable, Equatable {
         recent = c.value(.recent, or: [])
         pending = c.value(.pending, or: [])
         news = c.value(.news, or: [])
+        // What was written back then says LP now.
+        for i in recent.indices { recent[i].summary = Self.sayingLP(recent[i].summary) }
+        for i in news.indices { news[i].text = Self.sayingLP(news[i].text) }
         npcRating = c.value(.npcRating, or: [:])
         displacedNPC = c.value(.displacedNPC, or: nil)
         lastTitleChallengeAt = c.value(.lastTitleChallengeAt, or: nil)
         milestones = c.value(.milestones, or: [])
         build = c.value(.build, or: GymBuild())
+    }
+
+    /// "+15 PDL." → "+15 LP."
+    private static func sayingLP(_ text: String) -> String {
+        text.replacingOccurrences(of: #"(\d) PDL\b"#, with: "$1 LP", options: .regularExpression)
     }
 
     var isFounded: Bool { gym != nil }
@@ -414,7 +435,7 @@ nonisolated struct LeagueNetworkState: Codable, Sendable, Equatable {
     var titlesWon = 0
     var titlesReclaimed = 0
     var promotions = 0
-    var bestPDL = 0
+    var bestLP = 0
     var bestStreak = 0
     var longestReignDays = 0
     /// Regions whose title you held and lost (winning it back = "reclaimed").
@@ -435,6 +456,13 @@ nonisolated struct LeagueNetworkState: Codable, Sendable, Equatable {
     /// The monthly World Championship.
     var worlds = WorldsState()
 
+    // `bestLP` is saved under its first name (see RegionLeagueState).
+    enum CodingKeys: String, CodingKey {
+        case regions, activeRegion, rivals, lastArrivalAt, lastNewsAt, legacy, gymsFounded, titlesWon
+        case titlesReclaimed, promotions, bestLP = "bestPDL", bestStreak, longestReignDays, lostTitles, career
+        case visit, lastVisitAt, pastGyms, heritage, statues, friends, worlds
+    }
+
     /// Every star you've brought with you.
     var heritageStars: Int { heritage.values.reduce(0) { $0 + min(5, max(0, $1)) } }
 
@@ -452,7 +480,7 @@ nonisolated struct LeagueNetworkState: Codable, Sendable, Equatable {
         titlesWon = c.value(.titlesWon, or: 0)
         titlesReclaimed = c.value(.titlesReclaimed, or: 0)
         promotions = c.value(.promotions, or: 0)
-        bestPDL = c.value(.bestPDL, or: 0)
+        bestLP = c.value(.bestLP, or: 0)
         bestStreak = c.value(.bestStreak, or: 0)
         longestReignDays = c.value(.longestReignDays, or: 0)
         lostTitles = c.value(.lostTitles, or: [])

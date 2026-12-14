@@ -68,7 +68,7 @@ struct FriendsScreen: View {
             step(2, "Your friend pastes it, and your team walks into their gym ready to battle.")
             step(3, "Paste the code they send back, and you can battle their team here.")
             Spacer(minLength: 0)
-            Text("Your team travels inside the code itself: no accounts and no servers. These battles are friendly and never cost you PDL.")
+            Text("Your team travels inside the code itself: no accounts and no servers. These battles are friendly and never cost you LP.")
                 .font(.poke(8.5)).foregroundStyle(PokeUI.dim)
                 .fixedSize(horizontal: false, vertical: true)
         }

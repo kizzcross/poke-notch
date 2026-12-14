@@ -2,7 +2,7 @@
 //  LeagueNetworkTests.swift
 //  PokeNotchTests
 //
-//  The Pokémon League Network: hierarchy and ranking, PDL and rank changes,
+//  The Pokémon League Network: hierarchy and ranking, LP and rank changes,
 //  challenger templates, the auto-defense estimate, pacing, world news, save
 //  compatibility, and the whole climb through GameStore (no network: base stats
 //  are pre-seeded and challenger types come from the offline pool).
@@ -15,11 +15,11 @@ import Testing
 struct LeagueNetworkRulesTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
-    @Test func pdlFollowsTheBalanceTable() {
-        #expect(LeagueBalance.pdlDelta(kind: .regular, won: true) == 15)
-        #expect(LeagueBalance.pdlDelta(kind: .tough, won: true) == 30)
-        #expect(LeagueBalance.pdlDelta(kind: .regular, won: false) == -20)
-        #expect(LeagueBalance.pdlDelta(kind: .rival, won: false) == -40)
+    @Test func lpFollowsTheBalanceTable() {
+        #expect(LeagueBalance.lpDelta(kind: .regular, won: true) == 15)
+        #expect(LeagueBalance.lpDelta(kind: .tough, won: true) == 30)
+        #expect(LeagueBalance.lpDelta(kind: .regular, won: false) == -20)
+        #expect(LeagueBalance.lpDelta(kind: .rival, won: false) == -40)
     }
 
     @Test func everyRegionHasEightLeadersFourEliteAndAChampion() {
@@ -44,12 +44,12 @@ struct LeagueNetworkRulesTests {
         #expect(LeagueHierarchy.replacedLeader(region: .kanto, type: "ghost")?.name == "Brock")
     }
 
-    private func founded(_ region: GymRegion, type: String, rank: LeagueRank = .gymLeader, pdl: Int = 500) -> RegionLeagueState {
+    private func founded(_ region: GymRegion, type: String, rank: LeagueRank = .gymLeader, lp: Int = 500) -> RegionLeagueState {
         var s = RegionLeagueState()
         s.gym = PlayerGym(name: "Test Gym", type: type, badgeName: "B", badgeArt: 1, look: 0, foundedAt: now,
                           replacedLeaderID: LeagueHierarchy.replacedLeader(region: region, type: type)?.id ?? "")
         s.rank = rank
-        s.pdl = pdl
+        s.lp = lp
         return s
     }
 
@@ -191,10 +191,10 @@ struct LeagueNetworkRulesTests {
                             team: [FoeMon(species: 123, level: 30)], training: 0, stars: 1, line: "")
         let won = AutoBattle.summary(.init(won: true, chance: 0.8, reason: .typeEdge), foe: foe, ace: "Gengar",
                                      gymName: "Kizz's Ghost Gym", delta: 15)
-        #expect(won == "Bug Catcher Rick challenged Kizz's Ghost Gym. Your Gengar led the defense — your type matchups decided it. Defended! +15 PDL.")
+        #expect(won == "Bug Catcher Rick challenged Kizz's Ghost Gym. Your Gengar led the defense — your type matchups decided it. Defended! +15 LP.")
         let lost = AutoBattle.summary(.init(won: false, chance: 0.2, reason: .levelGap), foe: foe, ace: nil,
                                       gymName: "G", delta: -20)
-        #expect(lost.contains("earned your badge") && lost.contains("-20 PDL"))
+        #expect(lost.contains("earned your badge") && lost.contains("-20 LP"))
     }
 
     @Test func absenceNeverFloods() {
@@ -224,14 +224,33 @@ struct LeagueNetworkRulesTests {
         let extras = try JSONDecoder().decode(GameExtrasState.self, from: Data(#"{"candy": 3}"#.utf8))
         #expect(extras.leagueNetwork == LeagueNetworkState())
         let partial = try JSONDecoder().decode(RegionLeagueState.self, from: Data(#"{"pdl": 720}"#.utf8))
-        #expect(partial.pdl == 720 && partial.rank == .gymLeader && !partial.isFounded)
-        var s = founded(.hoenn, type: "water", rank: .champion, pdl: 640)
+        #expect(partial.lp == 720 && partial.rank == .gymLeader && !partial.isFounded)
+        var s = founded(.hoenn, type: "water", rank: .champion, lp: 640)
         s.pending = [LeagueChallenge(kind: .title, foe: LeagueChallengers.make(kind: .title, rank: .champion, gymType: "water",
                                                                                 teamLevel: 50, rival: nil, lastSpeciesID: 1025,
                                                                                 seed: 3, now: now),
                                      createdAt: now, expiresAt: nil)]
         let round = try JSONDecoder().decode(RegionLeagueState.self, from: JSONEncoder().encode(s))
         #expect(round == s)
+    }
+
+    /// LP used to be called PDL: the save keeps the old keys, and old news says LP.
+    @Test func savesFromWhenLPWasPDLKeepTheirPoints() throws {
+        let old = Data(#"""
+        {"regions": {"kanto": {"pdl": 640, "bestPDL": 810,
+          "recent": [{"date": 0, "foeName": "Rick", "foeSprite": "bugcatcher", "kind": "regular", "won": true,
+                      "pdlDelta": 15, "manual": false, "summary": "Defended! +15 PDL. +₽280."}],
+          "news": [{"date": 0, "text": "1000 PDL! Beat Lorelei to win a seat.", "personal": true}]}},
+         "bestPDL": 900}
+        """#.utf8)
+        let state = try JSONDecoder().decode(LeagueNetworkState.self, from: old)
+        let kanto = state.region(.kanto)
+        #expect(state.bestLP == 900 && kanto.lp == 640 && kanto.bestLP == 810)
+        #expect(kanto.recent.first?.lpDelta == 15 && kanto.recent.first?.summary == "Defended! +15 LP. +₽280.")
+        #expect(kanto.news.first?.text == "1000 LP! Beat Lorelei to win a seat.")
+        let saved = try #require(String(data: JSONEncoder().encode(state), encoding: .utf8))
+        #expect(saved.contains(#""pdl":640"#) && saved.contains(#""bestPDL":900"#) && saved.contains(#""pdlDelta":15"#))
+        #expect(try JSONDecoder().decode(LeagueNetworkState.self, from: Data(saved.utf8)) == state)
     }
 
     @Test func everyGymLookHasArtAndEveryTypeASuggestion() {
@@ -279,7 +298,7 @@ struct LeagueNetworkStoreTests {
 
         store.foundGym(region: .kanto, name: "", type: "ghost", badgeName: "", badgeArt: 3, look: 1, now: now)
         let r = store.regionLeague(.kanto)
-        #expect(r.isFounded && r.rank == .gymLeader && r.pdl == LeagueBalance.startPDL)
+        #expect(r.isFounded && r.rank == .gymLeader && r.lp == LeagueBalance.startLP)
         #expect(r.gym?.name == "Trainer's Ghost Gym" && r.gym?.badgeName == "Phantom Badge")
         #expect(r.gym?.replacedLeaderID.hasSuffix("brock") == true)
         #expect(store.network.gymsFounded == 1 && store.network.legacy.count == 1)
@@ -339,7 +358,7 @@ struct LeagueNetworkStoreTests {
             s.rank = .champion
             s.rankSince = self.now.addingTimeInterval(-3 * 86_400)
             s.displacedNPC = LeagueHierarchy.npcs(.kanto).first { $0.rank == .champion }?.id
-            s.pdl = 700
+            s.lp = 700
         }
         #expect(store.leagueMoveWarning(to: .johto)?.contains("Blue returns") == true)
         #expect(store.leagueMoveWarning(to: .kanto) == nil)
@@ -351,7 +370,7 @@ struct LeagueNetworkStoreTests {
         store.moveLeagueCareer(to: .johto, draft: poison, now: now)
         #expect(store.leagueCareer == .johto)
         let johto = store.regionLeague(.johto)
-        #expect(johto.rank == .gymLeader && johto.pdl == LeagueBalance.startPDL)
+        #expect(johto.rank == .gymLeader && johto.lp == LeagueBalance.startLP)
         #expect(johto.gym?.name == "Haunt" && johto.gym?.title == "the Night Owl" && johto.gym?.introLine == "Boo.")
         #expect(Set(store.teamMembers().map(\.uuid)) == [gengar.uuid, mismagius.uuid])
         #expect(store.activeLeagueRegions == [.johto])
@@ -369,10 +388,10 @@ struct LeagueNetworkStoreTests {
         store.extras.update { s in
             var kanto = RegionLeagueState()
             kanto.gym = PlayerGym(name: "K", type: "ghost", badgeName: "B", badgeArt: 1, look: 0, foundedAt: self.now, replacedLeaderID: "")
-            kanto.pdl = 300
+            kanto.lp = 300
             var johto = kanto
             johto.rank = .eliteFour
-            johto.pdl = 100
+            johto.lp = 100
             s.leagueNetwork.regions = ["kanto": kanto, "johto": johto]
         }
         #expect(store.leagueCareer == .johto)
@@ -398,7 +417,7 @@ struct LeagueNetworkStoreTests {
         #expect(saved.badgeTint == 0 && saved.look == GymLook.deepSea.rawValue && saved.type == "ghost")
         #expect(saved.onWin == "Spooked you!" && saved.onLose == GymPresets.loseLine(type: "ghost"))
 
-        store.updateRegion(.kanto) { $0.pdl = 0 }
+        store.updateRegion(.kanto) { $0.lp = 0 }
         store.checkLeagueThresholds(.kanto, now: now)
         let c = store.regionLeague(.kanto).pending.first!
         let pages = store.finishLeagueNetworkBattle(region: .kanto, challengeID: c.id, won: true,
@@ -411,7 +430,7 @@ struct LeagueNetworkStoreTests {
                   team: [FoeMon(species: 128, level: 50)], training: 0, stars: 2, line: "")
     }
 
-    @Test func pdlThresholdsOpenPromotionAndPermanence() throws {
+    @Test func lpThresholdsOpenPromotionAndPermanence() throws {
         let (store, gengar, _, _) = try makeLeagueStore()
         store.foundGym(region: .kanto, name: "", type: "ghost", badgeName: "", badgeArt: 1, look: 0, now: now)
         _ = store.setInTeam(gengar, true)
@@ -419,17 +438,17 @@ struct LeagueNetworkStoreTests {
         #expect(store.applyLeagueResult(.kanto, foe: foe(), kind: .regular, won: true, manual: false, summary: "", now: now) == 15)
         #expect(store.applyLeagueResult(.kanto, foe: foe(), kind: .tough, won: false, manual: true, summary: "", now: now) == -40)
         var r = store.regionLeague(.kanto)
-        #expect(r.pdl == 475 && r.wins == 1 && r.losses == 1 && r.badgesGiven == 1 && r.recent.count == 2)
+        #expect(r.lp == 475 && r.wins == 1 && r.losses == 1 && r.badgesGiven == 1 && r.recent.count == 2)
 
-        store.updateRegion(.kanto) { $0.pdl = 990 }
+        store.updateRegion(.kanto) { $0.lp = 990 }
         store.applyLeagueResult(.kanto, foe: foe(), kind: .tough, won: true, manual: true, summary: "", now: now)
         r = store.regionLeague(.kanto)
-        #expect(r.pdl == 1000)
+        #expect(r.lp == 1000)
         #expect(r.pending.first?.kind == .promotion && r.pending.first?.foe.name == "Lorelei")
 
-        store.updateRegion(.kanto) { $0.pdl = 10; $0.pending = [] }
+        store.updateRegion(.kanto) { $0.lp = 10; $0.pending = [] }
         store.applyLeagueResult(.kanto, foe: foe(), kind: .regular, won: false, manual: false, summary: "", now: now)
-        #expect(store.regionLeague(.kanto).pdl == 0)
+        #expect(store.regionLeague(.kanto).lp == 0)
         #expect(store.regionLeague(.kanto).pending.contains { $0.kind == .permanence })
         store.applyLeagueResult(.kanto, foe: foe(), kind: .regular, won: true, manual: false, summary: "", now: now)
         #expect(!store.regionLeague(.kanto).pending.contains { $0.kind == .permanence })   // out of danger
@@ -446,20 +465,20 @@ struct LeagueNetworkStoreTests {
         }
 
         // Gym Leader → Elite Four.
-        store.updateRegion(.kanto) { $0.pdl = 1000 }
+        store.updateRegion(.kanto) { $0.lp = 1000 }
         store.checkLeagueThresholds(.kanto, now: now)
         let lost = fightTop(false)
-        #expect(store.regionLeague(.kanto).rank == .gymLeader && store.regionLeague(.kanto).pdl == 960)
+        #expect(store.regionLeague(.kanto).rank == .gymLeader && store.regionLeague(.kanto).lp == 960)
         #expect(lost.pages.contains { $0.contains("keeps the seat") })
-        store.updateRegion(.kanto) { $0.pdl = 1000 }
+        store.updateRegion(.kanto) { $0.lp = 1000 }
         store.checkLeagueThresholds(.kanto, now: now)
         _ = fightTop(true)
         var r = store.regionLeague(.kanto)
-        #expect(r.rank == .eliteFour && r.pdl == LeagueBalance.afterPromotionPDL && r.displacedNPC?.hasSuffix("lorelei") == true)
+        #expect(r.rank == .eliteFour && r.lp == LeagueBalance.afterPromotionLP && r.displacedNPC?.hasSuffix("lorelei") == true)
         #expect(store.network.promotions == 1)
 
         // Elite Four → Champion.
-        store.updateRegion(.kanto) { $0.pdl = 1000 }
+        store.updateRegion(.kanto) { $0.lp = 1000 }
         store.checkLeagueThresholds(.kanto, now: now)
         #expect(store.regionLeague(.kanto).pending.first?.foe.name == "Blue")
         _ = fightTop(true)
@@ -469,17 +488,17 @@ struct LeagueNetworkStoreTests {
         #expect(store.teamMembers().count == 2)
 
         // Losing the must-win title battle: back to the Elite Four, team intact.
-        store.updateRegion(.kanto) { $0.pdl = 0 }
+        store.updateRegion(.kanto) { $0.lp = 0 }
         store.checkLeagueThresholds(.kanto, now: now)
         #expect(store.regionLeague(.kanto).pending.first?.kind == .permanence)
         _ = fightTop(false)
         r = store.regionLeague(.kanto)
-        #expect(r.rank == .eliteFour && r.pdl == LeagueBalance.afterDemotionPDL)
+        #expect(r.rank == .eliteFour && r.lp == LeagueBalance.afterDemotionLP)
         #expect(store.network.lostTitles.contains("kanto"))
         #expect(store.teamMembers().map(\.uuid) == [gengar.uuid, venusaur.uuid])
 
         // Winning it back counts as reclaimed.
-        store.updateRegion(.kanto) { $0.pdl = 1000 }
+        store.updateRegion(.kanto) { $0.lp = 1000 }
         store.checkLeagueThresholds(.kanto, now: now)
         _ = fightTop(true)
         #expect(store.regionLeague(.kanto).rank == .champion)
@@ -487,15 +506,15 @@ struct LeagueNetworkStoreTests {
         #expect(store.network.legacy.contains { $0.text.hasPrefix("Won back the Kanto title") })
     }
 
-    @Test func keepingYourSeatResetsPDL() throws {
+    @Test func keepingYourSeatResetsLP() throws {
         let (store, gengar, _, _) = try makeLeagueStore()
         store.foundGym(region: .kanto, name: "", type: "ghost", badgeName: "", badgeArt: 1, look: 0, now: now)
         _ = store.setInTeam(gengar, true)
-        store.updateRegion(.kanto) { $0.pdl = 0 }
+        store.updateRegion(.kanto) { $0.lp = 0 }
         store.checkLeagueThresholds(.kanto, now: now)
         let c = store.regionLeague(.kanto).pending.first!
         _ = store.finishLeagueNetworkBattle(region: .kanto, challengeID: c.id, won: true, fighters: [], now: now)
-        #expect(store.regionLeague(.kanto).pdl == LeagueBalance.afterPermanenceWinPDL)
+        #expect(store.regionLeague(.kanto).lp == LeagueBalance.afterPermanenceWinLP)
         #expect(store.regionLeague(.kanto).rank == .gymLeader)
     }
 
@@ -508,18 +527,18 @@ struct LeagueNetworkStoreTests {
         await store.leagueArrival(now: now, seed: 11, roll: 0.99)
         var r = store.regionLeague(.kanto)
         #expect(r.recent.count == 1 && !r.recent[0].manual)
-        #expect(r.pdl == 515 || r.pdl == 480)
+        #expect(r.lp == 515 || r.lp == 480)
         #expect(store.leagueToast != nil)
 
         // A strong one waits for you, then gives up after two days (no penalty).
         await store.leagueArrival(now: now, seed: 12, roll: 0)
         r = store.regionLeague(.kanto)
         #expect(r.pending.count == 1 && r.pending[0].kind.isManual)
-        let pdl = r.pdl
+        let lp = r.lp
         store.leagueNetworkTick(now: now.addingTimeInterval(LeagueBalance.manualWait + 60))
         r = store.regionLeague(.kanto)
         #expect(!r.pending.contains { $0.kind == .tough || $0.kind == .rival })
-        #expect(r.pdl == pdl)
+        #expect(r.lp == lp)
     }
 
     @Test func aLongAbsenceIsCapped() throws {

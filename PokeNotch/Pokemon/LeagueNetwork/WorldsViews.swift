@@ -38,7 +38,7 @@ private struct WorldsWaiting: View {
             field
         }
         .frame(maxHeight: .infinity)
-        .task(id: game.regionLeague(region).pdl) {
+        .task(id: game.regionLeague(region).lp) {
             let network = game.network, name = game.trainerName, sprite = game.trainerSpriteID, region = region
             rows = await Task.detached(priority: .userInitiated) {
                 WorldRanking.rows(network, career: region, playerName: name, playerSprite: sprite)

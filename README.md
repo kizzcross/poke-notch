@@ -443,7 +443,7 @@ Trainer battles follow the rule of the World Coronation Series: each side brings
 
 ### The League Network: from Gym Leader to World Star
 
-Beating the League is where the second game starts. Found your own gym, pick its type, room and badge, and let your party defend it while you work. Challengers come every few hours. Your gym handles most of them, and the big fights wait for you. Win to earn PDL, take a seat in the Elite Four, and then go for the title. At 1000 PDL you face the one whose seat you're taking, in an even fight: your level, as many Pokémon as you, and they always bring their special move. Lose and you stay where you are. Want a new challenge? Move to another region and climb again: your record, your rivals and your gym stars go with you.
+Beating the League is where the second game starts. Found your own gym, pick its type, room and badge, and let your party defend it while you work. Challengers come every few hours. Your gym handles most of them, and the big fights wait for you. Win to earn LP (League Points), take a seat in the Elite Four, and then go for the title. At 1000 LP you face the one whose seat you're taking, in an even fight: your level, as many Pokémon as you, and they always bring their special move. Lose and you stay where you are. Want a new challenge? Move to another region and climb again: your record, your rivals and your gym stars go with you.
 
 #### Your record, like a real fighter
 
@@ -497,7 +497,7 @@ Six parts, three levels each. Each one shows up in your gym (hide any of it in D
 | **Stands** | Bigger prizes from every fight | A packed grandstand, +80% prize money |
 | **Training Hall** | Your team gets Exp. when the gym wins on its own | Triple Exp. |
 | **Gym Trainers** | Your gym loses fewer fights while you're away | Three trainers, 30% fewer losses |
-| **Healing Room** | A loss costs less PDL | A full clinic, half the PDL |
+| **Healing Room** | A loss costs less LP | A full clinic, half the LP |
 | **Candy Garden** | Candy for you to pick every day | Three candy a day |
 
 - **Five stars to earn.** Small, Town, City, Grand, Master and Legendary Gym. The fifth star is the region's golden statue.
@@ -571,7 +571,7 @@ Every month, from the 21st to the 28th, the 16 best trainers of the world rankin
 - **Teams change, the score stays.** When a friend trains a new team, they send a new code. Paste it and only their team changes.
 - **An even match if you want it.** Battle the teams exactly as they are, or make everyone level 50 like in the link battles of the games.
 - **For the score, not for EXP.** Like link battles in X & Y, friend battles give no EXP. Your first win of the day still pays candy.
-- **No server in the middle.** The whole team travels inside the text. Nothing is uploaded, your Mac opens no ports, and these battles never cost you PDL.
+- **No server in the middle.** The whole team travels inside the text. Nothing is uploaded, your Mac opens no ports, and these battles never cost you LP.
 
 ---
 

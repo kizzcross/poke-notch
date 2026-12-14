@@ -117,10 +117,10 @@ struct GymBuildingRulesTests {
     }
 
     @Test func theHealingRoomSoftensLosses() {
-        #expect(GymBuilding.pdl(-20, build: GymBuild()) == -20)
-        #expect(GymBuilding.pdl(-20, build: built([.healing: 1])) == -17)
-        #expect(GymBuilding.pdl(-40, build: built([.healing: 3])) == -20)
-        #expect(GymBuilding.pdl(15, build: built([.healing: 3])) == 15)
+        #expect(GymBuilding.lp(-20, build: GymBuild()) == -20)
+        #expect(GymBuilding.lp(-20, build: built([.healing: 1])) == -17)
+        #expect(GymBuilding.lp(-40, build: built([.healing: 3])) == -20)
+        #expect(GymBuilding.lp(15, build: built([.healing: 3])) == 15)
     }
 
     @Test func theGardenGrowsOnceADay() {
@@ -417,7 +417,7 @@ struct GymDecorTests {
         #expect(GymPart.allCases.allSatisfy { b.shown($0).isEmpty } && !b.showsStatue)
         #expect(b.stars == 5 && b.gymLevel == GymBuilding.maxGymLevel && GymBuilding.gardenReady(b, now: now) == 3)
         #expect(GymBuilding.prize(kind: .regular, won: true, rank: .gymLeader, reputation: 0, build: b, heritage: 0) == before)
-        #expect(GymBuilding.pdl(-40, build: b) == -20)
+        #expect(GymBuilding.lp(-40, build: b) == -20)
     }
 
     @Test func whatYouHidIsSavedAndOldSavesHideNothing() throws {

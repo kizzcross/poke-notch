@@ -12,13 +12,13 @@ import Testing
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
 struct WorldRankingTests {
-    private func career(rank: LeagueRank, pdl: Int, fame: Int = 0) -> (LeagueNetworkState, [WorldRanking.Row]) {
+    private func career(rank: LeagueRank, lp: Int, fame: Int = 0) -> (LeagueNetworkState, [WorldRanking.Row]) {
         var network = LeagueNetworkState()
         var r = RegionLeagueState()
         r.gym = PlayerGym(name: "G", type: "steel", badgeName: "B", badgeArt: 1, look: 0, foundedAt: now,
                           replacedLeaderID: LeagueHierarchy.replacedLeader(region: .johto, type: "steel")?.id ?? "")
         r.rank = rank
-        r.pdl = pdl
+        r.lp = lp
         if rank > .gymLeader { r.displacedNPC = LeagueHierarchy.npcs(.johto).first { $0.rank == rank }?.id }
         network.regions["johto"] = r
         network.career.fame = fame
@@ -28,7 +28,7 @@ struct WorldRankingTests {
     private func me(_ rows: [WorldRanking.Row]) -> WorldRanking.Row? { rows.first { $0.isPlayer } }
 
     @Test func ranksYouAgainstEveryRegion() throws {
-        let (_, rows) = career(rank: .gymLeader, pdl: 620)
+        let (_, rows) = career(rank: .gymLeader, lp: 620)
         #expect(rows.filter(\.isPlayer).count == 1 && rows.count > 90)
         #expect(rows.map(\.position) == Array(1...rows.count))
         #expect(rows.prefix(8).allSatisfy { $0.rank == .champion })
@@ -39,20 +39,20 @@ struct WorldRankingTests {
     }
 
     @Test func fameHelpsInsideYourTierOnly() throws {
-        let plain = try #require(me(career(rank: .gymLeader, pdl: 620).1))
-        let famous = try #require(me(career(rank: .gymLeader, pdl: 620, fame: 5_000).1))
+        let plain = try #require(me(career(rank: .gymLeader, lp: 620).1))
+        let famous = try #require(me(career(rank: .gymLeader, lp: 620, fame: 5_000).1))
         #expect(famous.position < plain.position && famous.position > 8)
-        let elite = try #require(me(career(rank: .eliteFour, pdl: 0).1))
+        let elite = try #require(me(career(rank: .eliteFour, lp: 0).1))
         #expect(elite.position < famous.position)
-        #expect(career(rank: .champion, pdl: 1_000, fame: 1_000).1.first?.isPlayer == true)
+        #expect(career(rank: .champion, lp: 1_000, fame: 1_000).1.first?.isPlayer == true)
     }
 
     @Test func showsTheTopAndYourNeighbours() throws {
-        let (_, rows) = career(rank: .gymLeader, pdl: 620)
+        let (_, rows) = career(rank: .gymLeader, lp: 620)
         let shown = WorldRanking.shown(rows)
         #expect(shown.count <= 16 && shown.contains(where: \.isPlayer) && shown.first?.position == 1)
         let clock = ContinuousClock()
-        let time = clock.measure { _ = career(rank: .gymLeader, pdl: 620) }
+        let time = clock.measure { _ = career(rank: .gymLeader, lp: 620) }
         print("WEIGHT world ranking \(time)")
         #expect(time < .milliseconds(200))
     }

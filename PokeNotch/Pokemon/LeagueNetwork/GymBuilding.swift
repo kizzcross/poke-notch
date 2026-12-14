@@ -81,7 +81,7 @@ nonisolated enum GymPart: String, Codable, Sendable, CaseIterable, Identifiable 
             return ["", "Team gets Exp. from the gym's own wins", "Team gets twice the Exp. from its wins",
                     "Team gets triple Exp. from its wins"][l]
         case .crew: return "\(Int((GymBuilding.crewHelp[l] * 100).rounded()))% fewer losses in the gym's own fights"
-        case .healing: return "Losses cost \(Int((GymBuilding.healingCut[l] * 100).rounded()))% less PDL"
+        case .healing: return "Losses cost \(Int((GymBuilding.healingCut[l] * 100).rounded()))% less LP"
         case .garden: return "\(GymBuilding.gardenCandy[l]) candy every day"
         }
     }
@@ -224,7 +224,7 @@ nonisolated enum GymBuilding {
     static let standsPrize = [0, 0.20, 0.45, 0.80]
     /// Share of the fights your gym would lose on its own that it wins instead.
     static let crewHelp = [0, 0.10, 0.20, 0.30]
-    /// Share of the PDL a loss would cost that you keep.
+    /// Share of the LP a loss would cost that you keep.
     static let healingCut = [0, 0.15, 0.30, 0.50]
     static let gardenCandy = [0, 1, 2, 3]
     /// Exp. per Pokémon when your gym wins on its own: their level × this.
@@ -365,8 +365,8 @@ nonisolated enum GymBuilding {
         return gardenCandy[level]
     }
 
-    /// The PDL a result moves, with your healing room.
-    static func pdl(_ delta: Int, build: GymBuild) -> Int {
+    /// The LP a result moves, with your healing room.
+    static func lp(_ delta: Int, build: GymBuild) -> Int {
         guard delta < 0 else { return delta }
         return -Int((Double(-delta) * (1 - healingCut[build.level(.healing)])).rounded())
     }

@@ -14,22 +14,22 @@ import Foundation
 // MARK: - Balance (every number in one place)
 
 nonisolated enum LeagueBalance {
-    // PDL
+    // LP (League Points)
     /// Your gym's type in League battles: its Pokémon get +10% stats and its moves
     /// ×1.2 power (any type may join the team).
     static let typeStatBonus = 0.10
     static let typeMovePower = 1.2
 
-    static let startPDL = 500
-    static let promotionPDL = 1000
-    static let winPDL = 15
-    static let hardWinPDL = 30
-    static let lossPDL = 20
-    static let hardLossPDL = 40
+    static let startLP = 500
+    static let promotionLP = 1000
+    static let winLP = 15
+    static let hardWinLP = 30
+    static let lossLP = 20
+    static let hardLossLP = 40
     /// Where you land after moving up / keeping your seat / moving down.
-    static let afterPromotionPDL = 500
-    static let afterPermanenceWinPDL = 250
-    static let afterDemotionPDL = 500
+    static let afterPromotionLP = 500
+    static let afterPermanenceWinLP = 250
+    static let afterDemotionLP = 500
 
     // Pace (checked on demand; nothing runs in the background)
     static let arrivalInterval: TimeInterval = 3 * 60 * 60
@@ -85,9 +85,9 @@ nonisolated enum LeagueBalance {
     /// the one defending the seat only gets this small edge on top.
     static func promotionEdge(_ rank: LeagueRank) -> Double { rank == .champion ? 0.05 : 0.02 }
 
-    static func pdlDelta(kind: LeagueChallengeKind, won: Bool) -> Int {
-        if won { return kind.isHard ? hardWinPDL : winPDL }
-        return -(kind.isHard ? hardLossPDL : lossPDL)
+    static func lpDelta(kind: LeagueChallengeKind, won: Bool) -> Int {
+        if won { return kind.isHard ? hardWinLP : winLP }
+        return -(kind.isHard ? hardLossLP : lossLP)
     }
 }
 
@@ -211,7 +211,7 @@ nonisolated enum LeagueHierarchy {
         }
         if let gym = state.gym {
             rows.append(Row(name: playerName, sprite: playerSprite, type: state.rank == .champion ? "" : gym.type,
-                            rank: state.rank, rating: state.rank == .champion ? 1000 + state.pdl : state.pdl, isPlayer: true))
+                            rank: state.rank, rating: state.rank == .champion ? 1000 + state.lp : state.lp, isPlayer: true))
         }
         return rows.sorted { a, b in
             a.rank != b.rank ? a.rank > b.rank : (a.rating != b.rating ? a.rating > b.rating : !b.isPlayer)
@@ -620,10 +620,10 @@ nonisolated enum AutoBattle {
         case .close: "it came down to the last Pokémon"
         case .crew: "your gym trainers wore them down"
         }
-        let pdl = delta >= 0 ? "+\(delta)" : "\(delta)"
+        let lp = delta >= 0 ? "+\(delta)" : "\(delta)"
         return outcome.won
-            ? "\(who) challenged \(gymName). \(lead) — \(why). Defended! \(pdl) PDL."
-            : "\(who) beat \(gymName): \(why). They earned your badge. \(pdl) PDL."
+            ? "\(who) challenged \(gymName). \(lead) — \(why). Defended! \(lp) LP."
+            : "\(who) beat \(gymName): \(why). They earned your badge. \(lp) LP."
     }
 }
 

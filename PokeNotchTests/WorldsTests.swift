@@ -180,7 +180,7 @@ struct WorldsStoreTests {
             s.pending = []
             if champion {
                 s.rank = .champion
-                s.pdl = 900
+                s.lp = 900
                 s.displacedNPC = LeagueHierarchy.npcs(.kanto).first { $0.rank == .champion }?.id
             }
         }
@@ -257,7 +257,7 @@ struct WorldsStoreTests {
         let after = store.regionLeague(.kanto)
         #expect(after.build.funds == before.build.funds + 10_000 && store.candy == candy + WorldsRules.titleCandy)
         // It never touches your seat.
-        #expect(after.pdl == before.pdl && after.wins == before.wins && after.losses == before.losses)
+        #expect(after.lp == before.lp && after.wins == before.wins && after.losses == before.losses)
         store.toggleTrophyShown()
         #expect(!store.showsTrophy && store.career.worldTitles == 1)
     }

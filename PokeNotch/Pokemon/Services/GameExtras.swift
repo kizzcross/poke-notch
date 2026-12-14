@@ -77,7 +77,7 @@ nonisolated struct GameExtrasState: Codable, Sendable {
     var poketch = PoketchState()
     /// Your trainer look, running items and random trainer battle counters.
     var trainer = TrainerState()
-    /// Pokémon League Network: your gyms, ranks, PDL, challengers, rivals, legacy.
+    /// Pokémon League Network: your gyms, ranks, LP, challengers, rivals, legacy.
     var leagueNetwork = LeagueNetworkState()
     /// Moves you picked for a Pokémon (uuid → move slugs, in order). Missing = automatic.
     var moveChoices: [String: [String]] = [:]

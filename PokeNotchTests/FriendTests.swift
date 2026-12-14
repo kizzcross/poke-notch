@@ -168,7 +168,7 @@ struct FriendStoreTests {
         #expect(store.candy == candy + 2 * FriendRules.candy)
         #expect(store.friends[0].wins == 3 && store.friends[0].losses == 1)
         let after = store.regionLeague(.kanto)
-        #expect(after.pdl == before.pdl && after.wins == before.wins && after.losses == before.losses && after.build.funds == before.build.funds)
+        #expect(after.lp == before.lp && after.wins == before.wins && after.losses == before.losses && after.build.funds == before.build.funds)
         #expect(store.career == career && store.fightLog.all().isEmpty)
         #expect(store.finishFriendBattle("nobody", won: true, fighters: mine, now: now).pages.isEmpty)
     }

@@ -53,10 +53,10 @@ nonisolated struct TrainerCardData: Sendable, Equatable {
     // The back of the card: your records, like the games' card.
     /// Your first entry in the Hall of Fame.
     var hallOfFameDebut: Date? = nil
-    /// Your League career: rank title, region, PDL and its wins and losses.
+    /// Your League career: rank title, region, LP and its wins and losses.
     var leagueRank: String? = nil
     var leagueRegion: String? = nil
-    var leaguePDL: Int? = nil
+    var leagueLP: Int? = nil
     var leagueWins = 0
     var leagueLosses = 0
     var trainersBeaten = 0
@@ -112,7 +112,7 @@ nonisolated struct TrainerCardData: Sendable, Equatable {
         let league = leagueRank.map { rank in leagueRegion.map { "\(rank) · \($0)" } ?? rank }?.uppercased() ?? "—"
         return [
             ("HALL OF FAME", debut), ("TITLES", "\(champions)"),
-            ("LEAGUE", league), ("PDL", leaguePDL.map { $0.formatted() } ?? "—"),
+            ("LEAGUE", league), ("LP", leagueLP.map { $0.formatted() } ?? "—"),
             ("RECORD", leagueRank == nil ? "—" : "\(leagueWins)-\(leagueLosses)"), ("TOWER", towerBest > 0 ? "\(towerBest) WINS" : "—"),
             ("MYTHICALS", "\(mythicals)/\(mythicalTotal)"), ("LEGENDS", "\(legends)"),
             ("SHINIES", "\(shinies)"), ("KEY ITEMS", "\(keyItems)/\(keyItemTotal)"),
@@ -212,7 +212,7 @@ extension GameStore {
             hasMegaRing: hasMegaRing,
             hasDiploma: PokedexRegion.allCases.contains(where: hasDiploma),
             hallOfFameDebut: extras.state.hallOfFame.map(\.date).min(),
-            leagueRank: league?.rank.title, leagueRegion: career?.name, leaguePDL: league?.pdl,
+            leagueRank: league?.rank.title, leagueRegion: career?.name, leagueLP: league?.lp,
             leagueWins: league?.wins ?? 0, leagueLosses: league?.losses ?? 0,
             trainersBeaten: trainer.defeated,
             mythicals: mythical.caught.count,

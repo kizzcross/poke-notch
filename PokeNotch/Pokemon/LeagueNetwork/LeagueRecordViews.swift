@@ -44,7 +44,7 @@ struct RecordScreen: View {
             let log = game.fightLog, limit = limit
             fights = await Task.detached(priority: .userInitiated) { log.newest(limit) }.value
         }
-        .task(id: game.regionLeague(region).pdl) {
+        .task(id: game.regionLeague(region).lp) {
             let network = game.network, name = game.trainerName, sprite = game.trainerSpriteID, region = region
             world = await Task.detached(priority: .userInitiated) {
                 WorldRanking.rows(network, career: region, playerName: name, playerSprite: sprite)
@@ -212,8 +212,8 @@ private struct FightRow: View {
             }
             Spacer(minLength: 2)
             VStack(alignment: .trailing, spacing: 1) {
-                Text(fight.pdl == 0 ? " " : "\(fight.pdl > 0 ? "+" : "−")\(abs(fight.pdl))")
-                    .font(.poke(8.5).monospacedDigit()).foregroundStyle(fight.pdl < 0 ? PokeUI.red : PokeUI.green)
+                Text(fight.lp == 0 ? " " : "\(fight.lp > 0 ? "+" : "−")\(abs(fight.lp))")
+                    .font(.poke(8.5).monospacedDigit()).foregroundStyle(fight.lp < 0 ? PokeUI.red : PokeUI.green)
                 Text(fight.date.formatted(.dateTime.day().month(.abbreviated)))
                     .font(.poke(8).monospacedDigit()).foregroundStyle(PokeUI.dim)
             }
@@ -287,7 +287,7 @@ private struct RecordStats: View {
                 InfoLine(label: "You fought", index: 2) { Text("\(c.handWins)–\(c.handLosses)").monospacedDigit() }
                 InfoLine(label: "Upsets", index: 3) { Text("\(c.upsets)").monospacedDigit() }
                 InfoLine(label: "Best streak", index: 4) { Text("\(max(c.bestStreak, n.bestStreak)) wins").monospacedDigit() }
-                InfoLine(label: "Best PDL", index: 5) { Text("\(n.bestPDL)").monospacedDigit() }
+                InfoLine(label: "Best LP", index: 5) { Text("\(n.bestLP)").monospacedDigit() }
                 InfoLine(label: "Gyms founded", index: 6) { Text("\(n.gymsFounded)").monospacedDigit() }
                 InfoLine(label: "Promotions", index: 7) { Text("\(n.promotions)").monospacedDigit() }
                 InfoLine(label: "Titles won", index: 8) {

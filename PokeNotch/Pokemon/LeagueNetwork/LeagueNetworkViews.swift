@@ -148,7 +148,7 @@ private struct RegionCard: View {
         } else if isCareer {
             HStack(spacing: 5) {
                 Text(r.rank.title).font(.poke(8.5)).foregroundStyle(r.rank == .champion ? PokeUI.gold : PokeUI.text)
-                Text("\(r.pdl) PDL").font(.poke(8.5).monospacedDigit()).foregroundStyle(PokeUI.dim)
+                Text("\(r.lp) LP").font(.poke(8.5).monospacedDigit()).foregroundStyle(PokeUI.dim)
             }
         } else {
             HStack(spacing: 3) {
@@ -301,7 +301,7 @@ private struct GymScreen: View {
     private func panel(_ r: RegionLeagueState) -> some View {
         let position = LeagueHierarchy.position(region: region, state: r) ?? 0
         let total = LeagueHierarchy.seats(region: region, state: r).count + 1
-        let toGo = max(0, LeagueBalance.promotionPDL - r.pdl)
+        let toGo = max(0, LeagueBalance.promotionLP - r.lp)
         let partner = game.activePokemon()
         return VStack(spacing: 0) {
             InfoLine(label: "Rank", index: 0) {
@@ -309,10 +309,10 @@ private struct GymScreen: View {
                 Spacer(minLength: 2)
                 Text("#\(position) of \(total)").font(.poke(9.5).monospacedDigit()).foregroundStyle(PokeUI.dim)
             }
-            InfoLine(label: "PDL", index: 1) {
-                Text("\(r.pdl)").monospacedDigit()
-                GameBar(fraction: Double(r.pdl) / Double(LeagueBalance.promotionPDL),
-                        colors: [r.pdl < 150 ? PokeUI.red : PokeUI.blue], height: 4)
+            InfoLine(label: "LP", index: 1) {
+                Text("\(r.lp)").monospacedDigit()
+                GameBar(fraction: Double(r.lp) / Double(LeagueBalance.promotionLP),
+                        colors: [r.lp < 150 ? PokeUI.red : PokeUI.blue], height: 4)
                 Text(r.rank == .champion ? "title" : (toGo == 0 ? "ready!" : "\(toGo) to go"))
                     .font(.poke(8.5).monospacedDigit()).foregroundStyle(toGo == 0 ? PokeUI.gold : PokeUI.dim)
             }
@@ -584,7 +584,7 @@ private struct RankingScreen: View {
     private func standing(_ r: RegionLeagueState, position: Int, total: Int) -> some View {
         let next = LeagueHierarchy.promotionTarget(region: region, state: r)
         return VStack(alignment: .leading, spacing: 2) {
-            Text("YOU: #\(position) of \(total) · \(r.pdl) PDL").font(.poke(9).monospacedDigit()).foregroundStyle(PokeUI.text)
+            Text("YOU: #\(position) of \(total) · \(r.lp) LP").font(.poke(9).monospacedDigit()).foregroundStyle(PokeUI.text)
             Text(next.map { "Next seat: \($0.name) (\($0.rank.title))" } ?? "You hold the title. Defend it!")
                 .font(.poke(8.5)).foregroundStyle(PokeUI.dim).lineLimit(1)
             Text("Reputation \(r.reputation) · badges given \(r.badgesGiven)\(r.rank == .champion ? " · \(r.titleDefenses) title defenses" : "")")
@@ -742,8 +742,8 @@ private struct ChallengeCard: View {
     }
 
     /// What losing costs, with your healing room.
-    private var lossPDL: Int {
-        -GymBuilding.pdl(LeagueBalance.pdlDelta(kind: challenge.kind, won: false), build: game.regionLeague(region).build)
+    private var lossLP: Int {
+        -GymBuilding.lp(LeagueBalance.lpDelta(kind: challenge.kind, won: false), build: game.regionLeague(region).build)
     }
 
     private var stakes: String {
@@ -754,7 +754,7 @@ private struct ChallengeCard: View {
                 region: region, type: challenge.foe.npcID.flatMap { LeagueHierarchy.npc($0, in: region) }?.type,
                 team: challenge.foe.team.map(\.species)).mechanic.short
         case .permanence: "lose: step down"
-        default: "+\(LeagueBalance.hardWinPDL) / −\(lossPDL) · \(GymBuilding.money(game.gymPrize(region, kind: challenge.kind, won: true)))"
+        default: "+\(LeagueBalance.hardWinLP) / −\(lossLP) · \(GymBuilding.money(game.gymPrize(region, kind: challenge.kind, won: true)))"
         }
     }
 }

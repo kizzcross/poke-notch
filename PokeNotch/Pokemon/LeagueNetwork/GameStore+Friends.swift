@@ -4,7 +4,7 @@
 //
 //  Battling your friends' teams: your code, the friends whose codes you pasted, and
 //  the battles. A friend's team fights on your Mac exactly as they sent it. These
-//  battles are friendly: they never touch your PDL, prize money, record or fame.
+//  battles are friendly: they never touch your LP, prize money, record or fame.
 //
 
 import AppKit

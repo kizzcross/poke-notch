@@ -227,7 +227,7 @@ extension GameStore {
         guard let edition = worlds else { return ([], []) }
         let name = WorldsRules.name(edition.id), round = match.round
         decide(match, winner: won ? WorldsEntrant.you : (match.foe?.id ?? ""))
-        recordFight(region, foe: foe, kind: round == .final ? .worldsFinal : .worlds, won: won, manual: manual, pdl: 0,
+        recordFight(region, foe: foe, kind: round == .final ? .worldsFinal : .worlds, won: won, manual: manual, lp: 0,
                     rank: regionLeague(region).rank, detail: detail, now: now)
         let rival = foe.rivalID.map { recordRivalFight($0, region: region, foe: foe, won: won, detail: detail, now: now) }
         let prize = WorldsRules.prize(round, won: won)

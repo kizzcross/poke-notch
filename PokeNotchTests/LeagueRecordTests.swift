@@ -15,7 +15,7 @@ private let now = Date(timeIntervalSince1970: 1_800_000_000)
 private nonisolated func fight(_ i: Int = 0, kind: LeagueChallengeKind = .regular, won: Bool = true, stars: Int? = 2,
                                rank: LeagueRank = .gymLeader, region: String = "kanto") -> LeagueFight {
     var f = LeagueFight(date: now.addingTimeInterval(Double(i) * 3_600), region: region, foe: "Ace Trainer Rick",
-                        sprite: "acetrainer-gen4dp", kind: kind, won: won, manual: false, pdl: won ? 15 : -20, rank: rank)
+                        sprite: "acetrainer-gen4dp", kind: kind, won: won, manual: false, lp: won ? 15 : -20, rank: rank)
     f.foeLevel = 50
     f.teamLevel = 55
     f.stars = stars
@@ -169,8 +169,8 @@ struct LeagueRecordStoreTests {
             _ = store.finishLeagueNetworkBattle(region: .kanto, challengeID: c.id, won: won,
                                                 fighters: [gengar.uuid.uuidString], detail: detail, now: now)
         }
-        func ready(_ pdl: Int) {
-            store.updateRegion(.kanto) { $0.pdl = pdl }
+        func ready(_ lp: Int) {
+            store.updateRegion(.kanto) { $0.lp = lp }
             store.checkLeagueThresholds(.kanto, now: now)
         }
         ready(1000)
@@ -214,7 +214,7 @@ struct LeagueRecordStoreTests {
             r.streak = 7
             r.recent = (0..<8).map { i in
                 LeagueResult(date: now.addingTimeInterval(-Double(i) * 60), foeName: "Old \(i)", foeSprite: "x", kind: .regular,
-                             won: i != 7, pdlDelta: 15, manual: false, summary: "")
+                             won: i != 7, lpDelta: 15, manual: false, summary: "")
             }
         }
         store.extras.update { $0.leagueNetwork.career = CareerRecord() }

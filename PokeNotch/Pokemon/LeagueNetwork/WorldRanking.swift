@@ -41,7 +41,7 @@ nonisolated enum WorldRanking {
             }
             if region == career, state.isFounded {
                 rows.append(Row(id: "you", name: playerName, sprite: playerSprite, region: region, rank: state.rank,
-                                score: score(rank: state.rank, rating: state.pdl, bonus: min(500, network.career.fame / 2)),
+                                score: score(rank: state.rank, rating: state.lp, bonus: min(500, network.career.fame / 2)),
                                 isPlayer: true, title: "\(region.name) \(state.rank.title)"))
             }
         }

@@ -14,11 +14,11 @@ extension GameStore {
     var fightLog: FightLog { FightLog(url: extras.fightLogURL, readOnly: extras.isUserSaveUnderTests) }
 
     /// Adds a finished fight to the file, the totals and your fame.
-    func recordFight(_ region: GymRegion, foe: LeagueFoe, kind: LeagueChallengeKind, won: Bool, manual: Bool, pdl: Int,
+    func recordFight(_ region: GymRegion, foe: LeagueFoe, kind: LeagueChallengeKind, won: Bool, manual: Bool, lp: Int,
                      rank: LeagueRank, detail: FightDetail? = nil, now: Date = Date()) {
         importFightHistoryIfNeeded()
         var fight = LeagueFight(date: now, region: region.rawValue, foe: foe.fullName, sprite: foe.sprite, kind: kind,
-                                won: won, manual: manual, pdl: pdl, rank: rank)
+                                won: won, manual: manual, lp: lp, rank: rank)
         fight.foeLevel = foe.level
         fight.teamLevel = leagueTeamLevel()
         fight.stars = foe.stars
@@ -61,7 +61,7 @@ extension GameStore {
             for old in r.recent where old.date > since {
                 // The level and stars weren't kept.
                 var fight = LeagueFight(date: old.date, region: region.rawValue, foe: old.foeName, sprite: old.foeSprite,
-                                        kind: old.kind, won: old.won, manual: old.manual, pdl: old.pdlDelta, rank: r.rank)
+                                        kind: old.kind, won: old.won, manual: old.manual, lp: old.lpDelta, rank: r.rank)
                 if old.kind == .rival { fight.rivalID = network.rivals.first { old.foeName.hasSuffix($0.name) }?.id }
                 missing.append(fight)
             }

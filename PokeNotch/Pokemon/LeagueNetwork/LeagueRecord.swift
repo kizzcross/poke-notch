@@ -23,7 +23,7 @@ nonisolated struct LeagueFight: Codable, Sendable, Equatable, Identifiable {
     var kind: LeagueChallengeKind
     var won: Bool
     var manual: Bool
-    var pdl: Int
+    var lp: Int
     /// Your rank when you fought.
     var rank: LeagueRank
     /// Unknown (nil) for fights from before the record was kept.
@@ -63,15 +63,15 @@ nonisolated struct LeagueFight: Codable, Sendable, Equatable, Identifiable {
 
     // Short keys: there are thousands of these in a year.
     enum CodingKeys: String, CodingKey {
-        case date = "d", region = "r", foe = "n", sprite = "s", kind = "k", won = "w", manual = "m", pdl = "p"
+        case date = "d", region = "r", foe = "n", sprite = "s", kind = "k", won = "w", manual = "m", lp = "p"
         case rank = "rk", foeLevel = "fl", teamLevel = "tl", stars = "st", left = "l", team = "t", mvp = "v"
         case knockouts = "ko", chance = "c", reason = "y", rivalID = "rv"
     }
 
     init(date: Date, region: String, foe: String, sprite: String, kind: LeagueChallengeKind, won: Bool, manual: Bool,
-         pdl: Int, rank: LeagueRank) {
+         lp: Int, rank: LeagueRank) {
         self.date = date; self.region = region; self.foe = foe; self.sprite = sprite; self.kind = kind
-        self.won = won; self.manual = manual; self.pdl = pdl; self.rank = rank
+        self.won = won; self.manual = manual; self.lp = lp; self.rank = rank
     }
 
     init(from decoder: Decoder) throws {
@@ -83,7 +83,7 @@ nonisolated struct LeagueFight: Codable, Sendable, Equatable, Identifiable {
         sprite = c.value(.sprite, or: "acetrainer-gen4dp")
         kind = c.value(.kind, or: .regular)
         manual = c.value(.manual, or: false)
-        pdl = c.value(.pdl, or: 0)
+        lp = c.value(.lp, or: 0)
         rank = c.value(.rank, or: .gymLeader)
         foeLevel = c.value(.foeLevel, or: nil)
         teamLevel = c.value(.teamLevel, or: nil)
