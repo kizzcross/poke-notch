@@ -253,6 +253,42 @@ struct LeagueNetworkRulesTests {
         #expect(try JSONDecoder().decode(LeagueNetworkState.self, from: Data(saved.utf8)) == state)
     }
 
+    // MARK: The Challengers log
+
+    @Test func theLogShowsEachFightOnce() {
+        func result(_ minutesAgo: Double, _ name: String, won: Bool, manual: Bool, _ summary: String) -> LeagueResult {
+            LeagueResult(date: now.addingTimeInterval(-minutesAgo * 60), foeName: name, foeSprite: "ace", kind: manual ? .tough : .regular,
+                         won: won, lpDelta: won ? 30 : -20, manual: manual, summary: summary)
+        }
+        func news(_ minutesAgo: Double, _ text: String) -> LeagueNewsItem {
+            LeagueNewsItem(date: now.addingTimeInterval(-minutesAgo * 60), text: text, personal: true)
+        }
+        let recent = [result(5, "Ace Trainer Bia", won: true, manual: true, "Beat Ace Trainer Bia in a hand-fought battle."),
+                      result(60, "Breeder Luca", won: false, manual: false, "Breeder Luca beat the gym. -20 LP. +₽280.")]
+        let items = [news(5, "1000 LP! Beat Burgh to win a seat in the Elite Four."),
+                     news(5, "Beat Ace Trainer Bia in a hand-fought battle. +30 LP."),
+                     news(20, "Ace Trainer Bia arrived at the gym."),
+                     news(60, "Breeder Luca beat the gym. -20 LP. +₽280."),
+                     news(90, "A challenger took a badge from Burgh.")]
+        let log = LeagueLog.entries(recent: recent, news: items, faces: [("Ace Trainer Bia", "ace"), ("Burgh", "burgh")])
+        // Both fights once, as fights; the news that say something else stay, with their face.
+        #expect(log == [.fight(recent[0]), .news(items[0], sprite: "burgh"), .news(items[2], sprite: "ace"),
+                        .fight(recent[1]), .news(items[4], sprite: "burgh")])
+    }
+
+    @Test func theLogReadsWell() {
+        #expect(LeagueLog.mentions("Your rival Ren won a battle.", "Ren") && !LeagueLog.mentions("Brent won a battle.", "ren"))
+        #expect(!LeagueLog.mentions("Renata won a battle.", "Ren") && !LeagueLog.mentions("Anything", ""))
+        #expect(LeagueLog.headline("Ace Trainer Bia arrived at Kizz's Steel Gym. A well-rounded team with no easy openings.")
+            == "Ace Trainer Bia arrived at Kizz's Steel Gym.")
+        #expect(LeagueLog.headline("Their ranking slipped. Sad.") == "Their ranking slipped. Sad.")
+        #expect([0, 25, 130, 3000].map { LeagueLog.age(now.addingTimeInterval(-$0 * 60), now: now) } == ["now", "25m", "2h", "2d"])
+        func next(_ minutesAgo: Double) -> String { LeagueLog.nextArrival(last: now.addingTimeInterval(-minutesAgo * 60), now: now) }
+        #expect(next(0) == "in about 3 h" && next(70) == "in about 2 h" && next(142) == "in about 40 min")
+        #expect(next(178) == "any minute now" && next(400) == "any minute now")
+        #expect(LeagueLog.nextArrival(last: nil, now: now) == "in about 3 h")
+    }
+
     @Test func everyGymLookHasArtAndEveryTypeASuggestion() {
         let arts = GymLook.allCases.map(\.art) + EliteRoomLook.allCases.map(\.art) + ChampionRoomLook.allCases.map(\.art)
         #expect(arts.allSatisfy(GymBackdropArt.isValidArt))
