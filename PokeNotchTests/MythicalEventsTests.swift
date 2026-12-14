@@ -246,7 +246,7 @@ struct MythicalEventStoreTests {
         store.extras.update { $0.badges = Set(GymCatalog.all.prefix(8).map(\.id)) }
         store.mythicalTick(now: now)
         #expect(store.bag.items["aurora-ticket"] != nil)
-        #expect(store.newsLine()?.title == "A gift arrived: the Aurora Ticket! Birth Island is waiting for you.")
+        #expect(store.newsLine(now: now)?.title == "A gift arrived: the Aurora Ticket! Birth Island is waiting for you.")
         #expect(store.pendingMythicalEvent(now: now) == MythicalEvents.birthIsland)
         #expect(store.ticketNote(KeyItems.item("aurora-ticket")!, now: now)?.note.contains("waiting") == true)
 
@@ -282,7 +282,7 @@ struct MythicalEventStoreTests {
         let now = day(4, 21, year: 2027)
         store.mythicalTick(now: now)
         #expect(store.bag.items["oaks-letter"] != nil)
-        #expect(store.newsLine()?.title == "A gift arrived: Oak's Letter! Flower Paradise is waiting for you.")
+        #expect(store.newsLine(now: now)?.title == "A gift arrived: Oak's Letter! Flower Paradise is waiting for you.")
         #expect(store.pendingMythicalEvent(now: now) == MythicalEvents.flowerParadise)
         let letter = try #require(KeyItems.item("oaks-letter"))
         #expect(store.ticketNote(letter, now: day(5, 2, year: 2027))?.note
@@ -299,7 +299,7 @@ struct MythicalEventStoreTests {
         let now = day(12, 31)
         store.mythicalTick(now: now)
         #expect(store.bag.items["liberty-pass"] != nil)
-        #expect(store.newsLine()?.title == "A gift arrived: the Liberty Pass! Liberty Garden is waiting for you.")
+        #expect(store.newsLine(now: now)?.title == "A gift arrived: the Liberty Pass! Liberty Garden is waiting for you.")
         #expect(store.pendingMythicalEvent(now: now) == MythicalEvents.libertyGarden)
         await store.meetMythical(MythicalEvents.libertyGarden, now: now)
         let victini = try #require(store.currentEncounter)
@@ -317,7 +317,7 @@ struct MythicalEventStoreTests {
         let now = day(6, 5, year: 2027)
         store.mythicalTick(now: now)
         #expect(store.bag.items["manaphy-egg"] != nil)
-        #expect(store.newsLine()?.title == "A gift arrived: the Manaphy Egg! Samiya is waiting for you.")
+        #expect(store.newsLine(now: now)?.title == "A gift arrived: the Manaphy Egg! Samiya is waiting for you.")
         #expect(store.pendingMythicalEvent(now: now) == MythicalEvents.samiya)
         await store.meetMythical(MythicalEvents.samiya, now: now)
         let manaphy = try #require(store.currentEncounter)
