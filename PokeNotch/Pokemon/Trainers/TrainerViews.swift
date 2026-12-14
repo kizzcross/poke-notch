@@ -38,7 +38,7 @@ struct TrainerTabView: View {
                                     onChangeLook: {
                                         withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { picking = true }
                                     },
-                                    onSave: { cardMessage = game.exportTrainerCard() })
+                                    onSave: { Task { cardMessage = await game.exportTrainerCard() } })
                 }
             }
         }
@@ -250,12 +250,13 @@ private struct TrainerCardFace: View {
                                 .help("\(partner.displayName): \(meters.formatted(.number.precision(.fractionLength(1)))) m")
                         }
                     } else {
-                        // Until its height is known (first time, offline): the usual sizes.
-                        HStack(alignment: .bottom, spacing: -10) {
-                            TrainerSprite(id: game.trainerSpriteID, size: geo.size.height - 30).zIndex(1)
+                        // Until its height is known (first time, offline): the sprites' own scale.
+                        let h = RealSize.spriteScaleHeights([TrainerArt.cachedPath(game.trainerSpriteID), partner?.spriteLocalPath],
+                                                            budget: geo.size.height - 34)
+                        HStack(alignment: .bottom, spacing: 6) {
+                            TrainerSprite(id: game.trainerSpriteID, figureHeight: h[0])
                             if let partner {
-                                SpriteImage(path: partner.spriteLocalPath, size: 36, grounded: true)
-                                    .scaleEffect(x: -1, y: 1)
+                                HeightSprite(path: partner.spriteLocalPath, height: h[1], maxWidth: geo.size.width * 0.5, flipped: true)
                                     .pokemonIdle(amplitude: 1, period: 1.8)
                             }
                         }

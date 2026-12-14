@@ -64,7 +64,7 @@ struct PokedexView: View {
                     .help("Legendaries aren't needed for the Diploma. Rewards at 25/50/75/100%.")
             }
             Spacer(minLength: 2)
-            Button("Trainer Card") { cardMessage = game.exportTrainerCard() }
+            Button("Trainer Card") { Task { cardMessage = await game.exportTrainerCard() } }
                 .buttonStyle(PokeMiniButtonStyle())
                 .help(cardMessage ?? "Save this week's Trainer Card as an image")
         }

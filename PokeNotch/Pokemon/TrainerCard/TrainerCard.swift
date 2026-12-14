@@ -230,7 +230,9 @@ extension GameStore {
     }
 
     /// Renders the card and asks where to save it. Returns a status line.
-    func exportTrainerCard() -> String {
+    func exportTrainerCard() async -> String {
+        // The photo stands your partner next to you to scale: know its height first.
+        if let id = activePokemon()?.pokemonID { await ensureHeights([id]) }
         let data = trainerCardData()
         let renderer = ImageRenderer(content: TrainerCardView(data: data).environment(\.colorScheme, .dark))
         renderer.scale = 2
@@ -467,25 +469,24 @@ struct TrainerCardView: View {
     /// You and your partner side by side, both standing on the ground and drawn to
     /// scale (a Rayquaza towers over you, a Pikachu reaches your knees), centred
     /// together like the notch card's photo.
-    @ViewBuilder private var photoFigures: some View {
+    private var photoFigures: some View {
         let budget: CGFloat = 160 - 32
-        let partner = data.partner
-        if let trainer = data.trainerSpritePath {
-            if let partner, let meters = data.partnerMeters {
-                let h = RealSize.heights([RealSize.trainerMeters, meters], budget: budget, minimum: 12)
-                HStack(alignment: .bottom, spacing: 8) {
-                    CardFigure(path: trainer, height: h[0], maxWidth: h[0])
-                    CardFigure(path: partner.spritePath, height: h[1], maxWidth: 104, flipped: true)
-                }
-            } else {
-                // Height not looked up yet: you, and your partner at a Pikachu's size.
-                HStack(alignment: .bottom, spacing: 8) {
-                    CardFigure(path: trainer, height: budget - 12, maxWidth: budget - 12)
-                    if let partner { CardFigure(path: partner.spritePath, height: 40, maxWidth: 60, flipped: true) }
-                }
+        let spacing: CGFloat = 8
+        let paths = [data.trainerSpritePath, data.partner?.spritePath].compactMap { $0 }
+        let heights: [CGFloat] = if paths.count == 2, let meters = data.partnerMeters {
+            RealSize.heights([RealSize.trainerMeters, meters], budget: budget, minimum: 12)
+        } else {
+            // Height unknown (offline, never looked up): the sprites' own scale.
+            RealSize.spriteScaleHeights(paths, budget: budget)
+        }
+        let aspects = paths.map { path in
+            RealSize.trimmedNow(path).map { $0.size.width / max(1, $0.size.height) } ?? 1
+        }
+        let shown = RealSize.fit(heights, aspects: aspects, spacing: spacing, width: 164)
+        return HStack(alignment: .bottom, spacing: spacing) {
+            ForEach(Array(paths.enumerated()), id: \.offset) { i, path in
+                CardFigure(path: path, height: shown[i], flipped: path == data.partner?.spritePath)
             }
-        } else if let partner {
-            CardFigure(path: partner.spritePath, height: budget - 20, maxWidth: 150, flipped: true)
         }
     }
 
@@ -498,7 +499,7 @@ struct TrainerCardView: View {
                     // One shadow under everyone, its middle on their feet.
                     .background(alignment: .bottom) {
                         Ellipse().fill(Color.black.opacity(0.18))
-                            .frame(height: 16).padding(.horizontal, -16).offset(y: 8)
+                            .frame(height: 16).padding(.horizontal, -10).offset(y: 8)
                     }
                     .padding(.bottom, 14)
                 if data.partner?.shiny == true {
@@ -508,6 +509,7 @@ struct TrainerCardView: View {
                 }
             }
             .frame(width: 190, height: 160)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.85), lineWidth: 2.5))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(p.dark.opacity(0.7), lineWidth: 1))
             if let partner = data.partner {
@@ -562,18 +564,14 @@ struct TrainerCardView: View {
 /// like the app's HeightSprite but read from disk right away: the saved image is
 /// drawn in one go and can't wait for sprites to load.
 private struct CardFigure: View {
-    let path: String?
+    let path: String
     let height: CGFloat
-    var maxWidth: CGFloat = .infinity
     var flipped = false
 
     var body: some View {
-        if let path, let data = FileManager.default.contents(atPath: path),
-           let image = SpriteImage.trimTransparentPadding(data) {
-            let aspect = image.size.width / max(1, image.size.height)
-            let width = min(maxWidth, height * aspect)
+        if let image = RealSize.trimmedNow(path) {
             Image(nsImage: image).interpolation(.none).resizable()
-                .frame(width: width, height: width / max(0.01, aspect))
+                .frame(width: height * image.size.width / max(1, image.size.height), height: height)
                 .scaleEffect(x: flipped ? -1 : 1, y: 1)
         } else {
             PokeballView(size: height * 0.35).opacity(0.25).frame(width: height, height: height)

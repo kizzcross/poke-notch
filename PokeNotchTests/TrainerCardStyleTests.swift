@@ -3,7 +3,7 @@
 //  PokeNotchTests
 //
 
-import Foundation
+import AppKit
 import Testing
 @testable import PokeNotch
 
@@ -100,5 +100,35 @@ struct TrainerCardPhotoTests {
         #expect(store.trainerCardData().partnerMeters == nil)
         store.extras.update { $0.heights[384] = 70 }
         #expect(store.trainerCardData().partnerMeters == 7.0)
+    }
+
+    /// Too wide for the photo: both shrink alike, so they stay to scale.
+    @Test func wideOnesShrinkTogether() {
+        let shown = RealSize.fit([120, 120], aspects: [0.7, 1.0], spacing: 8, width: 164)
+        #expect(abs(shown[0] * 0.7 + shown[1] + 8 - 164) < 0.01)
+        #expect(abs(shown[0] - shown[1]) < 0.01)
+        #expect(RealSize.fit([100, 30], aspects: [0.7, 1.0], spacing: 8, width: 164) == [100, 30])
+    }
+
+    /// No height known: the sprites' own scale, never one fixed size for everyone.
+    @Test func unknownHeightsUseTheSpritesScale() throws {
+        func sprite(_ figure: Int) throws -> String {
+            let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 96, pixelsHigh: 96, bitsPerSample: 8,
+                                                    samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+            NSColor.clear.setFill()
+            NSRect(x: 0, y: 0, width: 96, height: 96).fill(using: .copy)
+            NSColor.red.setFill()
+            NSRect(x: 10, y: 5, width: figure, height: figure).fill()
+            NSGraphicsContext.restoreGraphicsState()
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).png")
+            try #require(rep.representation(using: .png, properties: [:])).write(to: url)
+            return url.path
+        }
+        let big = try sprite(80), small = try sprite(40)
+        defer { for p in [big, small] { try? FileManager.default.removeItem(atPath: p) } }
+        #expect(RealSize.spriteScaleHeights([big, small], budget: 100) == [100, 50])
     }
 }

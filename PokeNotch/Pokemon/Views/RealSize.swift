@@ -23,6 +23,31 @@ nonisolated enum RealSize {
         return meters.map { max(minimum, (CGFloat($0) * scale).rounded()) }
     }
 
+    /// Shrinks figures standing side by side, all by the same amount, until they fit
+    /// `width`: they keep their proportions to each other. `aspects` = width / height.
+    static func fit(_ heights: [CGFloat], aspects: [CGFloat], spacing: CGFloat, width: CGFloat) -> [CGFloat] {
+        let gaps = spacing * CGFloat(max(0, heights.count - 1))
+        let total = zip(heights, aspects).reduce(0) { $0 + $1.0 * $1.1 }
+        guard total > 0, total + gaps > width else { return heights }
+        return heights.map { $0 * max(0, width - gaps) / total }
+    }
+
+    /// A sprite without its empty edges, right now (from the cache, else from disk).
+    @MainActor static func trimmedNow(_ path: String?) -> NSImage? {
+        guard let path else { return nil }
+        return SpriteImage.cachedTrimmed(path)
+            ?? FileManager.default.contents(atPath: path).flatMap(SpriteImage.trimTransparentPadding)
+    }
+
+    /// Visible heights when a real height isn't known: every sprite at the same
+    /// pixel scale, as the games draw them (a Charizard about your size, a Pikachu
+    /// about half), the tallest filling `budget`.
+    @MainActor static func spriteScaleHeights(_ paths: [String?], budget: CGFloat) -> [CGFloat] {
+        let pixels = paths.map { trimmedNow($0)?.size.height ?? 0 }
+        guard let tallest = pixels.max(), tallest > 0 else { return paths.map { _ in budget } }
+        return pixels.map { $0 > 0 ? max(minimumPoints, ($0 / tallest * budget).rounded()) : budget * 0.6 }
+    }
+
     /// The PokéAPI pokemon id in a cached sprite's file name (".../normal/123.png",
     /// ".../normal/493-fire.png").
     static func pokemonID(fromSpritePath path: String?) -> Int? {
