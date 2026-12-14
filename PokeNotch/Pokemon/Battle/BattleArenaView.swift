@@ -53,10 +53,13 @@ struct BattleArenaView: View {
             }
     }
 
-    /// Everyone's sprite, Gigantamax forms included (their heights size the giants).
+    /// Everyone's sprite, Gigantamax forms included (their heights size the giants) and
+    /// the Mega forms still to come: with one height missing, both Pokémon lost their
+    /// scale in the middle of the fight.
     private var spritePaths: [String?] {
         let all = session.team(.player) + session.team(.opponent)
-        return all.map(\.spritePath) + all.map { $0.gigantamax?.spritePath } + all.map(\.preDynamaxSpritePath)
+        return all.map(\.spritePath) + all.map { $0.mega?.spritePath }
+            + all.map { $0.gigantamax?.spritePath } + all.map(\.preDynamaxSpritePath)
     }
 
     /// How tall a giant is drawn: above everything, its Gigantamax form's real height
