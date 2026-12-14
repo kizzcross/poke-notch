@@ -150,7 +150,7 @@ struct RotationRuleRow: View {
         case .bonus, .penalty:
             switch effect.clause {
             case let .limit(_, _, penalty): return RotationRules.signed(-penalty)
-            case let .boost(_, bonus), let .legendFree(bonus), let .featured(_, bonus),
+            case let .boost(_, bonus), let .legendFree(bonus), let .featured(_, bonus, _),
                  let .typeUnion(bonus), let .variety(_, bonus), let .risingStars(bonus):
                 return RotationRules.signed(bonus)
             }
@@ -171,7 +171,7 @@ struct RotationClauseIcon: View {
                 Image(systemName: "crown.fill").font(.system(size: 10)).foregroundStyle(PokeUI.dim)
                 Rectangle().fill(PokeUI.red).frame(width: 15, height: 2).rotationEffect(.degrees(-35))
             }
-        case let .featured(types, _):
+        case let .featured(types, _, _):
             HStack(spacing: -4) { ForEach(types, id: \.self) { TypeIcon(type: $0, size: 13) } }
         case .typeUnion:
             HStack(spacing: -5) {

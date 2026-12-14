@@ -367,14 +367,14 @@ Every Legendary and Mythical Pokémon with a move of its own plays its own anima
     <td width="50%">
       <b>No bans, ever. Every team can battle, but every week the rules change who fights best.</b> Each rotation is a cup with its own rules, like the VGC's rule sets: how many legendaries fight at full power, how many mythicals (they count apart), how many starters, and which two types are featured.
       <br><br>
-      Past a limit, a Pokémon still battles, but 10% to 20% weaker. A bonus makes it 8% to 12% stronger, and a featured type adds 10%. In the Grassroots Cup a team of legendaries is weaker than a team without them, and in the Legends Cup it's the other way round.
+      Past a limit, a Pokémon still battles, but 10% to 20% weaker. A bonus makes it 3% to 12% stronger, and a featured type adds 10%. In the Grassroots Cup a team of legendaries is weaker than a team without them. In the Legends Cup you can bring as many as you like, but they only get a small bonus, because they're already strong.
       <br><br>
       Open <b>Party ▸ Rotation</b> to see every rule, what it does to your party, how many days are left and which cup comes next.
     </td>
   </tr>
 </table>
 
-- **Ten cups:** Classic (one legendary, one mythical, two starters), Starter Cup (every starter +12%), Grassroots (no legendaries or mythicals: everyone +10%), Union (three of a type: +12%), Legends Cup (bring them all: +8% each), Rising Star (Pokémon that can still evolve: +12%), Mythic Cup, Rainbow (five types or more: +8%), Twin Legends (two legendaries at full power) and Open Cup (no limits).
+- **Ten cups:** Classic (one legendary, one mythical, two starters), Starter Cup (every starter +12%), Grassroots (no legendaries or mythicals: everyone +10%), Union (three of a type: +12%), Legends Cup (bring them all: +3% each, and no featured type bonus for them), Rising Star (Pokémon that can still evolve: +12%), Mythic Cup, Rainbow (five types or more: +8%), Twin Legends (two legendaries at full power) and Open Cup (no limits).
 - **Party order counts.** Under a limit, the first ones in your party fight at full power.
 - **You see it on every stat.** A Pokémon's Summary shows how much this cup changes each of its stats, in gold when they go up and in red when they go down, with the reason underneath.
 - **Drawn at random.** Every Monday a new cup and two featured types are drawn. The same cup never comes twice in a row and a featured type never stays on, and the longer a cup or a type has been away, the likelier it is to come back.

@@ -40,8 +40,8 @@ nonisolated enum RotationClause: Sendable, Equatable {
     case boost(RotationGroup, bonus: Double)
     /// A party without legendaries or mythicals: everyone fights at +`bonus`.
     case legendFree(bonus: Double)
-    /// Pokémon of these types fight at +`bonus`.
-    case featured(types: [String], bonus: Double)
+    /// Pokémon of these types fight at +`bonus` (without `legendaries`, all but those).
+    case featured(types: [String], bonus: Double, legendaries: Bool = true)
     /// A Pokémon that shares a type with two or more others in the party: +`bonus`.
     case typeUnion(bonus: Double)
     /// A party covering `minTypes`+ different types: everyone fights at +`bonus`.
@@ -58,6 +58,8 @@ nonisolated struct RotationRuleSet: Sendable, Equatable, Identifiable {
     /// One line in the games' voice: what this rotation is about.
     let pitch: String
     let clauses: [RotationClause]
+    /// Whether legendaries also get the featured types' bonus.
+    var featuresLegendaries = true
 }
 
 nonisolated struct Rotation: Sendable, Equatable {
@@ -71,7 +73,9 @@ nonisolated struct Rotation: Sendable, Equatable {
     let featured: [String]
 
     var name: String { ruleSet.name }
-    var clauses: [RotationClause] { ruleSet.clauses + [.featured(types: featured, bonus: RotationBalance.featured)] }
+    var clauses: [RotationClause] {
+        ruleSet.clauses + [.featured(types: featured, bonus: RotationBalance.featured, legendaries: ruleSet.featuresLegendaries)]
+    }
 }
 
 /// Every number of the rotations in one place.
@@ -80,6 +84,8 @@ nonisolated enum RotationBalance {
     static let penalty = 0.15
     static let strictPenalty = 0.20
     static let starterPenalty = 0.10
+    /// The Legends Cup's bonus: small, since legendaries start out stronger than everyone.
+    static let legends = 0.03
     /// A limit this high means "any number".
     static let noLimit = 6
     /// No Pokémon ends up stronger or weaker than this, whatever stacks.
@@ -122,8 +128,9 @@ nonisolated enum RotationCalendar {
                                   .typeUnion(bonus: 0.12)]),
         RotationRuleSet(id: "legends", name: "Legends Cup",
                         pitch: "Legendaries unleashed: bring as many as you like!",
-                        clauses: [.boost(.legendary, bonus: 0.08), limit(.mythical, 1),
-                                  limit(.starter, 1, RotationBalance.penalty)]),
+                        clauses: [.boost(.legendary, bonus: RotationBalance.legends), limit(.mythical, 1),
+                                  limit(.starter, 1, RotationBalance.penalty)],
+                        featuresLegendaries: false),
         RotationRuleSet(id: "rising", name: "Rising Star Cup",
                         pitch: "Pokémon that haven't finished evolving get their chance.",
                         clauses: [limit(.legendary, 0), limit(.mythical, 0),
@@ -375,9 +382,13 @@ nonisolated enum RotationRules {
                                                   partyLine: party.isEmpty ? "Your party is empty."
                                                       : "\(names(rare)) in your party: no bonus."))
                 }
-            case let .featured(types, bonus):
-                effects.append(bonusEffect(clause, party.filter { !Set($0.types).isDisjoint(with: types) }, bonus,
-                                           none: "No \(listed(types.map(\.capitalized), joiner: "or")) Pokémon in your party."))
+            case let .featured(types, bonus, legendaries):
+                let ofType = party.filter { !Set($0.types).isDisjoint(with: types) }
+                let fits = legendaries ? ofType : ofType.filter { !isLegendary($0.speciesID) }
+                effects.append(bonusEffect(clause, fits, bonus,
+                                           none: ofType.isEmpty
+                                               ? "No \(listed(types.map(\.capitalized), joiner: "or")) Pokémon in your party."
+                                               : "Only legendaries in your party: no bonus."))
             case let .typeUnion(bonus):
                 var count: [String: Int] = [:]
                 for m in party { for t in Set(m.types) { count[t, default: 0] += 1 } }
@@ -458,7 +469,7 @@ nonisolated enum RotationRules {
         case let .limit(group, n, _): "\(group.title): \(n >= RotationBalance.noLimit ? "any" : "\(n)")"
         case let .boost(group, _): "\(group.title): any"
         case .legendFree: "No-legend bonus"
-        case let .featured(types, _): "Featured: " + listed(types.map(\.capitalized), joiner: "&")
+        case let .featured(types, _, _): "Featured: " + listed(types.map(\.capitalized), joiner: "&")
         case .typeUnion: "Type union"
         case let .variety(n, _): "Variety: \(n)+ types"
         case .risingStars: "Rising stars"
@@ -471,7 +482,7 @@ nonisolated enum RotationRules {
         case let .limit(group, _, _): "Over the \(group.singular) limit"
         case let .boost(group, _): group.title
         case .legendFree: "No legends in the party"
-        case let .featured(types, _): "Featured " + listed(types.map(\.capitalized), joiner: "&")
+        case let .featured(types, _, _): "Featured " + listed(types.map(\.capitalized), joiner: "&")
         case .typeUnion: "Type union"
         case .variety: "Variety"
         case .risingStars: "Can still evolve"
@@ -495,8 +506,8 @@ nonisolated enum RotationRules {
             return "Bring as many as you like: every \(group.singular) gets +\(pct(bonus))."
         case let .legendFree(bonus):
             return "No legendaries or mythicals in the party: everyone gets +\(pct(bonus))."
-        case let .featured(types, bonus):
-            return "\(listed(types.map(\.capitalized))) Pokémon get +\(pct(bonus))."
+        case let .featured(types, bonus, legendaries):
+            return "\(listed(types.map(\.capitalized))) Pokémon get +\(pct(bonus))\(legendaries ? "" : ", except legendaries")."
         case let .typeUnion(bonus):
             return "Three or more sharing a type: each of them gets +\(pct(bonus))."
         case let .variety(n, bonus):

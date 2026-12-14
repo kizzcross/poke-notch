@@ -181,6 +181,22 @@ struct RotationTests {
         #expect(v.modifier("Lugia") > 0)
     }
 
+    /// Legendaries are stronger to begin with: the cup only gives them a nudge, and a
+    /// featured type never piles on top of it.
+    @Test func legendsCupDoesNotMakeLegendariesUnbeatable() {
+        let party = [member("Lugia", 249, ["psychic", "flying"]), member("Mewtwo", 150, ["psychic"]),
+                     member("Noivern", 715, ["flying", "dragon"])]
+        let v = RotationRules.judge(party, under: rotation("legends", featured: ["ice", "flying"]))
+        #expect(v.modifier("Lugia") == RotationBalance.legends && v.modifier("Mewtwo") == RotationBalance.legends)
+        #expect(v.modifier("Noivern") == RotationBalance.featured)
+        let alone = RotationRules.judge([party[0]], under: rotation("legends", featured: ["ice", "flying"]))
+        #expect(alone.effects.last?.status == .missed)
+        #expect(RotationRules.rule(alone.effects.last!.clause).contains("except legendaries"))
+        // Only that cup leaves them out.
+        let open = RotationRules.judge(party, under: rotation("open", featured: ["ice", "flying"]))
+        #expect(open.modifier("Lugia") == RotationBalance.featured)
+    }
+
     @Test func starterCountMatters() {
         let party = [member("Charizard", 6, ["fire", "flying"]), member("Blastoise", 9, ["water"]),
                      member("Venusaur", 3, ["grass", "poison"])]
@@ -237,7 +253,9 @@ struct RotationTests {
                      member("Pikachu", 25, ["electric"])]
         let v = RotationRules.judge(party, under: rotation("legends", featured: ["ice", "flying"]))
         #expect(v.reasons(for: "Mewtwo").map { RotationRules.reason($0.clause) } == ["Legendaries"])
-        #expect(Set(v.reasons(for: "Lugia").map { RotationRules.reason($0.clause) }) == ["Legendaries", "Featured Ice & Flying"])
+        #expect(v.reasons(for: "Lugia").map { RotationRules.reason($0.clause) } == ["Legendaries"])
+        let open = RotationRules.judge(party, under: rotation("starter", featured: ["electric", "flying"]))
+        #expect(open.reasons(for: "Lugia").map { RotationRules.reason($0.clause) } == ["Over the legendary limit", "Featured Electric & Flying"])
         #expect(v.reasons(for: "Pikachu").isEmpty)
         // Two Pokémon with the same name are still told apart.
         let twins = RotationRules.judge([member("A", 150, ["psychic"]), RotationMember(id: "B", name: "A", speciesID: 249, types: ["psychic"])],
