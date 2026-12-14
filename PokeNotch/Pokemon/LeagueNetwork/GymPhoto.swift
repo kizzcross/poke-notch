@@ -206,7 +206,7 @@ extension GameStore {
         if !TypeArt.isCached(data.gym.type) { _ = await TypeArt.ensure(data.gym.type) }
         // The picture is drawn in one pass, so everything has to be in memory by now.
         let paths = trainers.compactMap(TrainerArt.cachedPath) + data.team.compactMap(\.spritePath)
-        for path in paths { SpriteImage.preloadTrimmed(path) }
+        for path in paths { SpriteImage.preload(path, trimmed: true) }
         if let path = BadgeArt.cachedPath(data.gym.badgeArt) { SpriteImage.preload(path) }
 
         let renderer = ImageRenderer(content: GymPhotoView(data: data).environmentObject(self).environment(\.colorScheme, .dark))

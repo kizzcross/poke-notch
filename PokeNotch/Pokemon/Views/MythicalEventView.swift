@@ -63,7 +63,8 @@ struct MythicalEventView: View {
         .padding(.bottom, 12)
         .task {
             if spritePath == nil { spritePath = await loadSprite(event.speciesID) }
-            await SpriteImage.measureGround(spritePath)
+            // Decoded before it's shown: the Mythical is there from its first frame.
+            if let spritePath { await SpriteImage.decoded(spritePath) }
         }
         .task(id: awakenedAt) { await awaken() }
     }

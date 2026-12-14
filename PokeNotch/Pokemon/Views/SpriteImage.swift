@@ -26,18 +26,35 @@ struct SpriteImage: View {
     /// Pokémon (the PC Box's slots when you change boxes): an image kept on its
     /// own showed the previous Pokémon until the new one loaded.
     @State private var loaded: Loaded?
-    /// Set once the ground metrics are measured, to redraw. The value drawn always
-    /// comes from `groundCache` for the current sprite, never a previous one's.
-    @State private var ground: Ground?
 
     private struct Loaded {
         let key: NSString
-        let image: NSImage
+        let sprite: Decoded
     }
 
-    /// The image for the current path, if it's decoded.
-    private var shownImage: NSImage? {
-        if let loaded, loaded.key == cacheKey { return loaded.image }
+    /// A decoded sprite and where its feet are, always together. Measured apart, the
+    /// feet arrived after the picture was drawn and nothing drew it again: every
+    /// Pokémon hovered the first time it showed up after the app opened.
+    nonisolated final class Decoded: Sendable {
+        let image: NSImage
+        let ground: Ground?
+
+        init?(_ data: Data, trimmed: Bool) {
+            if trimmed, let cropped = SpriteImage.trimTransparentPadding(data) {
+                image = cropped
+                // Trimmed sprites have no padding: only the letterbox matters.
+                ground = Ground(bottomPad: 0, aspect: cropped.size.height / max(1, cropped.size.width))
+            } else {
+                guard let whole = NSImage(data: data) else { return nil }
+                image = whole
+                ground = SpriteImage.groundMetrics(data)
+            }
+        }
+    }
+
+    /// The sprite for the current path, if it's decoded.
+    private var shown: Decoded? {
+        if let loaded, loaded.key == cacheKey { return loaded.sprite }
         return cacheKey.flatMap { Self.cache.object(forKey: $0) }
     }
 
@@ -48,20 +65,18 @@ struct SpriteImage: View {
         var aspect: CGFloat
     }
 
-    /// Ground metrics per sprite, measured once.
-    private static var groundCache: [String: Ground] = [:]
-
     /// Decoded sprites shared across every grid, so scrolling back (or reopening a
     /// tab) never re-reads and re-decodes the PNG.
-    private static let cache: NSCache<NSString, NSImage> = {
-        let cache = NSCache<NSString, NSImage>()
+    private static let cache: NSCache<NSString, Decoded> = {
+        let cache = NSCache<NSString, Decoded>()
         cache.countLimit = 600
         return cache
     }()
 
     var body: some View {
+        let sprite = shown
         ZStack {
-            if let image = shownImage {
+            if let image = sprite?.image {
                 if silhouette {
                     Image(nsImage: image)
                         .renderingMode(.template)
@@ -79,37 +94,22 @@ struct SpriteImage: View {
                 PlaceholderSprite()
             }
         }
-        .offset(y: groundShift)
+        .offset(y: grounded ? Self.groundShift(sprite?.ground, size: size) : 0)
         .frame(width: size, height: size)
         .task(id: cacheKey) {
-            let image: NSImage?
-            if let key = cacheKey, let cached = Self.cache.object(forKey: key) {
-                image = cached
-            } else {
-                image = await Self.loadImage(path, trimmed: trimmed)
-                if let key = cacheKey, let image { Self.cache.setObject(image, forKey: key) }
-            }
-            if let key = cacheKey, let image { loaded = Loaded(key: key, image: image) } else { loaded = nil }
-            guard grounded, let key = cacheKey as String? else { return }
-            if let cached = Self.groundCache[key] { ground = cached; return }
-            var measured: Ground?
-            if trimmed, let image {
-                // Trimmed sprites have no padding: only the letterbox matters.
-                measured = Ground(bottomPad: 0, aspect: image.size.height / max(1, image.size.width))
-            } else if let data = await Self.loadData(path) {
-                measured = await Task.detached(priority: .utility) { Self.groundMetrics(data) }.value
-            }
-            if let measured { Self.groundCache[key] = measured }
-            ground = measured
+            guard let path, let key = cacheKey else { loaded = nil; return }
+            let sprite = await Self.decoded(path, trimmed: trimmed)
+            guard !Task.isCancelled else { return }
+            loaded = sprite.map { Loaded(key: key, sprite: $0) }
         }
     }
 
     /// How far to push the sprite down so its lowest pixel meets the frame's bottom.
-    private var groundShift: CGFloat {
-        guard grounded, let g = cacheKey.flatMap({ Self.groundCache[$0 as String] }) else { return 0 }
+    nonisolated static func groundShift(_ ground: Ground?, size: CGFloat) -> CGFloat {
+        guard let ground else { return 0 }
         // scaledToFit: a wide sprite is letterboxed (centered) inside the square frame.
-        let shown = g.aspect >= 1 ? size : size * g.aspect
-        return ((size - shown) / 2 + g.bottomPad * shown).rounded()
+        let shown = ground.aspect >= 1 ? size : size * ground.aspect
+        return ((size - shown) / 2 + ground.bottomPad * shown).rounded()
     }
 
     /// Measures the transparent rows under the creature.
@@ -132,57 +132,40 @@ struct SpriteImage: View {
         return Ground(bottomPad: CGFloat(h - 1 - lowest) / CGFloat(h), aspect: CGFloat(h) / CGFloat(w))
     }
 
-    private var cacheKey: NSString? {
-        path.map { (trimmed ? $0 + "#trimmed" : $0) as NSString }
+    private var cacheKey: NSString? { path.map { Self.key($0, trimmed: trimmed) } }
+
+    private static func key(_ path: String, trimmed: Bool) -> NSString {
+        (trimmed ? path + "#trimmed" : path) as NSString
+    }
+
+    /// The decoded sprite, decoding it once (off the main thread) for everyone.
+    @discardableResult
+    static func decoded(_ path: String, trimmed: Bool = false) async -> Decoded? {
+        let key = key(path, trimmed: trimmed)
+        if let hit = cache.object(forKey: key) { return hit }
+        let sprite = await Task.detached(priority: .utility) {
+            FileManager.default.contents(atPath: path).flatMap { Decoded($0, trimmed: trimmed) }
+        }.value
+        if let sprite { cache.setObject(sprite, forKey: key) }
+        return sprite
     }
 
     /// Synchronously warms the cache (previews/snapshots, where `.task` never runs).
-    static func preload(_ path: String) {
-        guard cache.object(forKey: path as NSString) == nil, let image = NSImage(contentsOfFile: path) else { return }
-        cache.setObject(image, forKey: path as NSString)
-    }
-
-    /// Measures where a sprite's feet are before it's shown, so a grounded sprite
-    /// stands on the ground from its first frame instead of dropping onto it.
-    @MainActor static func measureGround(_ path: String?) async {
-        guard let path, groundCache[path] == nil, let data = await loadData(path) else { return }
-        if let measured = await Task.detached(priority: .utility, operation: { groundMetrics(data) }).value {
-            groundCache[path] = measured
-        }
-    }
-
-    /// Same, at once (snapshots, where `.task` never runs).
-    @MainActor static func preloadGround(_ path: String) {
-        guard groundCache[path] == nil, let data = FileManager.default.contents(atPath: path),
-              let measured = groundMetrics(data) else { return }
-        groundCache[path] = measured
+    static func preload(_ path: String, trimmed: Bool = false) {
+        let key = key(path, trimmed: trimmed)
+        guard cache.object(forKey: key) == nil,
+              let sprite = FileManager.default.contents(atPath: path).flatMap({ Decoded($0, trimmed: trimmed) }) else { return }
+        cache.setObject(sprite, forKey: key)
     }
 
     /// The trimmed image if it's decoded already (cheap; safe in a view body).
     static func cachedTrimmed(_ path: String) -> NSImage? {
-        cache.object(forKey: (path + "#trimmed") as NSString)
+        cache.object(forKey: key(path, trimmed: true))?.image
     }
 
     /// The trimmed image, decoding it once (shared with every trimmed SpriteImage).
     static func trimmedImage(_ path: String) async -> NSImage? {
-        if let hit = cachedTrimmed(path) { return hit }
-        guard let image = await loadImage(path, trimmed: true) else { return nil }
-        cache.setObject(image, forKey: (path + "#trimmed") as NSString)
-        return image
-    }
-
-    /// Same for the trimmed variant (snapshots of views that use `trimmed: true`).
-    static func preloadTrimmed(_ path: String) {
-        let key = (path + "#trimmed") as NSString
-        guard cache.object(forKey: key) == nil, let data = FileManager.default.contents(atPath: path),
-              let image = trimTransparentPadding(data) ?? NSImage(data: data) else { return }
-        cache.setObject(image, forKey: key)
-    }
-
-    private static func loadImage(_ path: String?, trimmed: Bool) async -> NSImage? {
-        guard let data = await loadData(path) else { return nil }
-        guard trimmed else { return NSImage(data: data) }
-        return await Task.detached(priority: .utility) { trimTransparentPadding(data) }.value ?? NSImage(data: data)
+        await decoded(path, trimmed: true)?.image
     }
 
     /// Crops fully transparent rows/columns around the sprite.
@@ -210,14 +193,6 @@ struct SpriteImage: View {
         let rect = CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
         guard let cropped = cg.cropping(to: rect) else { return nil }
         return NSImage(cgImage: cropped, size: NSSize(width: cropped.width, height: cropped.height))
-    }
-
-    fileprivate static func loadData(_ path: String?) async -> Data? {
-        guard let path else { return nil }
-        return await Task.detached(priority: .utility) {
-            guard FileManager.default.fileExists(atPath: path) else { return nil }
-            return try? Data(contentsOf: URL(fileURLWithPath: path))
-        }.value
     }
 }
 
