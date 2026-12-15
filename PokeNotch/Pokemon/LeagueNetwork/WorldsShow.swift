@@ -20,6 +20,9 @@ nonisolated struct WorldsVenue: Sendable, Equatable, Identifiable {
     let region: GymRegion
     /// A Showdown battle background.
     let art: String
+    /// Who hands over the trophy: the host region's Professor.
+    let host: String
+    let hostSprite: String
     var focus: Double = 0.4
     var night = false
 }
@@ -52,17 +55,17 @@ nonisolated enum WorldsShow {
     /// One a month, in turn: never the same city twice in a row.
     static let venues: [WorldsVenue] = [
         WorldsVenue(id: "wyndon", name: "Wyndon Stadium", city: "Wyndon", region: .galar,
-                    art: "sprites/gen6bgs/bg-elite4drake.jpg", focus: 0.55),
+                    art: "sprites/gen6bgs/bg-elite4drake.jpg", host: "Professor Magnolia", hostSprite: "magnolia", focus: 0.55),
         WorldsVenue(id: "lumiose", name: "Lumiose City", city: "Lumiose", region: .kalos,
-                    art: "sprites/gen6bgs/bg-darkcity.jpg", focus: 0.02, night: true),
+                    art: "sprites/gen6bgs/bg-darkcity.jpg", host: "Professor Sycamore", hostSprite: "sycamore", focus: 0.02, night: true),
         WorldsVenue(id: "sootopolis", name: "Sootopolis City", city: "Sootopolis", region: .hoenn,
-                    art: "sprites/gen6bgs/bg-leaderwallace.jpg", focus: 0.25),
+                    art: "sprites/gen6bgs/bg-leaderwallace.jpg", host: "Professor Birch", hostSprite: "birch", focus: 0.25),
         WorldsVenue(id: "castelia", name: "Castelia City", city: "Castelia", region: .unova,
-                    art: "fx/bg-city.png", focus: 0.3),
+                    art: "fx/bg-city.png", host: "Professor Juniper", hostSprite: "juniper", focus: 0.3),
         WorldsVenue(id: "indigo", name: "the Indigo Plateau", city: "Indigo", region: .kanto,
-                    art: "sprites/gen6bgs/bg-elite4drake.jpg", focus: 0.2, night: true),
+                    art: "sprites/gen6bgs/bg-elite4drake.jpg", host: "Professor Oak", hostSprite: "oak", focus: 0.2, night: true),
         WorldsVenue(id: "mesagoza", name: "Mesagoza", city: "Mesagoza", region: .paldea,
-                    art: "sprites/gen6bgs/bg-aquacordetown.jpg", focus: 0.25),
+                    art: "sprites/gen6bgs/bg-aquacordetown.jpg", host: "Professor Sada", hostSprite: "sada", focus: 0.25),
     ]
 
     /// "2026-12" → where December 2026's is played.
@@ -126,7 +129,7 @@ nonisolated enum WorldsShow {
 
     /// What's said when the sixteen walk out.
     static func openingPages(_ edition: WorldsEdition, venue: WorldsVenue, yourPosition: Int?,
-                             yourFirst: WorldsEntrant?) -> [String] {
+                             yourFirst: WorldsEntrant?, raced: Bool = false) -> [String] {
         let name = WorldsRules.name(edition.id)
         var pages = ["\(announcer): Welcome to the World Championship of \(name), live from \(venue.name)!",
                      "Sixteen of the best trainers in the world came to battle. Only one leaves as World Champion."]
@@ -140,11 +143,34 @@ nonisolated enum WorldsShow {
                 pages.append("Your first battle is against \(yourFirst.name), on \(WorldsRules.day(WorldsRules.opens(edition.id, .sixteen))).")
             }
         } else {
-            let place = yourPosition.map { "You're #\($0) in the world ranking, so" } ?? "This time"
-            pages.append("\(place) you're watching from the stands. Only the top \(WorldsRules.size) play.")
+            if raced {
+                let place = yourPosition.map { "You finished the race #\($0), so" } ?? "This time"
+                pages.append("\(place) you're watching from the stands. The race's best and the qualifier's winners play.")
+            } else {
+                let place = yourPosition.map { "You're #\($0) in the world ranking, so" } ?? "This time"
+                pages.append("\(place) you're watching from the stands. Only the top \(WorldsRules.size) play.")
+            }
             pages.append("You can watch the battles on the League's Worlds page while their round is on.")
         }
+        pages.append("On the Worlds page, pick who you think will win each battle. Every right pick pays!")
         return pages
+    }
+
+    /// After a battle you picked.
+    static func pickLine(_ match: WorldsMatch, pick: WorldsEntrant, right: Bool) -> String {
+        right ? "Your pick was right! You got \(GymBuilding.money(WorldsRules.pickPrize(match.round))) and "
+                + "\(WorldsRules.pickCandy(match.round)) candy."
+            : "Your pick was \(pick.name). Better luck with the next one!"
+    }
+
+    /// How your picks went, at the crowning (nil: you didn't pick any).
+    static func picksPage(_ edition: WorldsEdition) -> String? {
+        let record = edition.pickRecord
+        guard record.right + record.wrong > 0 else { return nil }
+        if edition.perfectBracket {
+            return "You called every battle right! The crystal trophy for a perfect bracket is in your gym."
+        }
+        return "Your picks: \(record.right) of \(record.right + record.wrong) right."
     }
 
     private static func you(_ edition: WorldsEdition) -> String {
@@ -181,34 +207,66 @@ nonisolated enum WorldsShow {
         return pages
     }
 
-    /// The new World Champion.
-    static func crownedPages(_ edition: WorldsEdition, venue: WorldsVenue, nextStart: Date) -> [String] {
+    /// The new World Champion: the podium, the trophy, how your picks went, and the
+    /// race to the next one, which starts again from zero.
+    static func crownedPages(_ edition: WorldsEdition, venue: WorldsVenue, raceStart: Date, mvp: WorldsMVP? = nil) -> [String] {
         guard let champion = edition.champion else { return [] }
         let name = WorldsRules.name(edition.id)
-        let final = edition.matches(.final).first
-        let runnerUp = final.flatMap { $0.a.id == champion.id ? $0.b : $0.a }
-        if champion.isYou {
-            var pages = ["\(announcer): We have a new World Champion! It's you, the champion of \(name)!"]
-            if let runnerUp { pages.append("You beat \(runnerUp.name) in the final in front of everyone in \(venue.name).") }
-            pages.append("The trophy is yours, and it's on display in your gym. Congratulations!")
-            return pages
+        let podium = self.podium(edition)
+        var pages = [champion.isYou ? "\(announcer): We have a new World Champion! It's you, the champion of \(name)!"
+                                    : "\(announcer): \(champion.name) is the World Champion of \(name)!"]
+        if let silver = podium.silver {
+            let beat = champion.isYou ? "You beat \(silver.name) in the final." : "\(champion.name) beat \(silver.name) in the final."
+            let bronze = podium.bronze.map { $0.isYou ? "you" : $0.name }
+            let medals = bronze.count == 2 ? " Silver for \(silver.isYou ? "you" : silver.name), and bronze for \(bronze[0]) and \(bronze[1])!" : ""
+            pages.append(beat + medals)
         }
-        var pages = ["\(announcer): \(champion.name) is the World Champion of \(name)!"]
-        if let runnerUp { pages.append("\(champion.name) beat \(runnerUp.name) in the final in \(venue.name).") }
-        if let loss = edition.yourLoss, let foe = loss.foe {
-            pages.append("Your run ended in the \(loss.round.name.lowercased()) against \(foe.name). There's another one next month.")
-        } else if edition.youPlay {
-            pages.append("What a championship! There's another one next month.")
-        } else {
-            pages.append("The next World Championship starts on \(WorldsRules.day(nextStart)). Climb into the top \(WorldsRules.size) to play!")
+        pages.append(champion.isYou ? "\(venue.host) of \(venue.region.name) hands you the trophy. It goes on display in your gym!"
+                                    : "\(venue.host) of \(venue.region.name) hands over the trophy. The crowd is on its feet!")
+        if let mvp { pages.append(mvpPage(mvp)) }
+        if !champion.isYou, let loss = edition.yourLoss, let foe = loss.foe {
+            pages.append("Your run ended in the \(loss.round.name.lowercased()) against \(foe.name).")
         }
+        if let picks = picksPage(edition) { pages.append(picks) }
+        let day = WorldsRules.day(raceStart)
+        pages.append(champion.isYou ? "Next month you defend your title. The race to get back starts on \(day), from zero!"
+                                    : "The race to the next World Championship starts on \(day). Everyone starts from zero!")
         return pages
+    }
+
+    /// The championship's best Pokémon.
+    static func mvpPage(_ mvp: WorldsMVP) -> String {
+        let ko = "\(mvp.kos) knockout\(mvp.kos == 1 ? "" : "s")"
+        if mvp.isYours {
+            return "And the MVP of the World Championship is your \(mvp.name.isEmpty ? "ace" : mvp.name), with \(ko)!"
+        }
+        return "The MVP of the World Championship is \(mvp.trainerName)'s \(mvp.name.isEmpty ? "ace" : mvp.name), with \(ko)!"
+    }
+
+    /// The page where the trophy changes hands (the scene follows it).
+    static func handoverPage(_ pages: [String], venue: WorldsVenue) -> Int? {
+        pages.firstIndex { $0.hasPrefix(venue.host) }
+    }
+
+    /// Gold, silver, and the two who lost the semifinals (bronze).
+    static func podium(_ edition: WorldsEdition) -> (gold: WorldsEntrant?, silver: WorldsEntrant?, bronze: [WorldsEntrant]) {
+        let final = edition.matches(.final).first
+        let gold = edition.champion
+        let silver = final.flatMap { f in f.winner.map { $0 == f.a.id ? f.b : f.a } }
+        let bronze = edition.matches(.semi).compactMap { m in m.winner.map { $0 == m.a.id ? m.b : m.a } }
+        return (gold, silver, bronze)
     }
 
     /// Before your battle (BattleSession's intro).
     static func battleIntro(_ match: WorldsMatch, edition: WorldsEdition, venue: WorldsVenue) -> String {
         let stage = match.round == .final ? "the final" : "the \(match.round.match)"
         return "\(announcer): Live from \(venue.name), it's \(stage) of the World Championship!"
+    }
+
+    /// Before a qualifier battle of yours.
+    static func qualifierIntro(round: Int, record: (wins: Int, losses: Int), venue: WorldsVenue) -> String {
+        round == 0 ? "\(announcer): Welcome to the World Qualifier! Three wins and you're going to \(venue.name)!"
+            : "\(announcer): Round \(round + 1) of the World Qualifier! You're \(record.wins)–\(record.losses) so far."
     }
 
     /// Before a battle you watch.

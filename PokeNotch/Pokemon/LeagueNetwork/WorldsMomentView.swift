@@ -42,7 +42,7 @@ struct WorldsMomentView: View {
     var body: some View {
         VStack(spacing: 6) {
             header
-            WorldsStage(info: info, aces: aces, reduced: reduceMotion)
+            WorldsStage(info: info, aces: aces, page: page, reduced: reduceMotion)
                 .frame(maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(PokeUI.gold, lineWidth: 2))
@@ -178,6 +178,8 @@ private struct LiveTag: View {
 struct WorldsStage: View {
     let info: WorldsMomentInfo
     let aces: [String: String]
+    /// The text box's page (the trophy changes hands on the host's line).
+    var page = 0
     let reduced: Bool
 
     var body: some View {
@@ -186,7 +188,9 @@ struct WorldsStage: View {
             let ground = h * 0.86
             ZStack(alignment: .topLeading) {
                 DSBackdrop(art: info.venue.art, focus: info.venue.focus)
-                    .colorMultiply(info.venue.night ? Color(hex: 0x6E7ACC) : Color(hex: 0xB8BEE0))
+                    // The crowning is an evening ceremony, under the lights.
+                    .colorMultiply(info.moment == .crowned ? Color(hex: 0x4C5598)
+                                   : (info.venue.night ? Color(hex: 0x6E7ACC) : Color(hex: 0xB8BEE0)))
                     .brightness(-0.08)
                 // The lights of the show.
                 SpotlightBeams(gold: info.moment == .crowned, reduced: reduced)
@@ -202,9 +206,15 @@ struct WorldsStage: View {
                     crowning(w: w, h: h, ground: ground)
                 }
 
-                // You and your partner, in the stands unless it's your battle or your title.
+                // You and your partner, in the stands unless it's your battle or you're on
+                // the podium (then your partner cheers you on from the front).
                 if showsYouInFront {
                     you(x: w * 0.08, feet: h + h * 0.06, height: h * 0.5, w: w, h: h)
+                } else if info.moment == .crowned, let partner = info.partnerPath {
+                    figure(HeightSprite(path: partner, height: h * 0.32, maxWidth: h * 0.5, flipped: true)
+                        .pokemonIdle(amplitude: 1, period: 1.6), x: w * 0.11, feet: h * 0.9, shadow: 0)
+                    MoodBubble(mood: .joy, size: 13, animated: !reduced)
+                        .position(x: w * 0.11 + 12, y: h * 0.9 - h * 0.32 - 10)
                 }
 
                 Crowd(reduced: reduced, cheering: info.moment == .crowned || info.moment == .opening)
@@ -232,7 +242,7 @@ struct WorldsStage: View {
     private var showsYouInFront: Bool {
         switch info.moment {
         case .yourMatch: false
-        case .crowned: info.left?.isYou != true
+        case .crowned: !onPodium
         case .opening, .final: true
         }
     }
@@ -334,41 +344,85 @@ struct WorldsStage: View {
         }
     }
 
-    /// The new World Champion in the spotlight, the trophy raised; the runner-up behind.
+    /// You won a medal.
+    private var onPodium: Bool {
+        let podium = WorldsShow.podium(info.edition)
+        return ([podium.gold, podium.silver].compactMap { $0 } + podium.bronze).contains(where: \.isYou)
+    }
+
+    /// The podium: gold in the middle, silver on the left, both who lost a semifinal
+    /// sharing bronze on the right. The host region's Professor hands over the
+    /// trophy, and from then on the champion holds it up.
     private func crowning(w: CGFloat, h: CGFloat, ground: CGFloat) -> some View {
-        let x = w * 0.56, feet = ground - h * 0.04
-        let height = h * 0.58
+        let podium = WorldsShow.podium(info.edition)
+        let base = h * 0.88
+        let handed = WorldsShow.handoverPage(info.pages, venue: info.venue).map { page >= $0 } ?? true
+        let height = h * 0.42
+        let scale = PodiumArt.scale
+        let goldX = w * 0.5
+        let silverX = goldX - CGFloat(PodiumArt.gold.width + PodiumArt.silver.width) * scale / 2
+        let bronzeX = goldX + CGFloat(PodiumArt.gold.width + PodiumArt.bronze.width) * scale / 2
+        func top(_ art: PixelArt) -> CGFloat { base - CGFloat(art.height) * scale }
+        // Feet on the step's top surface, not on its edge.
+        func stand(_ art: PixelArt) -> CGFloat { top(art) + PodiumArt.footing * scale }
+        let pedestalX = w * 0.87 - height * 0.5
         return ZStack {
-            if let runnerUp = info.right {
-                figure(TrainerSprite(id: runnerUp.sprite, flipped: true, figureHeight: h * 0.42),
-                       x: w * 0.86, feet: feet - h * 0.08, shadow: 22)
-                    .brightness(-0.2)
-            }
-            // The light on them.
+            // The light on the podium, brightest on the champion.
             Ellipse()
-                .fill(RadialGradient(colors: [PokeUI.gold.opacity(0.45), .clear], center: .center,
-                                     startRadius: 2, endRadius: height * 0.7))
-                .frame(width: height * 1.6, height: height * 0.5)
-                .position(x: x, y: feet)
-            if let champion = info.left {
-                let sprite = champion.isYou ? info.you : champion.sprite
-                LoopingPhase(period: 0.9, curve: .linear, active: !reduced) { p in
-                    let hop = reduced ? 0 : abs(sin(p * .pi)) * 4
-                    ZStack {
-                        figure(TrainerSprite(id: sprite, figureHeight: height), x: x, feet: feet - hop, shadow: 32)
-                        trophy(x: x + height * 0.32, feet: feet - height * 0.55 - hop, scale: 1.3)
-                    }
-                }
-                ace(champion.isYou ? info.partnerPath : aces[champion.id], x: x - w * 0.13, feet: feet + h * 0.02,
-                    height: height * 0.6, flipped: true)
-                if champion.isYou {
-                    MoodBubble(mood: .joy, size: 14, animated: !reduced)
-                        .position(x: x - w * 0.13 + 14, y: feet - height * 0.6 - 8)
+                .fill(RadialGradient(colors: [PokeUI.gold.opacity(0.5), PokeUI.gold.opacity(0.12), .clear], center: .center,
+                                     startRadius: 2, endRadius: w * 0.2))
+                .frame(width: w * 0.42, height: h * 0.5)
+                .position(x: goldX, y: top(PodiumArt.gold))
+            step(PodiumArt.silver, x: silverX, base: base)
+            step(PodiumArt.gold, x: goldX, base: base)
+            step(PodiumArt.bronze, x: bronzeX, base: base)
+
+            if let silver = podium.silver {
+                medalist(silver, x: silverX, feet: stand(PodiumArt.silver), height: height * 0.94, flipped: false)
+            }
+            ForEach(Array(podium.bronze.prefix(2).enumerated()), id: \.element.id) { i, e in
+                medalist(e, x: bronzeX + CGFloat(PodiumArt.bronze.width) * scale * (i == 0 ? -0.22 : 0.22),
+                         feet: stand(PodiumArt.bronze), height: height * 0.9, flipped: true)
+            }
+            if let champion = podium.gold {
+                medalist(champion, x: goldX - (handed ? 8 : 0), feet: stand(PodiumArt.gold), height: height, flipped: false)
+                if handed {
+                    // Handed over: it stands on the top step, next to the champion.
+                    trophy(x: goldX + CGFloat(PodiumArt.gold.width) * scale * 0.3, feet: stand(PodiumArt.gold) + 1, scale: 1.1)
                 }
                 WorldsTag(text: "World Champion \(champion.isYou ? "(you)" : champion.name)", gold: true)
-                    .position(x: x, y: max(10, feet - height - 10))
+                    .position(x: goldX, y: max(9, stand(PodiumArt.gold) - height - 10))
             }
+
+            // The MVP, like a broadcast's graphic, from the page that names it.
+            if let mvp = info.mvp, let at = info.pages.firstIndex(where: { $0.contains("MVP of the World Championship") }),
+               page >= at {
+                MVPCard(mvp: mvp, path: info.mvpPath, reduced: reduced)
+                    .position(x: w * 0.14, y: h * 0.3)
+                    .transition(.opacity)
+            }
+
+            // The host region's Professor, the trophy on its stand beside them until it's handed over.
+            PixelArtView(art: PodiumArt.pedestal, tint: 0xF5CB5C, scale: scale)
+                .position(x: pedestalX, y: base - CGFloat(PodiumArt.pedestal.height) * scale / 2)
+            if !handed {
+                trophy(x: pedestalX, feet: base - CGFloat(PodiumArt.pedestal.height - 2) * scale, scale: 1.1)
+            }
+            figure(TrainerSprite(id: info.venue.hostSprite, flipped: true, figureHeight: height * 1.02),
+                   x: w * 0.87, feet: base, shadow: 26)
         }
+    }
+
+    /// A step of the podium, standing on `base`.
+    private func step(_ art: PixelArt, x: CGFloat, base: CGFloat) -> some View {
+        PixelArtView(art: art, tint: PodiumArt.tint(art), scale: PodiumArt.scale)
+            .position(x: x, y: base - CGFloat(art.height) * PodiumArt.scale / 2)
+    }
+
+    /// Someone on the podium.
+    private func medalist(_ e: WorldsEntrant, x: CGFloat, feet: CGFloat, height: CGFloat, flipped: Bool) -> some View {
+        figure(TrainerSprite(id: e.isYou ? info.you : e.sprite, flipped: flipped, figureHeight: height),
+               x: x, feet: feet, shadow: height * 0.5)
     }
 
     @ViewBuilder
@@ -394,7 +448,7 @@ struct WorldsStage: View {
 }
 
 /// A name over a trainer's head.
-private struct WorldsTag: View {
+struct WorldsTag: View {
     let text: String
     let gold: Bool
 
@@ -464,6 +518,104 @@ private struct Crowd: View {
             }
             .frame(width: w, height: h)
             .clipped()
+        }
+    }
+}
+
+/// The podium's steps in pixels: stone, the medal's color along the top edge, and
+/// the place on the front.
+enum PodiumArt {
+    static let scale: CGFloat = 2
+    /// How far down the top surface people stand, in pixels.
+    static let footing: CGFloat = 3
+    static let gold = step(1, width: 38, height: 25)
+    static let silver = step(2, width: 34, height: 21)
+    static let bronze = step(3, width: 50, height: 18)
+
+    /// The stand the trophy waits on.
+    static let pedestal = PixelArt(id: "podium-pedestal", rows: [
+        "kkkkkkkkkkkk",
+        "kttttttttttk",
+        "kTTTTTTTTTTk",
+        "kkkkkkkkkkkk",
+        "...kgGGdk...",
+        "...kgGGdk...",
+        "...kgGGdk...",
+        "...kgGGdk...",
+        "...kgGGdk...",
+        "...kgGGdk...",
+        "..kkkkkkkk..",
+        ".kgGGGGGGdk.",
+        "kkkkkkkkkkkk",
+    ])
+
+    static func tint(_ art: PixelArt) -> UInt32 {
+        switch art.id {
+        case gold.id: 0xF5CB5C
+        case silver.id: 0xD5DDE8
+        default: 0xD08A4E
+        }
+    }
+
+    private static let digits: [Int: [String]] = [
+        1: ["..t..", ".tt..", "..t..", "..t..", "..t..", "..t..", ".ttt."],
+        2: [".ttt.", "t...t", "....t", "...t.", "..t..", ".t...", "ttttt"],
+        3: [".ttt.", "t...t", "....t", "..tt.", "....t", "t...t", ".ttt."],
+    ]
+
+    private static func step(_ place: Int, width w: Int, height h: Int) -> PixelArt {
+        // Seen a little from above: the top surface in the medal's color (where people
+        // stand), its front lip, then the stone face with the place on it.
+        var grid = Array(repeating: Array(repeating: Character("G"), count: w), count: h)
+        for y in 0..<h {
+            for x in 0..<w {
+                let edge = x == 0 || x == w - 1 || y == 0 || y == h - 1
+                grid[y][x] = edge ? "k"
+                    : y == 1 ? "w" : y <= 4 ? "t" : y == 5 ? "T" : y == 6 ? "k"
+                    : x == 1 ? "g" : x >= w - 3 ? "d" : y >= h - 3 ? "d" : "G"
+            }
+        }
+        // The number, with a dark drop shadow.
+        let glyph = digits[place] ?? []
+        let left = (w - 5) / 2, top = 8
+        for (dy, row) in glyph.enumerated() {
+            for (dx, c) in row.enumerated() where c == "t" {
+                if top + dy + 1 < h - 1, left + dx + 1 < w - 1 { grid[top + dy + 1][left + dx + 1] = "k" }
+            }
+        }
+        for (dy, row) in glyph.enumerated() {
+            for (dx, c) in row.enumerated() where c == "t" && top + dy < h - 1 { grid[top + dy][left + dx] = "t" }
+        }
+        return PixelArt(id: "podium-\(place)", rows: grid.map { String($0) })
+    }
+}
+
+/// The championship's MVP on the big screen: the Pokémon, its trainer, its knockouts.
+private struct MVPCard: View {
+    @EnvironmentObject var game: GameStore
+    let mvp: WorldsMVP
+    let path: String?
+    let reduced: Bool
+    @State private var loaded: String?
+
+    var body: some View {
+        VStack(spacing: 1) {
+            WorldsTag(text: "MVP", gold: true)
+            HeightSprite(path: path ?? loaded, height: 40, maxWidth: 62)
+                .frame(height: 42, alignment: .bottom)
+                .pokemonIdle(amplitude: 1, period: 1.6, enabled: !reduced)
+            Text(mvp.name.isEmpty ? "?" : mvp.name).font(.poke(9.5)).foregroundStyle(PokeUI.gold).pokeTextShadow().lineLimit(1)
+            Text("\(mvp.isYours ? "Yours" : mvp.trainerName) · \(mvp.kos) KO").font(.poke(7.5).monospacedDigit())
+                .foregroundStyle(.white).lineLimit(1)
+        }
+        .padding(.horizontal, 7).padding(.vertical, 4)
+        .frame(width: 92)
+        .background(RoundedRectangle(cornerRadius: 5).fill(Color(hex: 0x0E1430).opacity(0.88)))
+        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(PokeUI.gold, lineWidth: 1.5))
+        .allowsHitTesting(false)
+        .task(id: mvp.species) {
+            guard path == nil else { return }
+            loaded = await game.loadSpeciesSprite(mvp.species)
         }
     }
 }
