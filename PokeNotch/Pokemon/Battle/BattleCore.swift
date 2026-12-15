@@ -415,6 +415,8 @@ nonisolated struct BattleEngine: Sendable {
     private var rng: SeededGenerator
     /// How often the opponent picks its second-best move (0 = always optimal).
     private let opponentVariety: Double
+    /// The same for your side (a battle you only watch is fair to both).
+    private let playerVariety: Double
     /// Each side may Mega Evolve once per battle.
     private(set) var megaUsed: Set<BattleSide> = []
     /// The special mechanics each side may use, once each (Dynamax.swift): one on
@@ -432,10 +434,12 @@ nonisolated struct BattleEngine: Sendable {
     private(set) var awaitingPlayerReplacement = false
 
     init(player: [Combatant], opponent: [Combatant], seed: UInt64, opponentVariety: Double = BattleEngine.secondChoiceChance,
+         playerVariety: Double = BattleEngine.secondChoiceChance,
          mechanics: [BattleSide: Set<BattleMechanic>] = [.player: [.mega], .opponent: [.mega]], partnerID: String? = nil) {
         self.player = player
         self.opponent = opponent
         self.opponentVariety = opponentVariety
+        self.playerVariety = playerVariety
         self.mechanics = mechanics
         self.partnerID = partnerID
         self.rng = SeededGenerator(seed: seed)
@@ -705,7 +709,7 @@ nonisolated struct BattleEngine: Sendable {
                 .map { (move: $0, score: expectedDamage($0, side: side, user: me, foe: foe)) }
                 .sorted { $0.score != $1.score ? $0.score > $1.score : $0.move.id < $1.move.id }
             guard let best = maxMoves.first else { return me.moves.first ?? .struggle }
-            let variety = side == .player ? Self.secondChoiceChance : opponentVariety
+            let variety = side == .player ? playerVariety : opponentVariety
             if maxMoves.count > 1, maxMoves[1].score > 0, random() < variety { return maxMoves[1].move }
             return best.move
         }
@@ -715,7 +719,7 @@ nonisolated struct BattleEngine: Sendable {
         if let sleep = sleepMove(side, best: ranked.first?.score ?? 0) { return sleep }
         if let setup = setupMove(side, best: ranked.first?.score ?? 0) { return setup }
         guard let best = ranked.first else { return me.moves.first ?? .struggle }
-        let variety = side == .player ? Self.secondChoiceChance : opponentVariety
+        let variety = side == .player ? playerVariety : opponentVariety
         if ranked.count > 1, ranked[1].score > 0, random() < variety { return ranked[1].move }
         return best.move
     }

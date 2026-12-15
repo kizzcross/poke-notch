@@ -123,6 +123,9 @@ final class BattleSession: ObservableObject, Identifiable {
 
     /// Extra intro lines before "You are challenged by…" (League entrances).
     private let intro: [String]
+    /// A battle you only watch (the World Championship): the two trainers' names,
+    /// your side's first. Nobody waits for you to pick, and the text names both.
+    let watching: (left: String, right: String)?
 
     /// League battle (Elite Four / Champion)? Drives the special arena look.
     var isLeague: Bool { gym.title != "Gym Leader" && !gym.isTower }
@@ -133,10 +136,13 @@ final class BattleSession: ObservableObject, Identifiable {
 
     init(gym: Gym, player: [Combatant], opponent: [Combatant], seed: UInt64,
          opponentVariety: Double = BattleEngine.secondChoiceChance, intro: [String] = [],
-         mechanics: [BattleSide: Set<BattleMechanic>] = [.player: [.mega], .opponent: [.mega]], partnerID: String? = nil) {
+         mechanics: [BattleSide: Set<BattleMechanic>] = [.player: [.mega], .opponent: [.mega]], partnerID: String? = nil,
+         watching: (left: String, right: String)? = nil) {
         self.gym = gym
         self.intro = intro
+        self.watching = watching
         self.engine = BattleEngine(player: player, opponent: opponent, seed: seed, opponentVariety: opponentVariety,
+                                   playerVariety: watching == nil ? BattleEngine.secondChoiceChance : opponentVariety,
                                    mechanics: mechanics, partnerID: partnerID)
         for c in player + opponent {
             displayHP[c.id] = c.hpFraction
@@ -280,11 +286,19 @@ final class BattleSession: ObservableObject, Identifiable {
             // Long enough to type it out and read it.
             await pause(max(1900, 1000 + line.count * 34))
         }
-        message = "You are challenged by \(trainer)!"
-        await pause(1500)
-        if let o = active(.opponent) { message = "\(trainer) sent out \(o.name)!" }
-        await pause(1000)
-        if let p = active(.player) { message = "Go! \(p.name)!" }
+        if let stage = gym.stage, stage.isWild {
+            // No trainer: the Pokémon itself comes at you.
+            if let o = active(.opponent) { message = stage.wildLine(o.name) }
+            await pause(1500)
+        } else {
+            if watching == nil {
+                message = "You are challenged by \(trainer)!"
+                await pause(1500)
+            }
+            if let o = active(.opponent) { message = "\(trainer) sent out \(o.name)!" }
+            await pause(1000)
+        }
+        if let p = active(.player) { message = watching.map { "\($0.left) sent out \(p.name)!" } ?? "Go! \(p.name)!" }
         await pause(900)
         phase = .fighting
 
@@ -320,6 +334,8 @@ final class BattleSession: ObservableObject, Identifiable {
     /// After a faint (or U-turn): a queued switch goes in right away; otherwise the
     /// party menu opens and waits for a pick (the next in order goes after a while).
     private func chooseReplacement() async -> Int? {
+        // Watching: the trainer picks on their own.
+        guard watching == nil else { return nil }
         if let queued = pendingSwitch, engine.canSwitch(to: queued) {
             pendingSwitch = nil
             return queued
@@ -432,7 +448,11 @@ final class BattleSession: ObservableObject, Identifiable {
             outcome.badgePage = outcome.badgePage.map { $0 + 1 }
             outcome.expPage = 0
         }
-        message = won ? "You defeated \(trainer)!" : "You're out of usable Pokémon!"
+        if let watching {
+            message = "\(won ? watching.left : watching.right) won the battle!"
+        } else {
+            message = won ? "You defeated \(trainer)!" : "You're out of usable Pokémon!"
+        }
         withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .finished(won: won) }
     }
 
@@ -442,13 +462,16 @@ final class BattleSession: ObservableObject, Identifiable {
     private func who(_ side: BattleSide, _ index: Int, start: Bool = true) -> String {
         let team = engine.team(side)
         let name = team.indices.contains(index) ? team[index].name : "?"
+        // Watching: "Cynthia's Garchomp", "Lance's Dragonite".
+        if let watching { return "\(side == .player ? watching.left : watching.right)'s \(name)" }
         guard side == .opponent else { return name }
         return (start ? "The foe's " : "the foe's ") + name
     }
 
     /// "Your team" / "The foe's team".
     private func teamName(_ side: BattleSide, start: Bool = true) -> String {
-        side == .player ? (start ? "Your team" : "your team") : (start ? "The foe's team" : "the foe's team")
+        if let watching { return "\(side == .player ? watching.left : watching.right)'s team" }
+        return side == .player ? (start ? "Your team" : "your team") : (start ? "The foe's team" : "the foe's team")
     }
 
     /// Dynamax: the trainer's band overflows, red energy surges up, the Pokémon grows
@@ -461,7 +484,7 @@ final class BattleSession: ObservableObject, Identifiable {
             await say(line, max(1900, 1000 + line.count * 34))
         }
         message = side == .player
-            ? "Your Dynamax Band is overflowing with energy!"
+            ? (watching.map { "\($0.left)'s Dynamax Band is overflowing with energy!" } ?? "Your Dynamax Band is overflowing with energy!")
             : "\(gym.leader)'s Dynamax Band is overflowing with energy!"
         let scene = DynamaxScene(start: Date(), side: side, reduced: reduceMotion)
         dynamaxScene = scene
@@ -478,7 +501,8 @@ final class BattleSession: ObservableObject, Identifiable {
     private func playZPower(_ side: BattleSide, _ index: Int) async {
         guard engine.team(side).indices.contains(index) else { return }
         zSpent.insert(side)
-        message = side == .player ? "Your Z-Ring is shining!" : "\(gym.leader)'s Z-Ring is shining!"
+        message = side == .player ? (watching.map { "\($0.left)'s Z-Ring is shining!" } ?? "Your Z-Ring is shining!")
+            : "\(gym.leader)'s Z-Ring is shining!"
         let scene = ZPowerScene(start: Date(), side: side, type: zTypes[side] ?? "normal", reduced: reduceMotion)
         zPowerScene = scene
         let speed = scene.reduced ? 2.0 : 1.0
@@ -738,7 +762,8 @@ final class BattleSession: ObservableObject, Identifiable {
 
         case let .recall(side, index):
             let name = engine.team(side)[index].name
-            message = side == .player ? "\(name), come back!" : "\(trainer) withdrew \(name)!"
+            message = side == .player ? (watching.map { "\($0.left) withdrew \(name)!" } ?? "\(name), come back!")
+                : "\(trainer) withdrew \(name)!"
             offField.remove(side)
             giants.remove(engine.team(side)[index].id)
             withAnimation(.easeIn(duration: 0.35)) { recalling = side }
@@ -751,7 +776,8 @@ final class BattleSession: ObservableObject, Identifiable {
                 shownIndex[side] = index
             }
             let name = engine.team(side)[index].name
-            await say(side == .player ? "Go! \(name)!" : "\(trainer) sent out \(name)!", 900)
+            await say(side == .player ? (watching.map { "\($0.left) sent out \(name)!" } ?? "Go! \(name)!")
+                                      : "\(trainer) sent out \(name)!", 900)
 
         case let .dragged(side, index):
             withAnimation(.spring(response: 0.45, dampingFraction: 0.65)) {
@@ -763,7 +789,7 @@ final class BattleSession: ObservableObject, Identifiable {
 
         case let .megaEvolve(side, index, from, into):
             message = side == .player
-                ? "\(from) is reacting to your Mega Ring!"
+                ? (watching.map { "\($0.left)'s \(from) is reacting to the Key Stone!" } ?? "\(from) is reacting to your Mega Ring!")
                 : "\(gym.leader)'s \(from) is reacting to the Key Stone!"
             // The whole sequence plays (MegaEvolutionFX); the sprite changes at the burst.
             let scene = MegaScene(start: Date(), reduced: reduceMotion)

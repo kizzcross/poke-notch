@@ -227,6 +227,8 @@ nonisolated struct Gym: Identifiable, Sendable, Equatable {
     var isTower = false
     /// The battle background to use instead of the type's (Showdown art path).
     var scenery: String? = nil
+    /// Not a gym: a town under attack, a Pokémon out of control, Worlds (BattleStage).
+    var stage: BattleStage? = nil
 
     /// Unique id, e.g. "kanto-brock".
     var id: String {

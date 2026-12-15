@@ -517,7 +517,7 @@ extension GameStore {
 
     func closeBattle() {
         // Back from the battle: the partner shows how it went.
-        if case .finished(let won) = battle?.phase {
+        if case .finished(let won) = battle?.phase, battle?.watching == nil {
             react(won ? .joy : .sad, duration: PartnerReaction.longDuration)
         }
         battle?.cancel()

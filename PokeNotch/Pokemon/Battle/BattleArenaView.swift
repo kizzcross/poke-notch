@@ -120,6 +120,14 @@ struct BattleArenaView: View {
                 ZPowerEffect(scene: session.zPowerScene, layer: .behind, stage: stage)
                     .frame(width: w, height: h)
 
+                // A town under attack, a Pokémon out of control, the Worlds stadium.
+                if let stage = session.gym.stage {
+                    BattleStageLayer(stage: stage, opponent: CGPoint(x: w * 0.74, y: h * 0.36), reduced: reduceMotion)
+                        .frame(width: w, height: h)
+                    BattleStagePlate(stage: stage)
+                        .padding(.top, 7).padding(.trailing, 8)
+                        .frame(width: w, height: h, alignment: .topTrailing)
+                }
                 if session.isChampion {
                     ChampionAura().position(x: w * 0.74, y: h * 0.4)
                 }
@@ -317,7 +325,8 @@ struct BattleArenaView: View {
                         .shadow(color: DSBattleColors.textShadow, radius: 0, x: 1, y: 1)
                 }
             }
-            if side == .player, let c {
+            // Not when you only watch: it's someone else's Pokémon.
+            if side == .player, session.watching == nil, let c {
                 DSExpBar(fraction: session.shownEXP(c) ?? expByID[c.id] ?? 0)
             }
         }
@@ -391,6 +400,14 @@ struct BattleArenaView: View {
                         .buttonStyle(.gameSecondary(compact: true))
                         .help("Back to the battle")
                 }
+            } else if session.phase == .fighting, session.watching != nil {
+                // Only watching: speed it up, or go (the battle is decided later).
+                Button("Skip") { session.skip() }
+                    .buttonStyle(.gameSecondary(compact: true))
+                    .help("Fast-forward to the end of the battle")
+                Button("Leave") { game.closeBattle() }
+                    .buttonStyle(.game(PokeGameColors.run, compact: true))
+                    .help("Stop watching. The battle's result comes in with the rest of the round.")
             } else if session.phase == .fighting {
                 Button("Pokémon") { showParty.toggle() }
                     .buttonStyle(.game(PokeGameColors.pokemon, compact: true))
