@@ -62,12 +62,12 @@
 - **Kyurem becomes Black or White Kyurem.** The Bag holds the Key Items that fuse Pokémon and change their form: Kyurem, Necrozma, Calyrex, Giratina, Rotom, Arceus and 16 more. Each item has its own place in the game, and the Bag tells you where.
 - **A gym you build yourself.** Wins pay prize money. Spend it on a battle court, stands, a training hall, gym trainers, a healing room and a candy garden, and watch your gym fill up on screen. Move to a new region and you start from zero, but your stars come with you.
 - **Protect your region.** A Gym Leader keeps their region safe. People come to your gym asking for help: Team Rocket took over a street, a red Gyarados is raging in the Lake of Rage, a giant Drednaw is out of control in the Wild Area. Go and battle, and the town is saved. Every region has its own evil team, with its grunts, admins and boss, and a plan they carry out step by step until you stop it.
-- **A World Championship every month, in a new city.** The 16 best trainers in the world, one knockout bracket, and your rivals are invited. It opens on the notch with all sixteen walking out under the lights of Wyndon Stadium or Lumiose City. Reach the top 16 of the world ranking and you're in. If you aren't, you watch the battles from the stands, and the ones you watch are decided right in front of you. Win the final and the trophy goes on display in your gym.
+- **A World Championship every month, in a new city.** Sixteen trainers, one knockout bracket, and your rivals are invited. It opens on the notch with all sixteen walking out under the lights of Wyndon Stadium or Lumiose City. Every battle is on TV, with a live score, a crowd and an announcer. Before each round you pick who you think will win the other battles, and the World Champion lifts the trophy on a podium with the host region's Professor. Then the next race starts from zero, like after a big esports major: every League win earns points, the top 8 go straight to the next one, and the next 16 fight for the last 8 places in a qualifier. After every World Championship you get the stats and the MVP, and every trainer in the race has a profile that changes every day.
 - **Battle your friends with a message.** Copy your code, send it by any chat, and your whole team walks into your friend's gym. No accounts, no servers.
 - **A picture of your gym to show off.** You, your team and everything you built, in one click.
 - **Your game is backed up every day.** PokeNotch keeps a copy of each of the last 7 days on your Mac, and one click brings any of them back.
 - **One-click updates.** When a new version is out, the notch tells you. Click, and you're on it with your save untouched.
-- **A Trainer Card like the DS one.** It changes colour as you earn stars, or you can give it your own look, like in Black and White: pick from 16 colours and 5 patterns. Bronze, Silver and Gold still have to be earned with stars. Flip it over to see your records: your Hall of Fame debut, your League rank and wins, your best Battle Tower streak, and how many Mythicals, legends, shinies and key items you have. Your whole party stands on the back too. Flip it once more to meet your Pokémon: your first one and how many days you've been together, your best friend, the one you've trained the most and your latest catch. It also shows your totals since you started. One more flip opens your badge case with all 64 badges from every region, and the ones you haven't earned yet are greyed out. It saves as an image you can share, with all of it on it.
+- **A Trainer Card like the DS one.** It changes colour as you earn stars, or you can give it your own look, like in Black and White: pick from 16 colours and 5 patterns. Bronze, Silver and Gold still have to be earned with stars. Every world title you win puts a trophy on the front. Flip it over to see your records: your Hall of Fame debut, your League rank and wins, your world titles and MVPs, your best Battle Tower streak, and how many Mythicals, legends, shinies and key items you have. Your whole party stands on the back too. Flip it once more to meet your Pokémon: your first one and how many days you've been together, your best friend, the one you've trained the most and your latest catch, or your World Championship MVP if you have one. It also shows your totals since you started. One more flip opens your badge case with all 64 badges from every region, and the ones you haven't earned yet are greyed out. It saves as an image you can share, with all of it on it.
 - **The PokéGear.** A music player for whatever is playing (Music, Spotify, browsers) with a tuning dial, an equalizer, and your party dancing along the bottom. Press Back to go to the main menu while the music keeps playing, and pick Radio in the menu to come back.
 - **The PokéDock.** A full dock replacement with magnification, launch bounce, drag-to-reorder and resizing. It has 14 looks, from Liquid Glass and frosted to Poké Ball and Master Ball, and it hides the macOS Dock if you want.
 - **31 Pokétch apps.** These are dock widgets redrawn as Pokétch apps. Pin any of them to the dock as a live tile.
@@ -589,31 +589,69 @@ You're not only a trainer anymore. As a member of the League, keeping your regio
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/worlds-opening.png" alt="The opening ceremony: the sixteen trainers walk out under the lights of Wyndon Stadium"></td>
-    <td width="50%"><img src="docs/screenshots/worlds-final.png" alt="The final in Lumiose City: Blue and Lance face each other across the trophy"></td>
+    <td width="50%"><img src="docs/screenshots/worlds-broadcast.png" alt="A quarterfinal on TV: the score bug says Geeta 6, Blue 5, and the crowd is in front of the field"></td>
   </tr>
   <tr>
     <td align="center"><b>The opening:</b> the sixteen walk out under the spotlights, the crowd in front and camera flashes in the stands.</td>
+    <td align="center"><b>On TV:</b> every battle has a live score, a crowd that cheers, and an announcer for the big moments.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/worlds-picks.png" alt="The bracket with your picks: right ones get a tick, wrong ones a cross"></td>
+    <td width="50%"><img src="docs/screenshots/worlds-final.png" alt="The final in Lumiose City: Blue and Lance face each other across the trophy"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Your picks:</b> say who wins each battle before it starts. Get them right and you win candy and prize money.</td>
     <td align="center"><b>The final:</b> two trainers and their aces, face to face across the trophy. Watch it, and you see who wins.</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/notch-worlds.png" alt="The World Championship bracket, with your semifinal in the middle"></td>
-    <td width="50%"><img src="docs/screenshots/worlds-crowned.png" alt="Lance is the new World Champion, with the trophy and confetti"></td>
+    <td width="50%"><img src="docs/screenshots/worlds-crowned.png" alt="Diantha on the top step of the podium with the trophy, Professor Sada beside it, and the MVP Gardevoir on the big screen"></td>
   </tr>
   <tr>
     <td align="center"><b>The bracket:</b> sixteen trainers, four rounds. Your battle is always in the middle.</td>
-    <td align="center"><b>The new World Champion:</b> in the spotlight with the trophy, while the runner-up looks on.</td>
+    <td align="center"><b>The podium:</b> gold, silver and bronze, the host region's Professor hands over the trophy, and the MVP goes up on the big screen.</td>
   </tr>
 </table>
 
-Every month, from the 21st to the 28th, the 16 best trainers of the world ranking meet in a knockout. Cynthia, Leon, Blue, Iris: they all want it too. And every month it's played somewhere else: Wyndon Stadium, Lumiose City, Sootopolis City, Castelia City, the Indigo Plateau or Mesagoza.
+Every month, from the 21st to the 28th, sixteen trainers meet in a knockout. Cynthia, Leon, Blue, Iris: they all want it too. And every month it's played somewhere else: Wyndon Stadium, Lumiose City, Sootopolis City, Castelia City, the Indigo Plateau or Mesagoza.
 
-- **The big moments open on the notch.** The opening ceremony, your own battle, the final and the new World Champion. The announcer calls it all, and the city's name is on the arena while you battle.
-- **You have to earn your place.** Only the top 16 of the world ranking play. If you aren't there yet, you're in the stands, and the Worlds page shows who you need to pass.
+- **The big moments open on the notch.** The opening ceremony, your own battle, the final and the new World Champion. The city's name is on the arena while you battle.
+- **Every battle is on TV.** The score bug shows how many Pokémon each trainer has left, the crowd cheers when someone goes down, and the announcer speaks up for a comeback or the last Pokémon standing.
 - **Watch the battles live.** While a round is on, pick any battle on the Worlds page and watch it. The two trainers fight it out in front of you with their own special moves, and whoever wins goes through. The ones nobody watches are decided on the round's second day.
+- **Pick your winners.** Before each round, say who you think will win the other battles. Every right pick pays, and a perfect bracket earns a crystal trophy for your gym.
+- **A real podium.** The champion on the top step with the trophy, silver and bronze beside them, and the host region's Professor to hand it over. Win it, and it's you up there with your partner.
 - **Upsets make the news.** When a low seed knocks out a favourite, everyone in the League hears about it.
 - **Your rivals are invited.** Up to two of the rivals you know best get a place, so the final could be against someone who remembers every fight you've had.
 - **Neutral ground.** Your gym gives you no bonus here. Each round lasts two days, the opponents get stronger, and if you can't make it your team fights on its own.
-- **The biggest prize there is.** A world title goes on your record forever, with prize money, candy and a lot of fame.
+- **The biggest prize there is.** A world title goes on your record forever, with prize money, candy and a lot of fame. Your Trainer Card shows a trophy for each one.
+
+#### After the World Championship
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/worlds-race.png" alt="The race to the January World Championship: you are 9th with 373 points, just behind Lucian"></td>
+    <td width="50%"><img src="docs/screenshots/worlds-qualifier.png" alt="The World Qualifier: sixteen trainers, your battle against Koga in round two"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>The race:</b> every League win earns points. The top 8 go straight to the next World Championship.</td>
+    <td align="center"><b>The qualifier:</b> the next 16 fight for 8 places. Three wins and you're in, three losses and you're out.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/worlds-stats.png" alt="The stats of the December World Championship: Diantha's Gardevoir is the MVP with 13 knockouts"></td>
+    <td width="50%"><img src="docs/screenshots/worlds-profile.png" alt="Diantha's profile: World Champion, 3rd in the race and up 3 today, her points this month, her form and her team"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>The stats:</b> the MVP, the most knockouts, the cleanest win, the biggest upset and how your picks went.</td>
+    <td align="center"><b>A profile for everyone:</b> their place in the race, how they did today, their form, their team and their history.</td>
+  </tr>
+</table>
+
+A world title isn't the end. Like after a big esports major, the next race starts the day after the final, and everyone starts from zero.
+
+- **The race to Worlds.** Every League win earns points: 5 for a normal challenger, 15 for a strong one, a rival, a title challenger or an evil team, 20 to keep your seat and 25 for a promotion. The other trainers win their battles too, every day, so the race moves even while you're away. Your LP and rank don't change.
+- **Straight in, or through the qualifier.** On the 14th the race closes. The top 8 go straight to the World Championship. Places 9 to 24 play the World Qualifier, five rounds from the 14th to the 18th, each one against someone with a record like yours. Three wins and you're in. Can't make it on the day? Your team fights on its own.
+- **Stats and an MVP.** When the champion is crowned, every battle has its box score: who knocked out whom. The MVP is the champion's best Pokémon, and if it's yours, it goes on your Trainer Card with the month it won.
+- **Profiles that live.** Open any trainer from the race, the qualifier or the bracket to see their profile: their place, how far they moved today, their points this month, their last results, their team, their titles and MVPs, and what they have to say about it all.
 
 #### Battle your friends
 
