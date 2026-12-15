@@ -55,6 +55,8 @@ private struct WorldsWaiting: View {
             Text("Starts \(WorldsRules.wait(until: start, now: now)), on \(WorldsRules.day(start))")
                 .font(.poke(8.5)).foregroundStyle(PokeUI.dim).lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.top, 1)
+            Text("Hosted by \(WorldsShow.venue(WorldsRules.editionID(start)).name)")
+                .font(.poke(8.5)).foregroundStyle(PokeUI.gold).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 2)
             HStack(alignment: .bottom, spacing: 5) {
                 TrainerSprite(id: game.trainerSpriteID, size: 52)
@@ -248,27 +250,46 @@ private struct BracketSide: View {
 
 private struct WorldsCenter: View {
     @EnvironmentObject var game: GameStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let region: GymRegion
     let edition: WorldsEdition
     let now: Date
 
     var body: some View {
         VStack(spacing: 2) {
-            Text("World Championship").font(.poke(11)).foregroundStyle(PokeUI.text).pokeTextShadow()
-                .fixedSize()
-            Text(subtitle).font(.poke(8.5)).foregroundStyle(PokeUI.dim).fixedSize()
+            banner
             Spacer(minLength: 0)
             content
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 6).padding(.vertical, 6)
+        .padding(.bottom, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .pokeWindow()
     }
 
+    /// The host city at night, flashes going off.
+    private var banner: some View {
+        let venue = WorldsShow.venue(edition.id)
+        return ZStack {
+            DSBackdrop(art: venue.art, focus: venue.focus)
+                .colorMultiply(Color(hex: 0x6E7ACC))
+                .brightness(-0.12)
+            StadiumFlashes(final: edition.round == .final || edition.isOver, reduced: reduceMotion)
+            VStack(spacing: 0) {
+                Text("World Championship").font(.poke(11)).foregroundStyle(PokeUI.gold).pokeTextShadow()
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                Text(subtitle).font(.poke(8.5)).foregroundStyle(.white).pokeTextShadow()
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }
+        .frame(height: 36)
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 6, topTrailingRadius: 6))
+        .help("This month's World Championship is played in \(venue.name)")
+    }
+
     private var subtitle: String {
-        let month = WorldsRules.name(edition.id)
-        return edition.round.map { "\(month) · \($0.name)" } ?? month
+        let place = WorldsShow.venue(edition.id).city
+        return edition.round.map { "\(place) · \($0.name)" } ?? "\(place) · \(WorldsRules.name(edition.id))"
     }
 
     @ViewBuilder
@@ -277,6 +298,8 @@ private struct WorldsCenter: View {
             champ(champion)
         } else if let match = edition.yourMatch, let foe = match.foe {
             versus(match, foe)
+        } else if !game.watchableWorlds(now: now).isEmpty {
+            WorldsLive(edition: edition, now: now)
         } else {
             status
         }
@@ -355,5 +378,69 @@ private struct WorldsCenter: View {
     private var yourEnd: String {
         if let loss = edition.yourLoss, let foe = loss.foe { return "\(foe.name) beat you in the \(loss.round.match)." }
         return "Only the top \(WorldsRules.size) of the world ranking play. Climb for the next one!"
+    }
+}
+
+// MARK: - Watching
+
+/// The others' battles of the round that's on: pick one and watch it. Whoever
+/// wins in front of you goes through.
+private struct WorldsLive: View {
+    @EnvironmentObject var game: GameStore
+    let edition: WorldsEdition
+    let now: Date
+    @State private var index: Int?
+
+    var body: some View {
+        let matches = game.watchableWorlds(now: now)
+        let featured = game.featuredWorlds(now: now).flatMap { f in matches.firstIndex(of: f) } ?? 0
+        let i = min(index ?? featured, matches.count - 1)
+        let match = matches[i]
+        let block = game.watchBlockReason(match, now: now)
+        VStack(spacing: 3) {
+            HStack(spacing: 4) {
+                Rectangle().fill(PokeGameColors.fight).frame(width: 4, height: 4)
+                Text(matches.count == 1 ? "LIVE NOW" : "LIVE NOW · \(i + 1) OF \(matches.count)")
+                    .font(.poke(8)).tracking(0.5).foregroundStyle(PokeGameColors.fight)
+            }
+            HStack(alignment: .bottom, spacing: 2) {
+                side(match.a, flipped: false)
+                Text("VS").font(.poke(11)).foregroundStyle(PokeUI.red).pokeTextShadow().padding(.bottom, 20)
+                side(match.b, flipped: true)
+            }
+            HStack(spacing: 4) {
+                if matches.count > 1 {
+                    Button("<") { index = (i + matches.count - 1) % matches.count }
+                        .buttonStyle(.gameSecondary(compact: true))
+                        .help("The battle before")
+                }
+                Button("Watch") { Task { await game.watchWorldsMatch(match) } }
+                    .buttonStyle(.game(PokeGameColors.fight, compact: true))
+                    .disabled(block != nil)
+                    .help(block ?? "Watch \(match.a.name) and \(match.b.name) battle. The winner goes through.")
+                if matches.count > 1 {
+                    Button(">") { index = (i + 1) % matches.count }
+                        .buttonStyle(.gameSecondary(compact: true))
+                        .help("The next battle")
+                }
+            }
+            if let round = edition.round {
+                Text("The ones nobody watches are decided on \(WorldsRules.day(WorldsRules.results(edition.id, round))).")
+                    .font(.poke(8)).foregroundStyle(PokeUI.dim).multilineTextAlignment(.center)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 6)
+            }
+        }
+    }
+
+    private func side(_ e: WorldsEntrant, flipped: Bool) -> some View {
+        VStack(spacing: 0) {
+            TrainerSprite(id: e.sprite, size: 40, flipped: flipped)
+            Text(e.name).font(.poke(9)).foregroundStyle(e.isRival ? RivalColors.tag : PokeUI.text)
+                .lineLimit(1).minimumScaleFactor(0.6)
+            Text("#\(edition.seedNumber(e.id))").font(.poke(8).monospacedDigit()).foregroundStyle(PokeUI.dim)
+        }
+        .frame(width: 66)
+        .help("\(e.name), \(e.title)")
     }
 }

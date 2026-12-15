@@ -32,7 +32,7 @@ extension GameStore {
         return WorldsRules.foe(e, rival: rival(e.id), round: match.round, teamLevel: leagueTeamLevel(), lastSpeciesID: last)
     }
 
-    private func updateWorlds(_ change: (inout WorldsState) -> Void) {
+    func updateWorlds(_ change: (inout WorldsState) -> Void) {
         extras.update { change(&$0.leagueNetwork.worlds) }
         objectWillChange.send()
     }
@@ -45,7 +45,8 @@ extension GameStore {
 
     /// Cheap: compares dates. The bracket is drawn once a month.
     func worldsTick(now: Date = Date()) {
-        guard let region = leagueCareer, regionLeague(region).isFounded, !worldsTickInFlight else { return }
+        // A battle you're watching is decided when it ends.
+        guard let region = leagueCareer, regionLeague(region).isFounded, !worldsTickInFlight, battle?.watching == nil else { return }
         if let edition = worlds {
             if !edition.isOver, !playWorlds(edition, region: region, now: now) { return }
             if let played = worlds, played.isOver { closeWorlds(played, region: region, now: now) }
@@ -59,7 +60,8 @@ extension GameStore {
         let id = WorldsRules.editionID(now)
         let edition = WorldsEdition(id: id, seed: Int.random(in: 1...Int(Int32.max)), entrants: field)
         updateWorlds { $0.current = edition }
-        addNews(region, "The World Championship of \(WorldsRules.name(id)) has begun.", personal: edition.youPlay, now: now)
+        addNews(region, "The World Championship of \(WorldsRules.name(id)) has begun in \(WorldsShow.venue(id).name).",
+                personal: edition.youPlay, now: now)
         playWorlds(edition, region: region, now: now)
     }
 
@@ -72,7 +74,7 @@ extension GameStore {
                 guard now >= WorldsRules.closes(edition.id, round) else {
                     announceWorlds(match, edition: edition, region: region, now: now)
                     if now < WorldsRules.results(edition.id, round) { return true }
-                    playOthers(edition, round)
+                    playOthers(edition, round, now: now)
                     return true
                 }
                 // You were away: your team fights on its own.
@@ -89,7 +91,7 @@ extension GameStore {
             // The others play once you have, or on the second day.
             let youFought = edition.matches(round).contains(where: \.hasYou)
             guard youFought || now >= WorldsRules.results(edition.id, round) else { return true }
-            playOthers(edition, round)
+            playOthers(edition, round, now: now)
             guard let after = worlds else { return true }
             guard after != edition else { return true }
             edition = after
@@ -97,14 +99,10 @@ extension GameStore {
         return true
     }
 
-    private func playOthers(_ edition: WorldsEdition, _ round: WorldsRound) {
+    private func playOthers(_ edition: WorldsEdition, _ round: WorldsRound, now: Date) {
         for match in edition.matches(round) where match.winner == nil && !match.hasYou {
-            let winner = WorldsRules.winner(match, seed: edition.seed)
-            decide(match, winner: winner)
-            // A rival's own record.
-            for e in [match.a, match.b] where e.isRival {
-                updateRival(e.id) { if e.id == winner { $0.careerWins += 1 } else { $0.careerLosses += 1 } }
-            }
+            decideWorlds(match, winner: WorldsRules.winner(match, seed: edition.seed), edition: edition, region: leagueCareer,
+                         now: now)
         }
     }
 
@@ -140,7 +138,7 @@ extension GameStore {
         var players: [Combatant] = []
         for mon in teamMembers() { players.append(await combatant(for: mon)) }
         var opponents: [Combatant] = []
-        for (i, m) in foe.team.enumerated() { opponents.append(await combatant(for: m, training: foe.training, id: "worlds-\(i)")) }
+        for (i, m) in foe.team.enumerated() { opponents.append(await foeCombatant(for: m, training: foe.training, id: "worlds-\(i)")) }
         // League members bring their own special move.
         let home = DynamaxRules.region(ofNPC: foe.npcID)
         var theirs: BattleMechanic?
@@ -151,9 +149,11 @@ extension GameStore {
         guard battle == nil, !players.isEmpty, !opponents.isEmpty, worldsMatch(now: now) == match else { return }
         extras.update { $0.seenSpecies.formUnion(foe.team.map(\.species)) }
 
+        let venue = WorldsShow.venue(edition.id)
         let arena = Gym(region: region, leader: foe.name, type: gym.type, badge: "", aceLevel: 0, roster: foe.team.map(\.species),
-                        title: foe.title, fixedLevel: foe.level, isTower: true, scenery: EliteRoomLook.arena.art)
-        var intro = ["World Championship of \(WorldsRules.name(edition.id)): the \(match.round == .final ? "final" : match.round.match)!"]
+                        title: foe.title, fixedLevel: foe.level, isTower: true, scenery: venue.art,
+                        stage: .worlds(round: match.round.name, venue: venue.city, final: match.round == .final))
+        var intro = [WorldsShow.battleIntro(match, edition: edition, venue: venue)]
         if let rival = rival(foe.rivalID) {
             intro += RivalVoice.intro(rival, rivalContext(region)).pages.map { "\(rival.name): \($0)" }
         } else {
@@ -176,9 +176,9 @@ extension GameStore {
         session.start()
     }
 
-    /// A trained opponent.
-    private func combatant(for m: FoeMon, training: Double, id: String) async -> Combatant {
-        let resolved = try? await repository.resolve(idOrName: String(m.species), shiny: false)
+    /// A trained opponent (a shiny one: the red Gyarados of the Lake of Rage).
+    func foeCombatant(for m: FoeMon, training: Double, id: String, shiny: Bool = false) async -> Combatant {
+        let resolved = try? await repository.resolve(idOrName: String(m.species), shiny: shiny)
         let pokemonID = resolved?.pokemonID ?? m.species
         let types = resolved?.types ?? LeaguePool.types(of: m.species) ?? ["normal"]
         let base = await baseStats(pokemonID: pokemonID)

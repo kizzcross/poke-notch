@@ -103,6 +103,8 @@ nonisolated struct WorldsEdition: Codable, Sendable, Equatable, Identifiable {
     var winners: [[String]]
     /// The last round of yours you were told about (−1 = none).
     var announced = -1
+    /// The big moments already shown on the notch (WorldsMoment.key).
+    var seen: Set<String> = []
 
     init(id: String, seed: Int, entrants: [WorldsEntrant]) {
         self.id = id; self.seed = seed; self.entrants = entrants
@@ -123,6 +125,7 @@ nonisolated struct WorldsEdition: Codable, Sendable, Equatable, Identifiable {
             }
         }
         announced = c.value(.announced, or: -1)
+        seen = c.value(.seen, or: [])
         guard entrants.count == WorldsRules.size, known.count == WorldsRules.size else {
             throw DecodingError.dataCorruptedError(forKey: .entrants, in: c, debugDescription: "not sixteen trainers")
         }

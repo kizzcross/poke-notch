@@ -1,0 +1,196 @@
+//
+//  GameStore+WorldsShow.swift
+//  PokeNotch
+//
+//  The World Championship's show (WorldsShow.swift): the big moments on the notch,
+//  and the battles of the others, which you can watch while their round is on.
+//  Watching decides the battle: the trainers fight it out in front of you.
+//
+
+import Combine
+import Foundation
+
+extension GameStore {
+    /// This month's city.
+    var worldsVenue: WorldsVenue? { worlds.map { WorldsShow.venue($0.id) } }
+
+    // MARK: - The moments
+
+    /// The moment the notch shows now (nil: none).
+    func pendingWorldsMoment(now: Date = Date()) -> WorldsMoment? {
+        guard leagueCareer != nil, let edition = worlds else { return nil }
+        return WorldsShow.moment(edition, now: now, yourMatch: worldsMatch(now: now))
+    }
+
+    /// Shown: it won't open again.
+    func markWorldsMoment(_ moment: WorldsMoment) {
+        updateWorlds { s in
+            s.current?.seen.insert(moment.key)
+            // After the crowning, nothing earlier is worth showing.
+            if moment == .crowned { s.current?.seen.formUnion(["opening", "final"]) }
+        }
+    }
+
+    /// What the scene of a moment draws and says.
+    func worldsMomentInfo(_ moment: WorldsMoment, now: Date = Date()) -> WorldsMomentInfo? {
+        guard let edition = worlds else { return nil }
+        let venue = WorldsShow.venue(edition.id)
+        let you = edition.entrant(WorldsEntrant.you)
+        var pages: [String] = []
+        var left: WorldsEntrant?, right: WorldsEntrant?
+        switch moment {
+        case .opening:
+            let first = edition.matches(.sixteen).first { $0.hasYou }?.foe
+            let position = edition.youPlay ? nil : worldRows().first(where: \.isPlayer)?.position
+            pages = WorldsShow.openingPages(edition, venue: venue, yourPosition: position, yourFirst: first)
+        case let .yourMatch(match):
+            let foe = worldsFoe(match)
+            pages = WorldsShow.matchPages(match, edition: edition, venue: venue, foeLine: foe.map { "\($0.name): \($0.line)" })
+            left = you; right = match.foe
+        case let .final(match):
+            pages = WorldsShow.finalPages(match, edition: edition, venue: venue)
+            left = match.a; right = match.b
+        case .crowned:
+            pages = WorldsShow.crownedPages(edition, venue: venue, nextStart: WorldsRules.nextStart(after: now))
+            let final = edition.matches(.final).first
+            left = edition.champion
+            right = final.flatMap { $0.a.id == edition.champion?.id ? $0.b : $0.a }
+        }
+        return WorldsMomentInfo(moment: moment, edition: edition, venue: venue, pages: pages, left: left, right: right,
+                                you: trainerSpriteID, partnerPath: activePokemon()?.spriteLocalPath,
+                                youPlay: edition.youPlay)
+    }
+
+    /// A trainer's best Pokémon (their last), to stand beside them.
+    func worldsAceSprite(_ e: WorldsEntrant) async -> String? {
+        if e.isYou { return activePokemon()?.spriteLocalPath }
+        let species: Int?
+        if e.isRival, let c = RivalCast.character(e.id) {
+            let last = PokemonPool(maxGeneration: xp.gameSettings().maxGeneration).lastSpeciesID
+            species = RivalRules.team(c, size: LeagueBalance.teamSize, lastSpeciesID: last).last
+        } else if let region = GymRegion(rawValue: e.region) {
+            species = LeagueHierarchy.npc(e.id, in: region)?.roster.last
+        } else {
+            species = nil
+        }
+        guard let species else { return nil }
+        return (try? await repository.resolve(idOrName: String(species), shiny: false))?.spriteLocalPath
+    }
+
+    // MARK: - Watching
+
+    /// The others' battles of the round that's on, still to be fought.
+    func watchableWorlds(now: Date = Date()) -> [WorldsMatch] {
+        guard leagueCareer != nil, let edition = worlds, let round = edition.round,
+              now >= WorldsRules.opens(edition.id, round) else { return [] }
+        return edition.matches(round).filter { $0.winner == nil && !$0.hasYou }
+    }
+
+    /// The one to watch: the final, a rival's, then the best seeds'.
+    func featuredWorlds(now: Date = Date()) -> WorldsMatch? {
+        guard let edition = worlds else { return nil }
+        return watchableWorlds(now: now).min { a, b in
+            let ra = a.a.isRival || a.b.isRival, rb = b.a.isRival || b.b.isRival
+            if ra != rb { return ra }
+            return edition.seedNumber(a.a.id) + edition.seedNumber(a.b.id) < edition.seedNumber(b.a.id) + edition.seedNumber(b.b.id)
+        }
+    }
+
+    /// Why you can't watch now (nil: you can).
+    func watchBlockReason(_ match: WorldsMatch, now: Date = Date()) -> String? {
+        if battle != nil { return "Finish the battle first" }
+        if isBusy { return "Wait a moment" }
+        guard watchableWorlds(now: now).contains(match) else { return "This battle is over" }
+        return nil
+    }
+
+    /// Watch two others battle: the trainers fight on their own, and whoever wins goes through.
+    func watchWorldsMatch(_ match: WorldsMatch, now: Date = Date()) async {
+        guard let region = leagueCareer, let edition = worlds, watchBlockReason(match, now: now) == nil else { return }
+        let last = PokemonPool(maxGeneration: xp.gameSettings().maxGeneration).lastSpeciesID
+        let level = leagueTeamLevel()
+        guard let foeA = WorldsRules.foe(match.a, rival: rival(match.a.id), round: match.round, teamLevel: level, lastSpeciesID: last),
+              let foeB = WorldsRules.foe(match.b, rival: rival(match.b.id), round: match.round, teamLevel: level, lastSpeciesID: last)
+        else { return }
+        isBusy = true
+        defer { isBusy = false }
+        // Both at the same level: it's the trainers who make the difference.
+        let fair = max(foeA.level, foeB.level)
+        var left: [Combatant] = [], right: [Combatant] = []
+        for (i, m) in foeA.team.enumerated() {
+            left.append(await foeCombatant(for: FoeMon(species: m.species, level: fair), training: foeA.training, id: "watch-a\(i)"))
+        }
+        for (i, m) in foeB.team.enumerated() {
+            right.append(await foeCombatant(for: FoeMon(species: m.species, level: fair), training: foeB.training, id: "watch-b\(i)"))
+        }
+        let mechA = await watchMechanic(for: &left, foe: foeA)
+        let mechB = await watchMechanic(for: &right, foe: foeB)
+        guard battle == nil, watchableWorlds(now: now).contains(match), !left.isEmpty, !right.isEmpty else { return }
+        extras.update { $0.seenSpecies.formUnion(foeA.team.map(\.species) + foeB.team.map(\.species)) }
+
+        let venue = WorldsShow.venue(edition.id)
+        let type = foeB.npcID.flatMap { id in DynamaxRules.region(ofNPC: id).flatMap { LeagueHierarchy.npc(id, in: $0)?.type } }
+        let arena = Gym(region: region, leader: foeB.name, type: type ?? "normal", badge: "", aceLevel: 0,
+                        roster: foeB.team.map(\.species), title: foeB.title, fixedLevel: fair, isTower: true,
+                        scenery: venue.art,
+                        stage: .worlds(round: match.round.name, venue: venue.city, final: match.round == .final))
+        let session = BattleSession(gym: arena, player: left, opponent: right, seed: UInt64(now.timeIntervalSince1970 * 1000),
+                                    opponentVariety: 0.05, intro: WorldsShow.watchIntro(match, venue: venue),
+                                    mechanics: [.player: mechA.map { [$0] } ?? [], .opponent: mechB.map { [$0] } ?? []],
+                                    partnerID: nil, watching: (left: match.a.name, right: match.b.name))
+        session.onFinish = { [weak self] won in
+            self?.finishWatching(match, winner: won ? match.a : match.b)
+                ?? GymBattleOutcome(pages: [], badgePage: nil)
+        }
+        battle = session
+        session.start()
+    }
+
+    /// A League member's own special move; rivals Mega Evolve, if they can.
+    private func watchMechanic(for team: inout [Combatant], foe: LeagueFoe) async -> BattleMechanic? {
+        guard let id = foe.npcID, let home = DynamaxRules.region(ofNPC: id), let npc = LeagueHierarchy.npc(id, in: home)
+        else { return .mega }
+        return await signatureMechanic(for: &team, species: foe.team.map(\.species), region: home,
+                                       type: npc.type, training: foe.training)
+    }
+
+    /// Whoever won the battle you watched goes through.
+    func finishWatching(_ match: WorldsMatch, winner: WorldsEntrant, now: Date = Date()) -> GymBattleOutcome {
+        guard let region = leagueCareer, let edition = worlds,
+              edition.matches(match.round).contains(where: { $0.slot == match.slot && $0.winner == nil }) else {
+            return GymBattleOutcome(pages: [], badgePage: nil)
+        }
+        decideWorlds(match, winner: winner.id, edition: edition, region: region, now: now)
+        addNews(region, "You watched \(winner.name) win a \(match.round.match) of the World Championship.", personal: false, now: now)
+        objectWillChange.send()
+        return GymBattleOutcome(pages: WorldsShow.watchedPages(match, winner: winner), badgePage: nil)
+    }
+
+    /// Writes down who won a battle you weren't in (and tells of an upset).
+    func decideWorlds(_ match: WorldsMatch, winner: String, edition: WorldsEdition, region: GymRegion?, now: Date) {
+        updateWorlds { $0.current?.decide(match, winner: winner) }
+        // A rival's own record.
+        for e in [match.a, match.b] where e.isRival {
+            updateRival(e.id) { if e.id == winner { $0.careerWins += 1 } else { $0.careerLosses += 1 } }
+        }
+        guard let region, WorldsShow.isUpset(match, winner: winner, in: edition),
+              let won = edition.entrant(winner), let lost = [match.a, match.b].first(where: { $0.id != winner }) else { return }
+        addNews(region, WorldsShow.upsetNews(match, winner: won, loser: lost, edition: edition), personal: false, now: now)
+    }
+}
+
+/// What a moment's scene draws (WorldsMomentView), its lines filled in.
+struct WorldsMomentInfo {
+    let moment: WorldsMoment
+    let edition: WorldsEdition
+    let venue: WorldsVenue
+    let pages: [String]
+    /// You, the finalist on the left, or the new World Champion.
+    let left: WorldsEntrant?
+    /// Your opponent, the other finalist, or the runner-up.
+    let right: WorldsEntrant?
+    /// Your trainer sprite and your partner's.
+    let you: String
+    let partnerPath: String?
+    let youPlay: Bool
+}
