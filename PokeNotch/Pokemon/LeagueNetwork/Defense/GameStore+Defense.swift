@@ -133,7 +133,7 @@ extension GameStore {
             d.nextAt = DefenseRules.nextCall(after: now, peace: finale, seed: incident.seed &+ 1)
             d.addLog(DefenseLogEntry(date: now, region: region, place: incident.place,
                                      text: "\(who) went to \(incident.place) in your place.", sprite: stand?.sprite,
-                                     outcome: .missed))
+                                     outcome: .missed, threatID: incident.threatID))
         }
         let cost = lost > 0 ? " You lost \(lost) LP." : ""
         addNews(region, "Nobody from your gym went to \(incident.place), so \(who) went instead.\(cost)",
@@ -308,7 +308,8 @@ extension GameStore {
             d.addLog(DefenseLogEntry(date: now, region: region, place: incident.place, text: text,
                                      sprite: rogue == nil ? (finale ? team?.boss.sprite : foe.sprite) : nil,
                                      pokemonID: rogue?.speciesID,
-                                     outcome: rogue != nil ? .calmed : (finale ? .boss : .saved)))
+                                     outcome: rogue != nil ? .calmed : (finale ? .boss : .saved),
+                                     threatID: incident.threatID))
         }
         addNews(region, "\(trainerName) answered the call. \(text)", personal: true, now: now)
         if finale, let team {
@@ -379,6 +380,15 @@ extension GameStore {
             foeSprites: incident.foes.indices.map { DefenseRules.sprite(incident, index: $0) ?? "rocketgrunt" },
             you: trainerSpriteID, partnerPath: activePokemon()?.spriteLocalPath,
             townsfolk: [folk[seed % folk.count], folk[(seed / 7 + 3) % folk.count]])
+    }
+
+    /// A saved town's thank-you, as its card shows it: "Bianca: Thank you, …!"
+    func postcardLine(_ card: DefensePostcard) -> String {
+        guard let thanks = card.thanks else { return card.entry.text }
+        let line = DefenseRules.fill(thanks, you: defenseAddress, name: trainerName,
+                                     gym: regionLeague(GymRegion(rawValue: card.entry.region) ?? .kanto).gym?.name ?? "your gym",
+                                     place: card.entry.place)
+        return card.caller.map { "\($0.name): \(line)" } ?? line
     }
 
     /// The calmed Pokémon's sprite (the red Gyarados is shiny).

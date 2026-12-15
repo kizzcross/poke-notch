@@ -124,11 +124,13 @@ nonisolated struct DefenseLogEntry: Codable, Sendable, Equatable, Identifiable {
     /// The Pokémon calmed (instead of a trainer).
     var pokemonID: Int?
     var outcome: DefenseOutcome
+    /// The chapter or Pokémon the call was about (its town's card on the Defense page).
+    var threatID: String?
 
     init(date: Date, region: GymRegion, place: String, text: String, sprite: String?, pokemonID: Int? = nil,
-         outcome: DefenseOutcome) {
+         outcome: DefenseOutcome, threatID: String? = nil) {
         self.date = date; self.region = region.rawValue; self.place = place; self.text = text
-        self.sprite = sprite; self.pokemonID = pokemonID; self.outcome = outcome
+        self.sprite = sprite; self.pokemonID = pokemonID; self.outcome = outcome; self.threatID = threatID
     }
 
     init(from decoder: Decoder) throws {
@@ -141,6 +143,7 @@ nonisolated struct DefenseLogEntry: Codable, Sendable, Equatable, Identifiable {
         sprite = c.value(.sprite, or: nil)
         pokemonID = c.value(.pokemonID, or: nil)
         outcome = c.value(.outcome, or: .saved)
+        threatID = c.value(.threatID, or: nil)
     }
 }
 
@@ -194,6 +197,31 @@ nonisolated enum ChapterMark: Equatable, Sendable {
     /// What the team does next.
     case next
     case later
+}
+
+/// A poster on the Defense page's wanted board.
+nonisolated enum WantedState: Equatable, Sendable {
+    /// Not met yet this time: a dark shape and "???".
+    case unknown
+    /// You know their face: they're the one you're after (grunts always).
+    case wanted
+    /// You beat them: stamped.
+    case defeated
+}
+
+/// A town you saved, as the card it sent you.
+nonisolated struct DefensePostcard: Identifiable, Equatable, Sendable {
+    let entry: DefenseLogEntry
+    let art: String
+    let focus: Double
+    let night: Bool
+    let caller: DefenseCaller?
+    /// The Pokémon you calmed there.
+    let rogue: RogueThreat?
+    /// Their thank-you, its {you}/{place}… not filled in yet.
+    let thanks: String?
+
+    var id: UUID { entry.id }
 }
 
 nonisolated enum DefenseStep: Equatable, Sendable {
@@ -477,13 +505,45 @@ nonisolated enum DefenseRules {
         }
     }
 
-    /// The team's people you've already faced this round (grunts always show).
-    static func met(_ foe: ThreatFoe, marks: [ChapterMark], incident: DefenseIncident?) -> Bool {
-        switch foe {
-        case .grunt: return true
-        case .admin(0): return marks[1] == .done
-        case .admin: return marks[2] == .done || (marks[2] == .now && (incident?.won ?? 0) >= 1)
-        case .boss: return marks[2] == .done
+    /// A poster on the wanted board, this time round: a dark shape until they show
+    /// up (grunts are always wanted), stamped once you've beaten them.
+    static func wanted(_ foe: ThreatFoe, chapters: [ThreatChapter], marks: [ChapterMark],
+                       incident: DefenseIncident?) -> WantedState {
+        let known: WantedState = foe == .grunt ? .wanted : .unknown
+        // The chapter where you beat them (a grunt: the first one).
+        guard let k = chapters.firstIndex(where: { $0.foes.contains(foe) }), marks.indices.contains(k) else { return known }
+        switch marks[k] {
+        case .done:
+            return .defeated
+        case .now:
+            // Already beaten in this very call?
+            if let incident, let last = incident.foes.lastIndex(of: foe), incident.won > last { return .defeated }
+            return .wanted
+        case .next, .later:
+            return known
+        }
+    }
+
+    /// The towns you saved in a region, newest first, as the cards they sent you.
+    static func postcards(_ log: [DefenseLogEntry], region: GymRegion) -> [DefensePostcard] {
+        log.filter { $0.region == region.rawValue && $0.outcome != .missed }.map { entry in
+            let threats = DefenseCatalog.threats(region)
+            let chapters = threats.chapters.values.flatMap { $0 }
+            // Older entries have no id: their place tells.
+            let chapter = entry.threatID.flatMap(DefenseCatalog.chapter)
+                ?? (entry.threatID == nil && entry.outcome != .calmed ? chapters.first { $0.place == entry.place } : nil)
+            let rogue = entry.threatID.flatMap(DefenseCatalog.rogue)
+                ?? (entry.threatID == nil && entry.outcome == .calmed
+                    ? threats.rogues.first { $0.speciesID == entry.pokemonID || $0.place == entry.place } : nil)
+            let place = rogue.map { $0.place.prefix(1).uppercased() + $0.place.dropFirst() } ?? entry.place
+            return DefensePostcard(
+                entry: entry,
+                art: chapter?.art ?? rogue?.art ?? "fx/bg-city.png",
+                focus: chapter?.focus ?? rogue?.focus ?? 0.4,
+                night: chapter?.night ?? rogue?.night ?? false,
+                caller: chapter?.caller ?? rogue?.caller,
+                rogue: rogue,
+                thanks: chapter?.thanks.last ?? (rogue == nil ? nil : "Thank you, {you}! \(place) is safe again thanks to you."))
         }
     }
 

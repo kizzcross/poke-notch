@@ -159,9 +159,53 @@ struct DefenseRulesTests {
         arc.step = 3
         let marks = DefenseRules.chapterMarks(arc, incident: nil)
         #expect(marks == [.done, .done, .next])
-        #expect(DefenseRules.met(.admin(0), marks: marks, incident: nil))
-        #expect(!DefenseRules.met(.admin(1), marks: marks, incident: nil))
-        #expect(!DefenseRules.met(.boss, marks: marks, incident: nil))
+    }
+
+    @Test func theWantedBoardFillsUpAsYouBeatThem() {
+        let chapters = DefenseCatalog.threats(.kanto).chapters["rocket"] ?? []
+        func wanted(_ foe: ThreatFoe, _ arc: DefenseArc, _ incident: DefenseIncident? = nil) -> WantedState {
+            DefenseRules.wanted(foe, chapters: chapters, marks: DefenseRules.chapterMarks(arc, incident: incident),
+                                incident: incident)
+        }
+        // Before anything: the grunts are wanted, the rest are dark shapes.
+        var arc = DefenseArc()
+        #expect(wanted(.grunt, arc) == .wanted && wanted(.admin(0), arc) == .unknown && wanted(.boss, arc) == .unknown)
+        // Two chapters done: the grunts and the first admin are stamped.
+        arc.step = 3
+        #expect(wanted(.grunt, arc) == .defeated && wanted(.admin(0), arc) == .defeated)
+        #expect(wanted(.admin(1), arc) == .unknown && wanted(.boss, arc) == .unknown)
+        // The finale: both show up; the admin is stamped once beaten, then the boss.
+        var finale = DefenseIncident(region: .kanto, kind: .villain, threatID: "kanto-rocket-3", startedAt: now, seed: 1)
+        #expect(wanted(.admin(1), arc, finale) == .wanted && wanted(.boss, arc, finale) == .wanted)
+        finale.won = 1
+        #expect(wanted(.admin(1), arc, finale) == .defeated && wanted(.boss, arc, finale) == .wanted)
+        arc.step = 4
+        #expect(wanted(.boss, arc) == .defeated)
+        // The plan starts over: a clean board.
+        arc = DefenseRules.advanced(arc).arc
+        #expect(wanted(.boss, arc) == .unknown && wanted(.grunt, arc) == .wanted)
+    }
+
+    @Test func everyTownYouSaveSendsACard() throws {
+        var state = DefenseState()
+        state.addLog(DefenseLogEntry(date: now, region: .unova, place: "Nacrene City", text: "You drove Team Plasma out.",
+                                     sprite: nil, outcome: .saved, threatID: "unova-plasma-1"))
+        state.addLog(DefenseLogEntry(date: now, region: .unova, place: "Driftveil City", text: "Iris went instead.",
+                                     sprite: nil, outcome: .missed, threatID: "unova-plasma-2"))
+        state.addLog(DefenseLogEntry(date: now, region: .johto, place: "the Lake of Rage", text: "You calmed it.",
+                                     sprite: nil, pokemonID: 130, outcome: .calmed, threatID: "johto-red-gyarados"))
+        // Saved before cards existed: its place tells which one it was.
+        state.addLog(DefenseLogEntry(date: now, region: .kanto, place: "Celadon City", text: "You drove Team Rocket out.",
+                                     sprite: nil, outcome: .saved))
+        let unova = DefenseRules.postcards(state.log, region: .unova)
+        let nacrene = try #require(DefenseCatalog.chapter("unova-plasma-1"))
+        #expect(unova.count == 1, "a call someone else answered sends no card")
+        #expect(unova.first?.caller == nacrene.caller && unova.first?.art == nacrene.art)
+        #expect(unova.first?.thanks == nacrene.thanks.last)
+        #expect(DefenseRules.postcards(state.log, region: .kanto).first?.caller == DefenseCatalog.chapter("kanto-rocket-2")?.caller)
+        let lake = try #require(DefenseRules.postcards(state.log, region: .johto).first)
+        #expect(lake.rogue?.id == "johto-red-gyarados" && lake.caller != nil)
+        #expect(lake.thanks?.hasPrefix("Thank you, {you}! The Lake of Rage") == true)
     }
 
     @Test func savedCallsComeBack() throws {
@@ -280,6 +324,11 @@ struct DefenseStoreTests {
         #expect(store.extras.state.candy == candy + 3)
         #expect(store.defense.saved == 1 && store.defense.arc(.kanto).step == 1)
         #expect(store.defense.log.first?.text == "You drove Team Rocket out of Cerulean City.")
+        // Cerulean City sends you a card, with the policeman's thanks.
+        let card = try #require(DefenseRules.postcards(store.defense.log, region: .kanto).first)
+        #expect(card.entry.threatID == "kanto-rocket-1")
+        let thanks = store.postcardLine(card)
+        #expect(thanks.hasPrefix("Policeman Dale: ") && !thanks.contains("{"))
         // The town celebrates on the notch until you close it.
         #expect(store.pendingSOS(now: now) == open && store.sosWaiting(now: now) == nil)
         await store.closeDefense(now: now)
