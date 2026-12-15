@@ -181,7 +181,7 @@ extension GameStore {
 
         let venue = WorldsShow.venue(edition.id)
         let arena = Gym(region: region, leader: foe.name, type: gym.type, badge: "", aceLevel: 0, roster: foe.team.map(\.species),
-                        title: foe.title, fixedLevel: foe.level, isTower: true, scenery: venue.art,
+                        title: foe.title, fixedLevel: foe.level, plainArena: true, scenery: venue.art,
                         stage: .worlds(WorldsBroadcast(
                             round: match.round.name, venue: venue.city, final: match.round == .final,
                             left: .init(name: trainerName, sprite: trainerSpriteID, seed: edition.seedNumber(WorldsEntrant.you),

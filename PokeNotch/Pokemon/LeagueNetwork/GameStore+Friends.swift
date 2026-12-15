@@ -105,7 +105,7 @@ extension GameStore {
         let level = even ?? pass.level
         let room = LeagueRoomBackdrop.art(rank: pass.rank, room: pass.room)
         let arena = Gym(region: region, leader: pass.name, type: pass.type, badge: "", aceLevel: 0,
-                        roster: pass.team.map(\.id), title: "Friend", fixedLevel: level, isTower: true, scenery: room)
+                        roster: pass.team.map(\.id), title: "Friend", fixedLevel: level, plainArena: true, scenery: room)
         var intro = ["\(pass.name) of \(pass.gym) wants to battle!"]
         if !pass.intro.isEmpty { intro.append("\(pass.speaker): \(pass.intro)") }
         if let gym = regionLeague(region).gym { intro.append("\(leagueSpeaker(gym)): \(gym.intro)") }

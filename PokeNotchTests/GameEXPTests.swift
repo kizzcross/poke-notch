@@ -196,7 +196,7 @@ struct BattleEXPSessionTests {
                       spritePath: nil, moves: [MoveCatalog.move("strength")!], pokemonID: pokemonID)
         }
         let arena = Gym(region: .kanto, leader: "Ren", type: "rock", badge: "", aceLevel: 0, roster: [95], title: "Rival",
-                        fixedLevel: 20, isTower: true)
+                        fixedLevel: 20, plainArena: true)
         let session = BattleSession(gym: arena, player: [mon(fighter.uuid.uuidString, level: 90)],
                                     opponent: (0..<3).map { mon("onix-\($0)", level: 20, pokemonID: 95) }, seed: 4)
         var result: Bool?
@@ -229,8 +229,8 @@ struct BattleEXPSessionTests {
             Combatant(id: id, name: id, types: ["normal"], level: level, stats: BattleStats.compute(base: .fallback, level: level),
                       spritePath: nil, moves: [MoveCatalog.move("strength")!])
         }
-        let arena = Gym(region: .kanto, leader: "Palmer", type: "normal", badge: "", aceLevel: 0, roster: [1], title: "Tower",
-                        fixedLevel: 50, isTower: true)
+        let arena = Gym(region: .kanto, leader: "Kai", type: "normal", badge: "", aceLevel: 0, roster: [1], title: "Friend",
+                        fixedLevel: 50, plainArena: true)
         let session = BattleSession(gym: arena, player: [mon("a", level: 90)], opponent: [mon("b", level: 10)], seed: 2)
         var result: Bool?
         session.onFinish = { won in result = won; return GymBattleOutcome(pages: ["You won!"], badgePage: nil) }

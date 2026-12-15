@@ -118,6 +118,6 @@ nonisolated enum LeagueRosters {
     static func rematch(_ gym: Gym) -> Gym {
         Gym(region: gym.region, leader: gym.leader, type: gym.type, badge: gym.badge, aceLevel: gym.aceLevel,
             roster: upgraded(roster: gym.roster, type: gym.type, region: gym.region, seed: gym.id),
-            title: gym.title, fixedLevel: gym.fixedLevel, isTower: gym.isTower, scenery: gym.scenery)
+            title: gym.title, fixedLevel: gym.fixedLevel, plainArena: gym.plainArena, scenery: gym.scenery)
     }
 }

@@ -191,7 +191,7 @@ extension GameStore {
 
         let gym = Gym(region: .kanto, leader: challenger.name, type: "normal", badge: "", aceLevel: 0,
                       roster: challenger.team.map(\.speciesID), title: challenger.trainerClass.title,
-                      fixedLevel: challenger.level, isTower: true, scenery: BattleScenery.routeArt)
+                      fixedLevel: challenger.level, plainArena: true, scenery: BattleScenery.routeArt)
         // The rotation: some of your party fight stronger or weaker (RotationRules).
         players = withRotation(players)
         guard let session = await trainerSession(gym: gym, player: players, opponent: opponents, trainerRegion: nil,

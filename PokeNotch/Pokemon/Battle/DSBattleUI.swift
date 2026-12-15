@@ -158,8 +158,6 @@ enum BattleScenery {
         champion ? ChampionRoomLook.skyPillar.art : EliteRoomLook.crystal.art
     }
 
-    /// The Battle Tower's floor (Showdown has no Tower art: the League arena's court).
-    static let towerArt = EliteRoomLook.arena.art
     /// A trainer met on the road.
     static let routeArt = GymLook.route.art
 

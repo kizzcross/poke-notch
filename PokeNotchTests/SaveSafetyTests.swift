@@ -82,7 +82,9 @@ struct SaveSafetyTests {
         #expect(state.raidsWon == 3)
         #expect(state.nursery.eggs.isEmpty)
         #expect(state.mega.gauge == 0)
-        #expect(state.tower.streak == 0)
+        // The Battle Tower is gone: a save that still has its streak loads all the same.
+        let old = #"{"candy": 7, "tower": {"streak": 4, "best": 9}}"#
+        #expect(try JSONDecoder().decode(GameExtrasState.self, from: Data(old.utf8)).candy == 7)
     }
 
     @Test func updaterNeedsPokeNotchsOwnFeed() {

@@ -104,7 +104,7 @@ struct LeaderMoveStoreTests {
         #expect(await store.leaderLessons(for: mon).map(\.id) == ["rock-tomb"])
         #expect(await store.battleMoves(for: mon).map(\.id) == ["rock-tomb", "rock-throw", "tackle"])
         #expect(await store.combatant(for: mon).moves.first?.id == "rock-tomb")
-        // Battles at a set level (the Tower, friends) use it too.
+        // Battles at a set level (Worlds, friends) use it too.
         #expect(await store.battleMoves(for: mon, level: 50).first?.id == "rock-tomb")
 
         // Any number of Pokémon, and you can take it back.

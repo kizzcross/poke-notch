@@ -121,7 +121,7 @@ struct MegaEvolutionFXTests {
                             stats: BattleStats.compute(base: .fallback, level: 5), spritePath: nil,
                             moves: [MoveCatalog.move("strength")!])
         let arena = Gym(region: .kanto, leader: "Ren", type: "dark", badge: "", aceLevel: 0, roster: [1], title: "Rival",
-                        fixedLevel: 20, isTower: true)
+                        fixedLevel: 20, plainArena: true)
         return BattleSession(gym: arena, player: [lucario()], opponent: [foe], seed: 1)
     }
 }

@@ -110,7 +110,7 @@ extension GameStore {
         raceMoved(region, id: id, now: now)
     }
 
-    /// Any other battle you just won (a trainer on the road, a gym, a raid, the Tower),
+    /// Any other battle you just won (a trainer on the road, a gym, a raid),
     /// already in today's log: a few points, for the first ones of the day.
     func addRaceBattle(now: Date = Date()) {
         guard let region = leagueCareer else { return }
@@ -274,7 +274,7 @@ extension GameStore {
         let venue = WorldsShow.venue(race.id)
         let record = q.record(WorldsEntrant.you)
         let arena = Gym(region: region, leader: foe.name, type: gym.type, badge: "", aceLevel: 0, roster: foe.team.map(\.species),
-                        title: foe.title, fixedLevel: foe.level, isTower: true, scenery: venue.art,
+                        title: foe.title, fixedLevel: foe.level, plainArena: true, scenery: venue.art,
                         stage: .worlds(WorldsBroadcast(
                             round: "Qualifier · Round \(mine.round + 1)", venue: venue.city, final: false,
                             left: .init(name: trainerName, sprite: trainerSpriteID, seed: 0, isYou: true),

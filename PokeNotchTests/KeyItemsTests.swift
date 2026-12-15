@@ -51,7 +51,8 @@ struct KeyItemCatalogTests {
                 for id in classes { #expect(TrainerCatalog.classes.contains { $0.id == id }, "\(id)") }
             case .raid(let species): #expect(SpecialRaid.all.contains { $0.speciesID == species })
             case .event(let id): #expect(MythicalEvents.event(id)?.ticket == item.id, "\(item.id)")
-            case .badges, .tower, .plates: break
+            case .caught(let species): #expect((1...1025).contains(species), "\(item.id)")
+            case .badges, .plates: break
             }
         }
         // Every Plate has a Gym Leader to give it.
@@ -138,12 +139,15 @@ struct BagProgressTests {
         #expect(found(p).isEmpty)
     }
 
-    @Test func theTower() {
+    /// The Prison Bottle comes with Hoopa, the Memories with Silvally.
+    @Test func theyComeWithTheirPokemon() {
         var p = BagProgress()
-        p.towerBest = 7
+        p.caught = [772]
+        #expect(found(p).isEmpty)
+        p.caught = [772, 773]
         #expect(found(p) == ["memories"])
-        p.towerBest = 14
-        #expect(found(p) == ["memories", "prison-bottle"])
+        p.caught = [720, 773]
+        #expect(found(p) == ["prison-bottle", "memories"] || found(p) == ["memories", "prison-bottle"])
     }
 
     @Test func gifts() {

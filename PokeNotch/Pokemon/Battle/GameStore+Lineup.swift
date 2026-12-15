@@ -2,9 +2,9 @@
 //  GameStore+Lineup.swift
 //  PokeNotch
 //
-//  Pre-battle order. Each challenge (a gym, a region's League, the Tower) starts
-//  from a sensible default — the best matchup for a gym, your party order for the
-//  League and Tower — and the player can swap who leads and who sits on the bench.
+//  Pre-battle order. Each challenge (a gym, a region's League) starts from a
+//  sensible default — the best matchup for a gym, your party order for the League —
+//  and the player can swap who leads and who sits on the bench.
 //  Their order is remembered per challenge in extras.json (`battleLineups`).
 //
 
@@ -15,13 +15,11 @@ import Foundation
 nonisolated enum BattleLineupContext: Hashable, Sendable {
     case gym(String)
     case league(String)
-    case tower
 
     var key: String {
         switch self {
         case let .gym(id): "gym:\(id)"
         case let .league(region): "league:\(region)"
-        case .tower: "tower"
         }
     }
 }
@@ -48,12 +46,11 @@ nonisolated enum BattleLineup {
 }
 
 extension GameStore {
-    /// How many fight: three for gyms and the Tower, the whole party in the League.
+    /// How many fight: three for gyms, the whole party in the League.
     func lineupSize(_ context: BattleLineupContext) -> Int {
         switch context {
         case .gym: GymCatalog.lineupSize
         case .league: GameStore.maxPartySize
-        case .tower: TowerRules.teamSize
         }
     }
 
@@ -86,7 +83,7 @@ extension GameStore {
         objectWillChange.send()
     }
 
-    /// Gyms: everyone ranked by matchup against the gym's type. League/Tower: party order.
+    /// Gyms: everyone ranked by matchup against the gym's type. League: party order.
     private func defaultBattleOrder(_ context: BattleLineupContext) -> [OwnedPokemon] {
         let home = homeTeam()
         guard case let .gym(id) = context, let gym = GymCatalog.gym(id: id) else { return home }

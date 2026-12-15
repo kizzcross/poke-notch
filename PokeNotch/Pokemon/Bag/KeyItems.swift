@@ -3,7 +3,7 @@
 //  PokeNotch
 //
 //  The Bag's Key Items: what each one does and where it's found. Almost all of them
-//  follow from what you've already done (badges, titles, raids, the Battle Tower), so
+//  follow from what you've already done (badges, titles, raids, who you caught), so
 //  an older save gets the ones it has earned. Nectars and Drives are gifts from
 //  trainers you beat. Pure; unit tested.
 //
@@ -20,8 +20,8 @@ nonisolated enum KeyItemSource: Sendable, Equatable {
     case title(GymRegion, defenses: Int)
     /// Winning this species' raid and catching it.
     case raid(Int)
-    /// The best Battle Tower win streak.
-    case tower(Int)
+    /// It comes with this Pokémon: catching it (or evolving into it) is enough.
+    case caught(Int)
     /// Plates: one per Gym Leader's type.
     case plates
     /// Now and then, from these trainers (class ids) when you beat them.
@@ -194,8 +194,8 @@ nonisolated enum KeyItems {
                 symbol: "theatermasks.fill"),
         KeyItem(id: "prison-bottle", name: "Prison Bottle",
                 text: "Hoopa is unbound.",
-                source: .tower(14),
-                hint: "Win 14 battles in a row in the Battle Tower.",
+                source: .caught(720),
+                hint: "It comes with Hoopa, from Dahara City.",
                 symbol: "flask.fill"),
         KeyItem(id: "plates", name: "Plates",
                 text: "Arceus takes the Plate's type.",
@@ -204,8 +204,8 @@ nonisolated enum KeyItems {
                 symbol: "square.stack.fill", sprite: "flame-plate"),
         KeyItem(id: "memories", name: "Memories",
                 text: "Silvally takes the Memory's type.",
-                source: .tower(7),
-                hint: "Win 7 battles in a row in the Battle Tower.",
+                source: .caught(773),
+                hint: "They come with Silvally: catch it, or let Type: Null's friendship grow.",
                 symbol: "opticaldisc.fill", sprite: "fire-memory"),
         // Gifts from trainers
         KeyItem(id: "red-nectar", name: "Red Nectar", text: "Oricorio goes back to its Baile Style.",
@@ -255,7 +255,6 @@ nonisolated struct BagProgress: Sendable, Equatable {
     var caught: Set<Int> = []
     /// Raid bosses beaten.
     var raidsWon: Set<Int> = []
-    var towerBest = 0
 
     init() {}
     init(_ state: GameExtrasState) {
@@ -264,7 +263,6 @@ nonisolated struct BagProgress: Sendable, Equatable {
         for entry in state.hallOfFame { titles[entry.region, default: 0] += 1 }
         caught = state.caughtSpecies
         raidsWon = state.bag.raidsWon
-        towerBest = state.tower.best
     }
 
     /// Titles defended in a region (nil when you're not its Champion).
@@ -285,7 +283,7 @@ nonisolated struct BagProgress: Sendable, Equatable {
         case .badges(let region): GymCatalog.gyms(in: region).allSatisfy { badges.contains($0.id) }
         case .title(let region, let needed): (defenses(region) ?? -1) >= needed
         case .raid(let species): raidsWon.contains(species) && caught.contains(species)
-        case .tower(let streak): towerBest >= streak
+        case .caught(let species): caught.contains(species)
         case .plates: !plateTypes.isEmpty
         case .trainers, .event: false
         }

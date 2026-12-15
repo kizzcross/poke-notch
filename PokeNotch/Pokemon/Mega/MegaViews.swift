@@ -43,7 +43,7 @@ struct PartnerExtrasView: View {
                         .font(.poke(7)).foregroundStyle(.secondary).lineLimit(1)
                 }
                 .help(byMove ? "Pick \(form.stoneName) as one of its four moves on the Party screen"
-                             : "Win Mega Raids, Battle Tower streaks, or max out your friendship to find it")
+                             : "Win Mega Raids, win 7 League battles in a row, or max out your friendship to find it")
             } else if let block = game.megaBlock(for: partner, now: now) {
                 VStack(spacing: 2) {
                     MegaGaugeBar(fraction: game.megaGauge)

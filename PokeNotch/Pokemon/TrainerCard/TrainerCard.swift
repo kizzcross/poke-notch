@@ -44,7 +44,10 @@ nonisolated struct TrainerCardData: Sendable, Equatable {
     var caseGyms: [String]
     var caseEarned: [Bool]
     var champions: Int
-    var towerBest: Int
+    /// Your best run of League wins in a row.
+    var leagueBestStreak: Int
+    /// You played in a World Championship (the fourth star).
+    var playedWorlds: Bool
     var streak: Int
     var hatched: Int
     var hasMegaRing: Bool
@@ -116,7 +119,7 @@ nonisolated struct TrainerCardData: Sendable, Equatable {
         return [
             ("HALL OF FAME", debut), ("TITLES", "\(champions)"),
             ("LEAGUE", league), ("LP", leagueLP.map { $0.formatted() } ?? "—"),
-            ("RECORD", leagueRank == nil ? "—" : "\(leagueWins)-\(leagueLosses)"), ("TOWER", towerBest > 0 ? "\(towerBest) WINS" : "—"),
+            ("RECORD", leagueRank == nil ? "—" : "\(leagueWins)-\(leagueLosses)"), ("BEST STREAK", leagueBestStreak > 0 ? "\(leagueBestStreak) WINS" : "—"),
             ("MYTHICALS", "\(mythicals)/\(mythicalTotal)"), ("LEGENDS", "\(legends)"),
             ("SHINIES", "\(shinies)"), ("KEY ITEMS", "\(keyItems)/\(keyItemTotal)"),
             ("WORLD TITLES", worldTitles == 0 ? "—" : "\(worldTitles)"), ("WORLD MVP", worldMVPs == 0 ? "—" : "\(worldMVPs)"),
@@ -125,7 +128,7 @@ nonisolated struct TrainerCardData: Sendable, Equatable {
 
     /// Stars, like the games' card: each one changes the card's colour.
     var stars: Int {
-        [champions > 0, hasDiploma, towerBest >= 21, badges >= GymCatalog.all.count].filter { $0 }.count
+        [champions > 0, hasDiploma, playedWorlds, badges >= GymCatalog.all.count].filter { $0 }.count
     }
 
     /// Five-digit trainer ID derived from the save's creation date (stable, local).
@@ -214,7 +217,8 @@ extension GameStore {
             caseGyms: caseGyms.map(\.id),
             caseEarned: caseGyms.map { earned.contains($0.id) },
             champions: extras.state.champions.count,
-            towerBest: extras.state.tower.best,
+            leagueBestStreak: network.bestStreak,
+            playedWorlds: playedWorlds,
             streak: productivityStreak(),
             hatched: extras.state.nursery.hatchedTotal,
             hasMegaRing: hasMegaRing,
@@ -358,7 +362,7 @@ struct TrainerCardStars: View {
                     .shadow(color: shadow, radius: 0, x: 1, y: 1)
             }
         }
-        .help("\(stars) of 4 stars: become a Champion, earn a Pokédex diploma, reach a 21-win Tower streak, earn every badge")
+        .help("\(stars) of 4 stars: become a Champion, earn a Pokédex diploma, play in a World Championship, earn every badge")
     }
 }
 

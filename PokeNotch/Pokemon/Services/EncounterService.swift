@@ -114,7 +114,7 @@ final class EncounterService {
         try? context.save()
     }
 
-    /// A guaranteed shiny at reward level (the Battle Tower's 49-win prize).
+    /// A guaranteed shiny at reward level (49 League wins in a row).
     func spawnShinyReward(settings: GameSettings, wild: WildProgress, context: ModelContext) async {
         await spawn(milestoneXP: -1, kind: .reward, wild: wild, pool: PokemonPool(maxGeneration: settings.maxGeneration),
                     shinyOdds: 1, context: context, surpriseLegendary: false)

@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct BattleTabView: View {
-    enum Mode: Hashable { case raid, gyms, tower }
+    enum Mode: Hashable { case raid, gyms }
     @State private var mode: Mode
 
     init(initialMode: Mode = .raid) {
@@ -17,15 +17,13 @@ struct BattleTabView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            PokeSegmentBar(items: [.init(id: Mode.raid, title: "Raid"), .init(id: Mode.gyms, title: "Gyms"),
-                                   .init(id: Mode.tower, title: "Battle Tower", short: "Tower")],
+            PokeSegmentBar(items: [.init(id: Mode.raid, title: "Raid"), .init(id: Mode.gyms, title: "Gyms")],
                            selection: $mode)
                 .padding(.horizontal, 14)
 
             switch mode {
             case .raid: RaidView()
             case .gyms: GymsView()
-            case .tower: TowerView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

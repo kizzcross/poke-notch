@@ -277,7 +277,7 @@ extension GameStore {
                              spritePath: megaSpritePath(form, shiny: mon.isShiny))
     }
 
-    /// An opponent's Mega form (Diantha's Gardevoir, the Tower Tycoon…).
+    /// An opponent's Mega form (Diantha's Gardevoir…).
     /// `roll` (League trainers): which form when it has several, see `MegaRules.trainerForm`;
     /// nil takes the first.
     func opponentMegaTransform(speciesID: Int, name: String, level: Int, training: Double,

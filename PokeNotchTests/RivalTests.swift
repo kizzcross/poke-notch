@@ -239,7 +239,7 @@ struct RivalStoreTests {
                       spritePath: nil, moves: [MoveCatalog.move("strength")!])
         }
         let arena = Gym(region: .kanto, leader: "Ren", type: "dark", badge: "", aceLevel: 0, roster: [1], title: "Rival",
-                        fixedLevel: 20, isTower: true)
+                        fixedLevel: 20, plainArena: true)
         let session = BattleSession(gym: arena, player: [mon("Gengar", level: 90), mon("Snorlax", level: 90)],
                                     opponent: [mon("a", level: 20), mon("b", level: 20), mon("c", level: 20)], seed: 4)
         var result: Bool?

@@ -188,7 +188,7 @@ extension GameStore {
         let stage: BattleStage = rogue.map { .rogue($0.kind) }
             ?? .villains(team: team?.name ?? "", color: team?.color ?? 0xD8343C)
         let arena = Gym(region: region, leader: foe.name, type: gym.type, badge: "", aceLevel: 0,
-                        roster: foe.team.map(\.species), title: foe.title, fixedLevel: foe.level, isTower: true,
+                        roster: foe.team.map(\.species), title: foe.title, fixedLevel: foe.level, plainArena: true,
                         scenery: incident.art, stage: stage)
         guard let session = await trainerSession(
             gym: arena, player: players, opponent: opponents, trainerRegion: nil, theirs: theirs, story: true,

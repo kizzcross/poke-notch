@@ -6,7 +6,7 @@
 //
 //   1. The MEGA RING (Key Stone): yours once you hold 8 Gym Badges.
 //   2. The MEGA STONE: one per Mega form (Charizardite X, Lucarionite…). Earned by
-//      defeating MEGA RAIDS (the boss drops its stone), on Battle Tower win streaks,
+//      defeating MEGA RAIDS (the boss drops its stone), on League win streaks,
 //      from Korrina (Kalos) — and a partner that reaches max friendship may find its own.
 //   3. The BOND: Mega Evolution only answers a Pokémon that truly trusts you
 //      (friendship ≥ 200, four hearts).

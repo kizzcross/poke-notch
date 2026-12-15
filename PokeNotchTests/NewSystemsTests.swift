@@ -2,7 +2,7 @@
 //  NewSystemsTests.swift
 //  PokeNotchTests
 //
-//  Encounter flavour, Day Care & eggs, Pokédex, Battle Tower, Mega Evolution and
+//  Encounter flavour, Day Care & eggs, Pokédex, League streak prizes, Mega Evolution and
 //  GitHub activity rewards. No network: integration tests inject cached data.
 //
 
@@ -80,23 +80,15 @@ struct PokedexTests {
     }
 }
 
-struct TowerTests {
-    @Test func opponentsAreStableAndTheTycoonMegaEvolves() {
-        let a = TowerRules.opponent(streak: 3, seed: 42)
-        #expect(a == TowerRules.opponent(streak: 3, seed: 42))
-        #expect(a.roster.count == 3 && Set(a.roster).count == 3 && !a.isTycoon)
-        let tycoon = TowerRules.opponent(streak: 6, seed: 42)
-        #expect(tycoon.isTycoon && tycoon.megaIndex == 2)
-        #expect(TowerRules.megaAces.contains(tycoon.roster[2]))
-    }
-
-    @Test func streakRewards() {
-        #expect(TowerRules.reward(afterWinStreak: 7) == .megaStone)
-        #expect(TowerRules.reward(afterWinStreak: 21) == .mysteryEgg)
-        #expect(TowerRules.reward(afterWinStreak: 49) == .shinyEncounter)
-        #expect(TowerRules.reward(afterWinStreak: 5) == nil)
-        #expect(TowerRules.candy(afterWinStreak: 14) == 3)
-        #expect(!TowerRules.isUnlocked(champions: []))
+struct LeagueStreakPrizeTests {
+    @Test func winsInARowPay() {
+        #expect(LeagueStreakPrize.after(streak: 7) == .megaStone)
+        #expect(LeagueStreakPrize.after(streak: 14) == .megaStone)
+        #expect(LeagueStreakPrize.after(streak: 21) == .mysteryEgg)
+        #expect(LeagueStreakPrize.after(streak: 49) == .shinyEncounter)
+        #expect(LeagueStreakPrize.after(streak: 98) == .shinyEncounter)
+        #expect(LeagueStreakPrize.after(streak: 5) == nil && LeagueStreakPrize.after(streak: 0) == nil)
+        #expect(LeagueStreakPrize.next(after: 27) == 28 && LeagueStreakPrize.next(after: 28) == 35)
     }
 }
 

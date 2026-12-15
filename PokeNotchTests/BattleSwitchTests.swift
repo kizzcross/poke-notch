@@ -136,9 +136,9 @@ struct BattleLineupRuleTests {
     @Test func lineupsSurviveASaveRoundTrip() throws {
         var state = GameExtrasState()
         let id = UUID()
-        state.battleLineups["tower"] = [id]
+        state.battleLineups["league:kanto"] = [id]
         let decoded = try JSONDecoder().decode(GameExtrasState.self, from: JSONEncoder().encode(state))
-        #expect(decoded.battleLineups["tower"] == [id])
+        #expect(decoded.battleLineups["league:kanto"] == [id])
         // Older saves without the key still load.
         let legacy = try JSONDecoder().decode(GameExtrasState.self, from: Data(#"{"candy": 3}"#.utf8))
         #expect(legacy.battleLineups.isEmpty)
@@ -177,7 +177,7 @@ struct BattleLineupStoreTests {
         #expect(store.gymLineup(for: brock).map(\.speciesID) == auto)
     }
 
-    @Test func towerAndLeagueFollowPartyOrderUntilChanged() throws {
+    @Test func theLeagueFollowsPartyOrderUntilChanged() throws {
         let (store, ctx) = try makeStore()
         let a = addMon(ctx, level: 10, speciesID: 1)
         store.setActive(a)
@@ -186,16 +186,13 @@ struct BattleLineupStoreTests {
         let d = addMon(ctx, level: 10, speciesID: 4)
         for mon in [b, c, d] { store.setInTeam(mon, true) }
 
-        #expect(store.towerLineup().map(\.speciesID) == [1, 2, 3])
-        store.swapInLineup(.tower, a.uuid, d.uuid)
-        #expect(store.towerLineup().map(\.speciesID) == [4, 2, 3])
-        #expect(store.battleParty(.tower).map(\.speciesID) == [4, 2, 3, 1])
-        // The team itself (Party tab) is untouched.
-        #expect(store.teamMembers().map(\.speciesID) == [1, 2, 3, 4])
-
         #expect(store.leagueParty(.kanto).map(\.speciesID) == [1, 2, 3, 4])
         store.swapInLineup(.league(GymRegion.kanto.rawValue), c.uuid, a.uuid)
         #expect(store.leagueParty(.kanto).map(\.speciesID) == [3, 2, 1, 4])
+        store.swapInLineup(.league(GymRegion.kanto.rawValue), c.uuid, d.uuid)
+        #expect(store.battleParty(.league(GymRegion.kanto.rawValue)).map(\.speciesID) == [4, 2, 1, 3])
+        // The team itself (Party tab) is untouched.
+        #expect(store.teamMembers().map(\.speciesID) == [1, 2, 3, 4])
         #expect(store.leagueParty(.johto).map(\.speciesID) == [1, 2, 3, 4])
     }
 }

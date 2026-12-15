@@ -286,9 +286,8 @@ nonisolated enum WorldsCircuit {
 
     // MARK: Points
 
-    /// Any other battle you win (a trainer on the road, a gym, a raid, the Tower):
-    /// a few points, for the first `battlesPerDay` of the day, so the Tower can't be
-    /// farmed for the race.
+    /// Any other battle you win (a trainer on the road, a gym, a raid): a few points,
+    /// for the first `battlesPerDay` of the day, so raids can't be farmed for the race.
     static let battlePoints = 3
     static let battlesPerDay = 15
 

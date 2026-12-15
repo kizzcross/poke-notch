@@ -160,7 +160,7 @@ extension GameStore {
         let venue = WorldsShow.venue(edition.id)
         let type = foeB.npcID.flatMap { id in DynamaxRules.region(ofNPC: id).flatMap { LeagueHierarchy.npc(id, in: $0)?.type } }
         let arena = Gym(region: region, leader: foeB.name, type: type ?? "normal", badge: "", aceLevel: 0,
-                        roster: foeB.team.map(\.species), title: foeB.title, fixedLevel: fair, isTower: true,
+                        roster: foeB.team.map(\.species), title: foeB.title, fixedLevel: fair, plainArena: true,
                         scenery: venue.art,
                         stage: .worlds(WorldsBroadcast(
                             round: match.round.name, venue: venue.city, final: match.round == .final,

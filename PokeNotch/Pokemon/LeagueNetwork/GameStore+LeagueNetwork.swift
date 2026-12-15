@@ -456,6 +456,7 @@ extension GameStore {
         if r.streak > 0, r.streak % 10 == 0 {
             addLegacy(region, "\(r.streak) defenses in a row at \(r.gym?.name ?? "your gym").", now: now)
         }
+        if won { payLeagueStreakPrize(region, now: now) }
         checkLeagueThresholds(region, now: now)
         return applied
     }
@@ -673,7 +674,7 @@ extension GameStore {
 
         let isSeat = foe.npcID != nil
         let arena = Gym(region: region, leader: foe.name, type: gym.type, badge: "", aceLevel: 0,
-                        roster: foe.team.map(\.species), title: foe.title, fixedLevel: foe.level, isTower: !isSeat)
+                        roster: foe.team.map(\.species), title: foe.title, fixedLevel: foe.level, plainArena: !isSeat)
         // You say your line too: after the seat holder (you're the challenger) or after
         // the challenger's entrance (they came to you).
         let you = "\(leagueSpeaker(gym)): \(gym.intro)"
@@ -749,6 +750,7 @@ extension GameStore {
                 }
                 pages.append("You kept your place in the League! LP is back to \(LeagueBalance.afterPermanenceWinLP).")
                 addNews(region, "You beat \(foe.fullName) and kept your seat.", personal: true, now: now)
+                payLeagueStreakPrize(region, now: now)
             } else {
                 pages += demote(region, by: foe, now: now)
             }

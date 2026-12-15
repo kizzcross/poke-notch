@@ -97,7 +97,7 @@ nonisolated struct WildProgress: Sendable, Equatable {
 nonisolated enum WildEncounterKind: Sendable, Equatable {
     /// Milestone encounters: commits, typing, night, your repo's language, events.
     case common
-    /// Earned ones: partner level milestones, the daily quests, the Tower's shiny.
+    /// Earned ones: partner level milestones, the daily quests, the League streak's shiny.
     case reward
     /// Wild legendaries.
     case legendary

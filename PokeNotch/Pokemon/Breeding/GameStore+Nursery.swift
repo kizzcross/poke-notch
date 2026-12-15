@@ -3,7 +3,7 @@
 //  PokeNotch
 //
 //  Eggs (rules in BreedingRules.swift). Eggs come from trainers you beat, 7-day
-//  streaks and the Battle Tower; typing walks them — every character is a step.
+//  streaks and League win streaks; typing walks them — every character is a step.
 //
 
 import Combine

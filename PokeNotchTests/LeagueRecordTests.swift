@@ -162,6 +162,34 @@ struct LeagueRecordStoreTests {
         store.fightLog.remove()
     }
 
+    /// Wins in a row pay what the Battle Tower used to: a Mega Stone every 7, a
+    /// Mystery Egg at 21. A loss starts the count again.
+    @Test func winsInARowPayPrizes() async throws {
+        let (store, _) = try makeCareer()
+        store.extras.update {
+            $0.mega.forms[94] = [MegaForm(formName: "gengar-mega", pokemonID: 10038, displayName: "Mega Gengar",
+                                          types: ["ghost", "poison"], stats: .fallback, spritePath: "/tmp/mega.png",
+                                          shinySpritePath: nil, stoneName: "Gengarite", stoneSlug: "gengarite")]
+        }
+        func win(_ i: Int) {
+            store.applyLeagueResult(.kanto, foe: foe("N\(i)"), kind: .regular, won: true, manual: false, summary: "",
+                                    now: now.addingTimeInterval(Double(i)))
+        }
+        for i in 0..<7 { win(i) }
+        for _ in 0..<100 where !store.extras.state.mega.stones.contains("gengar-mega") { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(store.extras.state.mega.stones.contains("gengar-mega"))
+        for i in 7..<20 { win(i) }
+        #expect(store.nursery.eggs.isEmpty)
+        win(20)
+        #expect(store.regionLeague(.kanto).streak == 21)
+        #expect(store.nursery.eggs.count == 1 && store.nursery.eggs.first?.origin == "mystery")
+        #expect(store.regionLeague(.kanto).news.contains { $0.text.hasPrefix("21 wins in a row!") })
+        store.applyLeagueResult(.kanto, foe: foe(), kind: .regular, won: false, manual: false, summary: "", now: now)
+        for i in 21..<42 { win(i) }
+        #expect(store.regionLeague(.kanto).streak == 21 && store.nursery.eggs.count == 2)
+        store.fightLog.remove()
+    }
+
     @Test func rankFightsCountToo() throws {
         let (store, gengar) = try makeCareer()
         func fightTop(_ won: Bool, detail: FightDetail? = nil) {

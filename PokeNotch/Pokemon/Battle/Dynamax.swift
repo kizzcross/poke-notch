@@ -299,7 +299,7 @@ nonisolated enum DynamaxRules {
     static let leon = "galar-champion-leon"
 
     /// A trainer's own special mechanic: Galar's trainers Dynamax, everyone else
-    /// Mega Evolves (when they bring a Mega form: Diantha, the Tower Tycoon…).
+    /// Mega Evolves (when they bring a Mega form, like Diantha).
     static func opponentMechanics(region: GymRegion?) -> Set<BattleMechanic> {
         region == .galar ? [.dynamax] : [.mega]
     }

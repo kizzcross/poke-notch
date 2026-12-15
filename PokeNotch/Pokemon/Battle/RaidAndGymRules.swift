@@ -223,8 +223,9 @@ nonisolated struct Gym: Identifiable, Sendable, Equatable {
     var title: String = "Gym Leader"
     /// League members use a fixed level instead of ace level + region offset.
     var fixedLevel: Int? = nil
-    /// Battle Tower opponent (plain arena, not the League's gold one).
-    var isTower = false
+    /// Not a League member: a plain arena, not the League's gold one (Worlds, friends,
+    /// trainers on the road, evil teams).
+    var plainArena = false
     /// The battle background to use instead of the type's (Showdown art path).
     var scenery: String? = nil
     /// Not a gym: a town under attack, a Pokémon out of control, Worlds (BattleStage).

@@ -188,6 +188,13 @@ extension GameStore {
         return p
     }
 
+    /// You played in a World Championship (the Trainer Card's fourth star).
+    var playedWorlds: Bool {
+        worlds?.youPlay == true || network.worlds.history.contains {
+            $0.trainer == WorldsEntrant.you && $0.finish != WorldsStats.Finish.qualifier.rawValue
+        }
+    }
+
     /// Your Pokémon that were a championship's MVP, newest first.
     var yourWorldsMVPs: [WorldsMVP] { network.worlds.mvps.filter(\.isYours) }
 

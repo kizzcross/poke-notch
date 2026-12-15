@@ -6,8 +6,7 @@
 //  (BattleEXP); each foe that faints pays everyone right then, and the session gives
 //  it all back at the end to be saved, in the same steps the screen showed.
 //
-//  The Battle Tower and friends' battles give none, like X & Y's Battle Maison and
-//  link battles. Raids and the gym's training hall aren't fought battles: they pay
+//  Friends' battles give none, like X & Y's link battles. Raids and the gym's training hall aren't fought battles: they pay
 //  the team the app's own EXP (grantTeamEXP).
 //
 

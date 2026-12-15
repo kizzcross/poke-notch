@@ -3,7 +3,7 @@
 //  PokeNotch
 //
 //  Side-state for the newer features (bond, nursery/eggs, Pokédex, GitHub extras,
-//  Battle Tower, Mega Evolution, trainer-card log). Lives in extras.json like the
+//  Mega Evolution, trainer-card log). Lives in extras.json like the
 //  rest of the perks, so none of it forces a SwiftData migration.
 //
 //  Every struct decodes TOLERANTLY (each key optional) so adding a field later
@@ -167,24 +167,6 @@ nonisolated struct DayLog: Codable, Sendable, Equatable {
         r.megaEvolutions = a.megaEvolutions + b.megaEvolutions
         r.meetingMinutes = a.meetingMinutes + b.meetingMinutes
         return r
-    }
-}
-
-// MARK: - Battle Tower
-
-nonisolated struct TowerState: Codable, Sendable, Equatable {
-    var streak = 0
-    var best = 0
-    var totalWins = 0
-    var setsCleared = 0
-
-    init() {}
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        streak = c.value(.streak, or: 0)
-        best = c.value(.best, or: 0)
-        totalWins = c.value(.totalWins, or: 0)
-        setsCleared = c.value(.setsCleared, or: 0)
     }
 }
 

@@ -67,7 +67,6 @@ nonisolated struct GameExtrasState: Codable, Sendable {
     var meetingDays: Set<String> = []
     /// Per-day activity counters (DayKey → log) for the Trainer Card.
     var dayLogs: [String: DayLog] = [:]
-    var tower = TowerState()
     var mega = MegaState()
     /// Why each pending encounter appeared (encounter uuid → line).
     var encounterNotes: [String: String] = [:]
@@ -149,7 +148,6 @@ nonisolated struct GameExtrasState: Codable, Sendable {
         gitHub = c.value(.gitHub, or: GitHubPlusState())
         meetingDays = c.value(.meetingDays, or: [])
         dayLogs = c.value(.dayLogs, or: [:])
-        tower = c.value(.tower, or: TowerState())
         mega = c.value(.mega, or: MegaState())
         encounterNotes = c.value(.encounterNotes, or: [:])
         encounterLevels = c.value(.encounterLevels, or: [:])

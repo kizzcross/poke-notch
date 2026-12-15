@@ -96,8 +96,8 @@ final class BattleSession: ObservableObject, Identifiable {
     /// Applies rewards when the battle ends; returns the dialog to show.
     var onFinish: ((Bool) -> GymBattleOutcome)?
 
-    /// Your party's EXP for this battle (nil: this battle gives none, like the
-    /// Tower and friends' battles — X & Y's Battle Maison and link battles).
+    /// Your party's EXP for this battle (nil: this battle gives none, like
+    /// friends' battles — X & Y's link battles).
     private(set) var expLedger: BattleEXPLedger?
     /// Each member's level bar as the screen shows it (it follows the narration).
     @Published private(set) var expShown: [String: EXPStanding] = [:]
@@ -138,7 +138,7 @@ final class BattleSession: ObservableObject, Identifiable {
     let watching: (left: String, right: String)?
 
     /// League battle (Elite Four / Champion)? Drives the special arena look.
-    var isLeague: Bool { gym.title != "Gym Leader" && !gym.isTower }
+    var isLeague: Bool { gym.title != "Gym Leader" && !gym.plainArena }
     var isChampion: Bool { gym.title == "Champion" }
 
     /// "Gym Leader Roark", "Elite Four Aaron", "Ace Trainer Rex"…

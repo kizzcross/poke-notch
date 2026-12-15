@@ -5,7 +5,7 @@
 //  The move picker, opened from the Party: choose the four moves a Pokémon
 //  battles with, from the ones it has learned and the ones Gym Leaders gave you
 //  (LeaderMoves.swift). Picked moves are used in every battle (League, gyms, raids,
-//  the Tower).
+//  Worlds).
 //
 
 import SwiftUI

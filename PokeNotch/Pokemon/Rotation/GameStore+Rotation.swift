@@ -3,7 +3,7 @@
 //  PokeNotch
 //
 //  The current rotation applied to your party: the Party screen shows it, and every
-//  trainer battle (gyms, League, Tower, trainers, challengers, Worlds, friends)
+//  trainer battle (gyms, League, trainers, challengers, Worlds, friends)
 //  fights with it. Raids are productivity battles and don't use it.
 //
 

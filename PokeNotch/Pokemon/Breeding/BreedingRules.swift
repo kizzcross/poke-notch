@@ -3,7 +3,7 @@
 //  PokeNotch
 //
 //  Eggs, the productivity way: an egg's "steps" are keystrokes. Eggs come from
-//  trainers you beat, 7-day streaks and the Battle Tower, and hatch after their
+//  trainers you beat, 7-day streaks and League win streaks, and hatch after their
 //  egg cycles × 128 characters (20 cycles = 2,560 characters).
 //  Pure value logic — unit tested.
 //
