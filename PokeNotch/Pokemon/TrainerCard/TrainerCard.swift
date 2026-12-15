@@ -68,6 +68,9 @@ nonisolated struct TrainerCardData: Sendable, Equatable {
     var owned = 0
     var keyItems = 0
     var keyItemTotal = KeyItems.all.count
+    /// World Championships won, and how many times one of your Pokémon was the MVP.
+    var worldTitles = 0
+    var worldMVPs = 0
     /// A Pokémon the card remembers: your first one, your best friend…
     struct Highlight: Sendable, Equatable {
         let title: String
@@ -116,6 +119,7 @@ nonisolated struct TrainerCardData: Sendable, Equatable {
             ("RECORD", leagueRank == nil ? "—" : "\(leagueWins)-\(leagueLosses)"), ("TOWER", towerBest > 0 ? "\(towerBest) WINS" : "—"),
             ("MYTHICALS", "\(mythicals)/\(mythicalTotal)"), ("LEGENDS", "\(legends)"),
             ("SHINIES", "\(shinies)"), ("KEY ITEMS", "\(keyItems)/\(keyItemTotal)"),
+            ("WORLD TITLES", worldTitles == 0 ? "—" : "\(worldTitles)"), ("WORLD MVP", worldMVPs == 0 ? "—" : "\(worldMVPs)"),
         ]
     }
 
@@ -175,7 +179,11 @@ extension GameStore {
         if let trained = everyone.max(by: { $0.totalXP < $1.totalXP }) {
             highlights.append(.init(title: "MOST TRAINED", member: member(trained), detail: "\(trained.totalXP.formatted()) EXP"))
         }
-        if let latest = oldestFirst.last {
+        // A World Championship MVP takes the latest catch's place: it's the one to show off.
+        if let mvp = yourWorldsMVPs.first, let mon = everyone.first(where: { $0.uuid.uuidString == mvp.mon }) {
+            highlights.append(.init(title: "WORLD MVP", member: member(mon),
+                                    detail: "\(WorldsRules.name(mvp.edition).uppercased()) · \(mvp.kos) KO"))
+        } else if let latest = oldestFirst.last {
             highlights.append(.init(title: "LATEST CATCH", member: member(latest),
                                     detail: latest.acquiredAt.formatted(.dateTime.day().month(.abbreviated)).uppercased()))
         }
@@ -220,6 +228,7 @@ extension GameStore {
             shinies: everyone.filter(\.isShiny).count,
             owned: everyone.count,
             keyItems: KeyItems.all.filter { bag.items[$0.id] != nil }.count,
+            worldTitles: network.career.worldTitles, worldMVPs: yourWorldsMVPs.count,
             allBadges: regions.map { region in
                 let gyms = GymCatalog.gyms(in: region)
                 return .init(region: region.name, gyms: gyms.map(\.id), earned: gyms.map { earned.contains($0.id) })

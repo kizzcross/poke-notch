@@ -120,6 +120,14 @@ private struct TrainerCardFace: View {
                 .help(data.cardColor == .auto ? "Your card's colour: it rises with each star" : "Your card's colour")
             Spacer(minLength: 4)
             TrainerCardStars(stars: data.stars, size: 11, shadow: p.dark)
+            if data.worldTitles > 0 {
+                HStack(spacing: 2) {
+                    Image(systemName: "trophy.fill").font(.system(size: 9.5, weight: .bold)).foregroundStyle(PokeUI.gold)
+                    Text("×\(data.worldTitles)").font(.poke(9).monospacedDigit()).foregroundStyle(.white)
+                }
+                .shadow(color: p.dark, radius: 0, x: 1, y: 1)
+                .help("World Champion \(data.worldTitles == 1 ? "once" : "\(data.worldTitles) times")")
+            }
             Button(styling ? "Done" : "Style") {
                 withAnimation(.easeInOut(duration: 0.2)) { styling.toggle() }
             }
