@@ -35,13 +35,13 @@ There are four ways to find one:
 | Where | What you get | How it works |
 | --- | --- | --- |
 | **Mega Raids** | The stone of the boss you beat | Once you have the Mega Ring, about one raid in three becomes a Mega Raid, as long as the boss has a Mega form. The boss shows up already Mega Evolved and has half again as much HP. Beat it and claim the raid, and it drops its stone. |
-| **Battle Tower** | A stone for one of your Pokémon | Every seventh win in a row brings a prize. Usually it's a Mega Stone for a Pokémon you own that can Mega Evolve and doesn't have its stone yet. Every 21st win brings a Mystery Egg instead, and every 49th brings a shiny Pokémon for you to catch. If none of your Pokémon needs a stone, you get 10 Candy. Legendary stones don't come from the Tower. |
+| **League win streaks** | A stone for one of your Pokémon | Every seventh League win in a row brings a prize, and the wins your gym gets while you're away count too. Usually it's a Mega Stone for a Pokémon you own that can Mega Evolve and doesn't have its stone yet. Every 21st win brings a Mystery Egg instead, and every 49th brings a shiny Pokémon for you to catch. If none of your Pokémon needs a stone, you get 10 Candy. Legendary stones don't come from streaks. |
 | **Korrina** | Lucarionite | Korrina leads the Shalour City gym in Kalos, and she's the guardian of Mega Evolution. The first time you beat her, she gives you her Lucario and its Lucarionite, like in X & Y. Lucario joins your party, or goes to the PC Box if your party is full. |
 | **A true friend** | Its own stone | When one of your Pokémon reaches the very top of friendship and has no stone of its own yet, it finds one while you work together. You need the Mega Ring for this one too. |
 
 Mega Raids are the most common way. The game tells you when a Mega Raid starts and which stone the boss will drop.
 
-The Tower opens after your first Champion title, so it's the second step of the journey.
+Streaks start once you found your gym in the League Network, after your first Champion title, so they're the second step of the journey.
 
 **Rayquaza needs no stone.** As in the games, it Mega Evolves when it knows Dragon Ascent. Leave its moves on automatic, or pick Dragon Ascent as one of its four on the Party screen (Party ▸ Moves). It still needs the Mega Ring and four hearts.
 
@@ -100,9 +100,9 @@ A few Pokémon, like Charizard and Mewtwo, have two Mega forms. If you have both
 
 Battles work like the games. The gauge doesn't matter here: you only need the Mega Ring, the stone and four hearts.
 
-Trainer battles allow one special move per battle: Mega Evolution, Dynamax or a Z-Move. Pick Mega Evolution with the button on the Party screen (it's the one picked at first). Your partner is the one that Mega Evolves, at the start of its first turn, before anyone moves. It keeps its share of HP and its stat changes, and it gets its Mega form's types and stats. This works in Gyms, the League, the Battle Tower, against trainers on the road and in battles with your friends. When a friend battles your team, your Mega comes along.
+Trainer battles allow one special move per battle: Mega Evolution, Dynamax or a Z-Move. Pick Mega Evolution with the button on the Party screen (it's the one picked at first). Your partner is the one that Mega Evolves, at the start of its first turn, before anyone moves. It keeps its share of HP and its stat changes, and it gets its Mega form's types and stats. This works in Gyms, the League, the World Championship, against trainers on the road and in battles with your friends. When a friend battles your team, your Mega comes along.
 
-Your opponents can do it too. Palmer, the Tower Tycoon, has a Pokémon that Mega Evolves. The first time you face a Gym Leader, the Elite Four or a Champion, they bring the team from their own game, and only Diantha's Gardevoir Mega Evolves, as in X & Y. Beat them, and in rematches and in the League Network they come back with their League team: six Pokémon of their type, and outside Galar an ace that Mega Evolves, the Legends: Z-A Megas included. Falkner brings Mega Pidgeot, Lance Mega Dragonite and Cynthia Mega Garchomp. Against Leon, everything is allowed.
+Your opponents can do it too. The first time you face a Gym Leader, the Elite Four or a Champion, they bring the team from their own game, and only Diantha's Gardevoir Mega Evolves, as in X & Y. Beat them, and in rematches and in the League Network they come back with their League team: six Pokémon of their type, and outside Galar an ace that Mega Evolves, the Legends: Z-A Megas included. Falkner brings Mega Pidgeot, Lance Mega Dragonite and Cynthia Mega Garchomp. Against Leon, everything is allowed.
 
 ## Why won't it Mega Evolve?
 
@@ -111,7 +111,7 @@ Look under your partner's hearts in the Partner tab. It always tells you what's 
 | What you see | What it means |
 | --- | --- |
 | Nothing at all | Either you don't have the Mega Ring yet, or this Pokémon has no Mega form. Regional forms don't have one either, so a Galarian Slowbro can't become Mega Slowbro. |
-| *Needs Charizardite X* (or another stone) | Go find that stone: Mega Raids, the Battle Tower, Korrina or a friendship at the very top. |
+| *Needs Charizardite X* (or another stone) | Go find that stone: Mega Raids, League win streaks, Korrina or a friendship at the very top. |
 | *Must know Dragon Ascent* | Only Rayquaza shows this. Put Dragon Ascent among its four moves on the Party screen. |
 | *Bond 4 hearts to Mega Evolve* | Pet it, work with it as your partner and win battles together. |
 | The gauge, still filling | Keep working. Typing, commits and pull requests all fill it. Hover over it to see how full it is. |

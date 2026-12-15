@@ -4,7 +4,7 @@
 
 A **Bag** (mochila) guarda os itens que fundem Pokémon ou mudam a forma deles. Abra pelo menu, escolha um item, escolha um Pokémon e clique em **Use**. Os itens que você ainda não achou ficam no fim da lista, com o lugar onde achar cada um.
 
-Você também ganha os itens do que já fez antes de a mochila existir, como insígnias, títulos e sequências na Battle Tower. As únicas exceções são as raids, que começam a contar agora, e os presentes de treinadores.
+Você também ganha os itens do que já fez antes de a mochila existir, como insígnias, títulos e os Pokémon que você capturou. As únicas exceções são as raids, que começam a contar agora, e os presentes de treinadores.
 
 ## Fusões
 
@@ -42,9 +42,9 @@ Você também ganha os itens do que já fez antes de a mochila existir, como ins
 | Ogerpon | Wellspring Mask | Tipo Water | Vire campeão de Paldea |
 | Ogerpon | Hearthflame Mask | Tipo Fire | Defenda seu título de Paldea |
 | Ogerpon | Cornerstone Mask | Tipo Rock | Defenda seu título de Paldea duas vezes |
-| Hoopa | Prison Bottle | Unbound | Vença 14 batalhas seguidas na Battle Tower |
+| Hoopa | Prison Bottle | Unbound | Vem junto com o Hoopa, de Dahara City |
 | Arceus | Plates | 17 tipos | Cada líder de ginásio dá a Plate do tipo dele |
-| Silvally | Memories | 17 tipos | Vença 7 batalhas seguidas na Battle Tower |
+| Silvally | Memories | 17 tipos | Vêm junto com o Silvally: capture um, ou deixe a amizade do Type: Null crescer |
 | Genesect | Burn, Chill, Douse e Shock Drives | Muda o tipo do Techno Blast | Os Scientists que desafiam você às vezes dão um quando perdem |
 | Oricorio | Yellow, Pink, Purple e Red Nectars | Pom-Pom, Pa'u, Sensu e Baile | As Lasses, Ladies e Breeders que desafiam você às vezes dão um quando perdem |
 

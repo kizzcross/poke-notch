@@ -27,8 +27,8 @@ Now Playing e volume. Fork de NotchLand. Persistência 100% local (SwiftData).
   - Encontros com sabor: noite, eventos sazonais (Halloween, Winter Festival, Lovely Week), Community Day nos fins de semana (shiny ×8), habitat pela linguagem do repo do commit, tipos da Mega ativa.
   - Day Care + ovos (egg groups da PokéAPI; ovo choca com egg cycles × 128 teclas), Mystery Egg a cada 7 dias de streak.
   - Aba Pokédex: regiões, silhuetas de vistos, entradas da PokéAPI, recompensas 25/50/75/100% e Diplomas; Trainer Card semanal em PNG.
-  - Battle Tower (após Campeão): Lv 50 flat 3v3, sets de 7, Tycoon com Mega, prêmios por streak.
-  - **Mega Evolução**: Mega Ring com 8 insígnias; Mega Stones (Mega Raids, Tower, Korrina, amizade máxima); Mega Gauge enche com teclas/commits/PRs; Mega Surge (+25–35% XP, raid ×1,5) com Mega Level; Mega 1×/batalha (Diantha também).
+  - ~~Battle Tower~~ (removida em 2026-12-15: os prêmios por sequência foram para a Liga Network).
+  - **Mega Evolução**: Mega Ring com 8 insígnias; Mega Stones (Mega Raids, sequências na Liga, Korrina, amizade máxima); Mega Gauge enche com teclas/commits/PRs; Mega Surge (+25–35% XP, raid ×1,5) com Mega Level; Mega 1×/batalha (Diantha também).
   - GitHub além de commits: PRs mergeados, reviews, issues fechadas (1× cada); linguagem dos repos.
   - Dias com 2h+ de reunião mantêm o streak.
 

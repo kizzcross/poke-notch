@@ -4,7 +4,7 @@
 
 The **Bag** holds the items that fuse Pokémon or change their form. Open it from the menu, pick an item, pick a Pokémon and click **Use**. Items you haven't found are listed at the bottom, with where to find each one.
 
-You also get the items for what you did before the Bag existed, such as badges, titles and Battle Tower streaks. The only exceptions are the raids, which start counting now, and the gifts from trainers.
+You also get the items for what you did before the Bag existed, such as badges, titles and the Pokémon you caught. The only exceptions are the raids, which start counting now, and the gifts from trainers.
 
 ## Fusions
 
@@ -42,9 +42,9 @@ You also get the items for what you did before the Bag existed, such as badges, 
 | Ogerpon | Wellspring Mask | Water type | Become the Paldea Champion |
 | Ogerpon | Hearthflame Mask | Fire type | Defend your Paldea title |
 | Ogerpon | Cornerstone Mask | Rock type | Defend your Paldea title twice |
-| Hoopa | Prison Bottle | Unbound | Win 14 battles in a row in the Battle Tower |
+| Hoopa | Prison Bottle | Unbound | It comes with Hoopa, from Dahara City |
 | Arceus | Plates | 17 types | Each Gym Leader gives you the Plate of their type |
-| Silvally | Memories | 17 types | Win 7 battles in a row in the Battle Tower |
+| Silvally | Memories | 17 types | They come with Silvally: catch it, or let Type: Null's friendship grow |
 | Genesect | Burn, Chill, Douse and Shock Drives | Changes Techno Blast's type | Scientists on the road sometimes give you one when you beat them |
 | Oricorio | Yellow, Pink, Purple and Red Nectars | Pom-Pom, Pa'u, Sensu and Baile | Lasses, Ladies and Breeders on the road sometimes give you one when you beat them |
 

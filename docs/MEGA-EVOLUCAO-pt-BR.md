@@ -35,13 +35,13 @@ Existem quatro jeitos de encontrar uma:
 | Onde | O que você ganha | Como funciona |
 | --- | --- | --- |
 | **Mega Raids** | A pedra do chefe que você venceu | Depois que você tem o Mega Ring, mais ou menos uma raid em cada três vira uma Mega Raid, desde que o chefe tenha forma Mega. O chefe já aparece Mega Evoluído e com metade a mais de HP. Vença e resgate a raid, e ele deixa a pedra dele para você. |
-| **Battle Tower** | Uma pedra para um dos seus Pokémon | A cada sete vitórias seguidas você ganha um prêmio. Quase sempre é uma Mega Stone para um Pokémon seu que pode Mega Evoluir e ainda não tem a pedra. Na 21ª vitória seguida vem um Mystery Egg no lugar, e na 49ª aparece um Pokémon shiny para você capturar. Se nenhum Pokémon seu precisar de pedra, você ganha 10 Candy. A Tower não dá pedras de lendários. |
+| **Sequências na Liga** | Uma pedra para um dos seus Pokémon | A cada sete vitórias seguidas na Liga você ganha um prêmio, e as vitórias do seu ginásio enquanto você está fora também contam. Quase sempre é uma Mega Stone para um Pokémon seu que pode Mega Evoluir e ainda não tem a pedra. Na 21ª vitória seguida vem um Mystery Egg no lugar, e na 49ª aparece um Pokémon shiny para você capturar. Se nenhum Pokémon seu precisar de pedra, você ganha 10 Candy. As sequências não dão pedras de lendários. |
 | **Korrina** | Lucarionite | A Korrina é a líder do ginásio de Shalour City, em Kalos, e a guardiã da Mega Evolução. Na primeira vez que você vence ela, ela te dá o Lucario dela e a Lucarionite, como no X & Y. O Lucario entra no seu time, ou vai pro PC Box se o time estiver cheio. |
 | **Um amigo de verdade** | A pedra dele mesmo | Quando um dos seus Pokémon chega ao topo da amizade e ainda não tem pedra, ele encontra a própria enquanto vocês trabalham juntos. Aqui também é preciso ter o Mega Ring. |
 
 As Mega Raids são o jeito mais comum. O jogo avisa quando uma Mega Raid começa e qual pedra o chefe vai deixar.
 
-A Tower abre depois do seu primeiro título de Campeão, então ela é a segunda etapa da jornada.
+As sequências começam quando você funda o seu ginásio na Liga Network, depois do seu primeiro título de Campeão, então elas são a segunda etapa da jornada.
 
 **O Rayquaza não precisa de pedra.** Como nos jogos, ele Mega Evolui quando sabe o Dragon Ascent. Deixe os golpes dele no automático, ou escolha o Dragon Ascent como um dos quatro na tela da Party (Party ▸ Moves). Ele continua precisando do Mega Ring e dos quatro corações.
 
@@ -100,9 +100,9 @@ Alguns Pokémon, como o Charizard e o Mewtwo, têm duas formas Mega. Se você ti
 
 As batalhas funcionam como nos jogos. A barra não importa aqui: você só precisa do Mega Ring, da pedra e dos quatro corações.
 
-Nas batalhas contra treinadores vale uma mecânica especial por batalha: Mega Evolução, Dynamax ou Golpe Z. Escolha Mega Evolução no botão da tela da Party (ela já vem escolhida). Quem Mega Evolui é o seu parceiro, no começo do primeiro turno dele, antes de qualquer um atacar. Ele mantém a proporção de HP e as mudanças de atributo, e ganha os tipos e os atributos da forma Mega. Isso vale nos ginásios, na Liga, na Battle Tower, contra treinadores no caminho e nas batalhas com os seus amigos. Quando um amigo enfrenta o seu time, a sua Mega vai junto.
+Nas batalhas contra treinadores vale uma mecânica especial por batalha: Mega Evolução, Dynamax ou Golpe Z. Escolha Mega Evolução no botão da tela da Party (ela já vem escolhida). Quem Mega Evolui é o seu parceiro, no começo do primeiro turno dele, antes de qualquer um atacar. Ele mantém a proporção de HP e as mudanças de atributo, e ganha os tipos e os atributos da forma Mega. Isso vale nos ginásios, na Liga, no Mundial, contra treinadores no caminho e nas batalhas com os seus amigos. Quando um amigo enfrenta o seu time, a sua Mega vai junto.
 
-Os adversários também podem. O Palmer, o Tycoon da Tower, tem um Pokémon que Mega Evolui. Na primeira vez que você enfrenta um Líder de Ginásio, a Elite Four ou um Campeão, eles trazem o time do jogo deles, e só a Gardevoir da Diantha Mega Evolui, como no X & Y. Depois que você vence, nas revanches e na Liga Network eles voltam com o time da Liga: seis Pokémon do tipo deles e, fora de Galar, um ás que Mega Evolui, incluindo as Megas do Legends: Z-A. O Falkner traz o Mega Pidgeot, o Lance o Mega Dragonite e a Cynthia o Mega Garchomp. Contra o Leon, vale tudo.
+Os adversários também podem. Na primeira vez que você enfrenta um Líder de Ginásio, a Elite Four ou um Campeão, eles trazem o time do jogo deles, e só a Gardevoir da Diantha Mega Evolui, como no X & Y. Depois que você vence, nas revanches e na Liga Network eles voltam com o time da Liga: seis Pokémon do tipo deles e, fora de Galar, um ás que Mega Evolui, incluindo as Megas do Legends: Z-A. O Falkner traz o Mega Pidgeot, o Lance o Mega Dragonite e a Cynthia o Mega Garchomp. Contra o Leon, vale tudo.
 
 ## Por que ele não Mega Evolui?
 
@@ -111,7 +111,7 @@ Olhe embaixo dos corações do seu parceiro, na aba Partner. Ali sempre diz o qu
 | O que aparece | O que quer dizer |
 | --- | --- |
 | Nada | Ou você ainda não tem o Mega Ring, ou esse Pokémon não tem forma Mega. Formas regionais também não têm, então um Slowbro de Galar não vira Mega Slowbro. |
-| *Needs Charizardite X* (ou outra pedra) | Vá atrás dessa pedra: Mega Raids, Battle Tower, Korrina ou uma amizade no topo. |
+| *Needs Charizardite X* (ou outra pedra) | Vá atrás dessa pedra: Mega Raids, sequências na Liga, Korrina ou uma amizade no topo. |
 | *Must know Dragon Ascent* | Só o Rayquaza mostra isso. Coloque o Dragon Ascent entre os quatro golpes dele na tela da Party. |
 | *Bond 4 hearts to Mega Evolve* | Faça carinho, trabalhe com ele como parceiro e vençam batalhas juntos. |
 | A barra, ainda enchendo | Continue trabalhando. Digitar, commits e pull requests enchem a barra. Passe o mouse em cima para ver quanto já encheu. |

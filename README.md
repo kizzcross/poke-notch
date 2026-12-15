@@ -48,7 +48,7 @@
 - **Work earns EXP.** Each keystroke counts toward EXP (only the count is kept, never what you type). GitHub commits, merged PRs, reviews and closed issues count too. Level up, evolve, and raise friendship.
 - **Catch them all while you work.** Wild Pokémon appear at milestones, with night spawns, over 50 festivals a year, monthly swarms, a daily outbreak that lasts the whole day, Community Days and shinies. You catch them with a Poké Ball throw in the notch.
 - **Wild Pokémon grow with you.** Every wild Pokémon has a level that follows your team. On day one you meet a Bagon, never a Salamence, and legendaries wait until you've earned eight badges.
-- **A real game underneath.** Raids, Gyms, the Elite Four and Champion, a Battle Tower, trainers who challenge you on the road, Mega Evolution, eggs, a PC Box, and a regional Pokédex with rewards.
+- **A real game underneath.** Raids, Gyms, the Elite Four and Champion, trainers who challenge you on the road, Mega Evolution, eggs, a PC Box, and a regional Pokédex with rewards.
 - **Battles that look like the DS games.** Real battle backgrounds, your Pokémon seen from behind, the light HP boxes, the white text box and the HGSS party screen.
 - **Legendary moves with their own animations.** Dialga's Roar of Time lays a giant clock over the battle, Zekrom's Bolt Strike calls a bolt down from the sky and Rayquaza dives back as a comet with Dragon Ascent. Every Legendary and Mythical Pokémon with a move of its own has one.
 - **The League comes back stronger.** Your first battle against a Gym Leader, the Elite Four or a Champion is the one from their game. Beat them, and they return with six Pokémon of their type and an ace that Mega Evolves, like Falkner's Mega Pidgeot and Cynthia's Mega Garchomp. In Galar, the ace Dynamaxes.
@@ -67,7 +67,7 @@
 - **A picture of your gym to show off.** You, your team and everything you built, in one click.
 - **Your game is backed up every day.** PokeNotch keeps a copy of each of the last 7 days on your Mac, and one click brings any of them back.
 - **One-click updates.** When a new version is out, the notch tells you. Click, and you're on it with your save untouched.
-- **A Trainer Card like the DS one.** It changes colour as you earn stars, or you can give it your own look, like in Black and White: pick from 16 colours and 5 patterns. Bronze, Silver and Gold still have to be earned with stars. Every world title you win puts a trophy on the front. Flip it over to see your records: your Hall of Fame debut, your League rank and wins, your world titles and MVPs, your best Battle Tower streak, and how many Mythicals, legends, shinies and key items you have. Your whole party stands on the back too. Flip it once more to meet your Pokémon: your first one and how many days you've been together, your best friend, the one you've trained the most and your latest catch, or your World Championship MVP if you have one. It also shows your totals since you started. One more flip opens your badge case with all 64 badges from every region, and the ones you haven't earned yet are greyed out. It saves as an image you can share, with all of it on it.
+- **A Trainer Card like the DS one.** It changes colour as you earn stars, or you can give it your own look, like in Black and White: pick from 16 colours and 5 patterns. Bronze, Silver and Gold still have to be earned with stars. Every world title you win puts a trophy on the front. Flip it over to see your records: your Hall of Fame debut, your League rank and wins, your world titles and MVPs, your best League win streak, and how many Mythicals, legends, shinies and key items you have. Your whole party stands on the back too. Flip it once more to meet your Pokémon: your first one and how many days you've been together, your best friend, the one you've trained the most and your latest catch, or your World Championship MVP if you have one. It also shows your totals since you started. One more flip opens your badge case with all 64 badges from every region, and the ones you haven't earned yet are greyed out. It saves as an image you can share, with all of it on it.
 - **The PokéGear.** A music player for whatever is playing (Music, Spotify, browsers) with a tuning dial, an equalizer, and your party dancing along the bottom. Press Back to go to the main menu while the music keeps playing, and pick Radio in the menu to come back.
 - **The PokéDock.** A full dock replacement with magnification, launch bounce, drag-to-reorder and resizing. It has 14 looks, from Liquid Glass and frosted to Poké Ball and Master Ball, and it hides the macOS Dock if you want.
 - **31 Pokétch apps.** These are dock widgets redrawn as Pokétch apps. Pin any of them to the dock as a live tile.
@@ -131,7 +131,7 @@ Every species grows at its own pace, like in the games: Slow, Medium Fast, Errat
 
 Your partner gets the EXP from your work, and every other Pokémon in your party gets half of it, like the Exp. Share. Every party earns at the same rate: which Pokémon you bring only matters in battle, and the rotation decides that.
 
-The Battle Tower and battles with friends give no EXP, like the Battle Maison and link battles in X & Y. Raids and your gym's Training Hall pay your whole team their own EXP.
+Battles with friends give no EXP, like link battles in X & Y. Raids and your gym's Training Hall pay your whole team their own EXP.
 
 ### Wild Pokémon at the right level
 
@@ -251,7 +251,7 @@ Shooting stars twinkle over the rocky top of the island at night, and a strange 
 
 **Keldeo in Pledge Grove.** As in Black 2 and White 2, you cross the Moor of Icirrus in the rain to the quiet pond at Pledge Grove. Hoofprints of light shine in the shallow water. Touch them and something gallops off, leaving faint prints behind it. After the last ones, a blade of light cuts through the rain, and Keldeo stands in the middle of the pond. The games never had a ticket for Keldeo, so the Sword Crest is new. It carries the marks of the three Swords.
 
-**Hoopa in Dahara City.** No game had a place for Hoopa, so this one comes from its movie. A little golden ring falls out of the sky and grows big enough to step through, and you come out in the desert by Dahara City. Golden rings keep popping up over the sand, and something giggles inside every one you touch. After the last one a big golden ring opens in the middle of the desert, and Hoopa pops out of it. Once Hoopa is yours, the Prison Bottle from the Battle Tower can unbind it.
+**Hoopa in Dahara City.** No game had a place for Hoopa, so this one comes from its movie. A little golden ring falls out of the sky and grows big enough to step through, and you come out in the desert by Dahara City. Golden rings keep popping up over the sand, and something giggles inside every one you touch. After the last one a big golden ring opens in the middle of the desert, and Hoopa pops out of it. Hoopa brings its Prison Bottle along, so you can unbind it whenever you want.
 
 **Genesect at the P2 Laboratory.** As in Black and White, Genesect waits in Team Plasma's old lab out at sea, and the Plasma Card opens its doors. Inside, a glass capsule holds a fossil from 300 million years ago, with Genesect's four Drives on its base. Switches flash red on the walls. Each one you throw turns green, and another Drive lights up. After the last one lightning crawls over the capsule, the glass bursts, and Genesect stands there on the floor.
 
@@ -284,32 +284,30 @@ Battles look like the DS games: a real battle background, your Pokémon seen fro
     <td width="50%"><img src="docs/screenshots/notch-raid.png" alt="A raid"></td>
   </tr>
   <tr>
-    <td align="center"><b>Trainer battles:</b> gym leaders, the League, the Tower and trainers met on the road.</td>
+    <td align="center"><b>Trainer battles:</b> gym leaders, the League and trainers met on the road.</td>
     <td align="center"><b>Raids:</b> every key you type is a hit and every commit hits hard.</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/notch-gyms.png" alt="Gyms and the League"></td>
-    <td width="50%"><img src="docs/screenshots/notch-tower.png" alt="Battle Tower"></td>
+    <td width="50%"><img src="docs/screenshots/notch-leader-moves.png" alt="Teaching a Pokémon the moves Gym Leaders gave you"></td>
   </tr>
   <tr>
     <td align="center"><b>Gyms → Elite Four → Champion:</b> the real leaders and their teams, region by region, with every badge in the case.</td>
-    <td align="center"><b>Battle Tower:</b> flat level 50, 3v3, with streak prizes and Palmer, the Tycoon, who uses Mega Evolution.</td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/notch-leader-moves.png" alt="Teaching a Pokémon the moves Gym Leaders gave you"></td>
-    <td width="50%"><img src="docs/screenshots/notch-starter-egg.png" alt="Picking a starter Egg after eight badges"></td>
-  </tr>
-  <tr>
     <td align="center"><b>Every badge brings a move:</b> beat Brock and Rock Tomb is yours to teach, whenever you want.</td>
-    <td align="center"><b>Eight badges bring an Egg:</b> the Professor lets you pick one of the region's three starters.</td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/screenshots/notch-starter-egg.png" alt="Picking a starter Egg after eight badges"></td>
     <td width="50%"><img src="docs/screenshots/notch-bag.png" alt="The Bag"></td>
-    <td width="50%"><img src="docs/screenshots/notch-fusion.png" alt="Kyurem and Zekrom become Black Kyurem"></td>
   </tr>
   <tr>
+    <td align="center"><b>Eight badges bring an Egg:</b> the Professor lets you pick one of the region's three starters.</td>
     <td align="center"><b>The Bag:</b> Key Items that fuse Pokémon and change their form, and where to find the ones you're missing.</td>
-    <td align="center"><b>Fusions:</b> Kyurem and Zekrom become Black Kyurem. Separate them whenever you want.</td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/notch-fusion.png" alt="Kyurem and Zekrom become Black Kyurem" width="50%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><b>Fusions:</b> Kyurem and Zekrom become Black Kyurem. Separate them whenever you want.</td>
   </tr>
 </table>
 
@@ -381,7 +379,7 @@ Every Legendary and Mythical Pokémon with a move of its own plays its own anima
 - **You see it on every stat.** A Pokémon's Summary shows how much this cup changes each of its stats, in gold when they go up and in red when they go down, with the reason underneath.
 - **Drawn at random.** Every Monday a new cup and two featured types are drawn. The same cup never comes twice in a row and a featured type never stays on, and the longer a cup or a type has been away, the likelier it is to come back.
 - **Same for everyone.** The draw is the same on every Mac, so you and your friends are always in the same cup. Against a friend, the rules apply to both teams.
-- **Where it counts:** gyms, the League, the Battle Tower, trainers on the road, your gym's challengers, the World Championship and friends. Raids are about your work, so they don't use it.
+- **Where it counts:** gyms, the League, trainers on the road, your gym's challengers, the World Championship and friends. Raids are about your work, so they don't use it.
 - **The rotation is the only rule about your party.** There are no type pairs to collect and no team bonuses to chase. Your EXP, catches and raids are the same whoever is in your party.
 
 ### Mega Evolution, powered by your work
@@ -398,13 +396,13 @@ Every Legendary and Mythical Pokémon with a move of its own plays its own anima
 Some Pokémon only show their strongest form to a trainer they trust completely. In PokeNotch, that trust grows while you work, and your work is what sets it off. Here's the quest:
 
 - [ ] 🏅 Win eight Gym Badges, and the **Mega Ring** is yours.
-- [ ] 💎 Find your Pokémon's **Mega Stone**. Mega Raid bosses drop their own, Battle Tower streaks bring one every seven wins, Korrina gives you her Lucario with its Lucarionite, and a Pokémon at the very top of friendship may find its own. Rayquaza needs no stone: as in the games, it Mega Evolves when it knows Dragon Ascent.
+- [ ] 💎 Find your Pokémon's **Mega Stone**. Mega Raid bosses drop their own, the League brings one every seven wins in a row, Korrina gives you her Lucario with its Lucarionite, and a Pokémon at the very top of friendship may find its own. Rayquaza needs no stone: as in the games, it Mega Evolves when it knows Dragon Ascent.
 - [ ] ❤️ Grow your bond to **four hearts**. Pet your partner, keep it by your side while you work (there's no daily limit on that) and win battles together.
 - [ ] ⚡ Fill the **Mega Gauge** by typing, committing and merging pull requests, then press **Mega Evolve**.
 
 Your partner Mega Evolves right there in the notch, on the Partner screen or in your own gym, where it walks around in its Mega form. For the next half hour you earn 25% more EXP, your raid hits do half again as much damage (the raid screen marks it MEGA), and wild Pokémon of its types come looking for you. Every surge raises its Mega Level, until one surge lasts a whole hour.
 
-In battle you don't need the gauge. When Mega Evolution is your battle rule, your partner Mega Evolves once per battle if it holds its stone and your bond is strong, just like in the games. Be careful, because Diantha, the Tower Tycoon and every League trainer you've already beaten can do it too.
+In battle you don't need the gauge. When Mega Evolution is your battle rule, your partner Mega Evolves once per battle if it holds its stone and your bond is strong, just like in the games. Be careful, because Diantha and every League trainer you've already beaten can do it too.
 
 See [the full Mega Evolution guide](docs/MEGA_EVOLUTION.md), with every way to find a stone. (🇧🇷 [em português](docs/MEGA-EVOLUCAO-pt-BR.md))
 
@@ -463,6 +461,7 @@ Beating the League is where the second game starts. Found your own gym, pick its
 - **Get famous by winning.** Rookie, Prospect, Sensation, Star, World Star, Legend. Strong opponents give more fame, and losing costs some.
 - **Fame alone isn't enough.** To be a Star you must reach the Elite Four. A World Star has won a title. A Legend has won three.
 - **Pull off an upset.** Beat someone you were expected to lose to and it's marked on your record forever.
+- **Wins in a row pay.** Every 7 League wins in a row bring a Mega Stone for one of your Pokémon. At 21 you get a Mystery Egg, and at 49 a shining Pokémon shows up for you to catch. The wins your gym gets while you're away count too, but one loss starts the count again.
 
 #### Build your gym, from an empty room to a legend
 
@@ -649,7 +648,7 @@ Every month, from the 21st to the 28th, sixteen trainers meet in a knockout. Cyn
 
 A world title isn't the end. Like after a big esports major, the next race starts the day after the final, and everyone starts from zero.
 
-- **The race to Worlds.** Every League win earns points: 5 for a normal challenger, 15 for a strong one, a rival, a title challenger or an evil team, 20 to keep your seat and 25 for a promotion. Every other battle you win counts too, a trainer on the road, a gym, a raid or the Battle Tower: 3 points each, for the first 15 of the day. The other trainers win their battles too, every day, so the race moves even while you're away. Your LP and rank don't change.
+- **The race to Worlds.** Every League win earns points: 5 for a normal challenger, 15 for a strong one, a rival, a title challenger or an evil team, 20 to keep your seat and 25 for a promotion. Every other battle you win counts too, a trainer on the road, a gym or a raid: 3 points each, for the first 15 of the day. The other trainers win their battles too, every day, so the race moves even while you're away. Your LP and rank don't change.
 - **Your first race starts right away.** Whatever day you get PokeNotch with this, or found your gym, you don't wait for the 29th. The race opens that day and counts the battles you already won since the last race would have started. Everyone else gets the same days, so nobody starts ahead.
 - **Straight in, or through the qualifier.** On the 14th the race closes. The top 8 go straight to the World Championship. Places 9 to 24 play the World Qualifier, five rounds from the 14th to the 18th, each one against someone with a record like yours. Three wins and you're in. Can't make it on the day? Your team fights on its own.
 - **Stats and an MVP.** When the champion is crowned, every battle has its box score: who knocked out whom. The MVP is the champion's best Pokémon, and if it's yours, it goes on your Trainer Card with the month it won.
