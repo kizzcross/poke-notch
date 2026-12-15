@@ -514,7 +514,9 @@ final class GameStore: ObservableObject {
         if isChampionPrize(currentEncounter) { return 1 } // Master Ball
         if isMythicalEncounter(currentEncounter) { return min(1.0, base + levelBonus + MythicalEvents.ultraBallBonus) }
         let raidBonus = isRaidCatch(currentEncounter) ? GameStore.raidCatchBonus : 0
-        return min(1.0, base + levelBonus + raidBonus)
+        // A Pokémon you just calmed down (region defense) is easier to catch.
+        let calmBonus = isDefenseCatch(currentEncounter) ? GameStore.defenseCatchBonus : 0
+        return min(1.0, base + levelBonus + raidBonus + calmBonus)
     }
 
     /// Total capture attempts for the current encounter.

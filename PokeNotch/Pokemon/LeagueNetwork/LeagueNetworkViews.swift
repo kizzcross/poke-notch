@@ -17,7 +17,7 @@ struct LeagueNetworkView: View {
     @State private var screen: Screen
     @State private var page: CareerPage
 
-    enum CareerPage: Hashable { case gym, ranking, challenges, worlds, record }
+    enum CareerPage: Hashable { case gym, ranking, challenges, defense, worlds, record }
     enum Screen: Equatable {
         /// Your career (or, before it starts, the region list).
         case home
@@ -177,6 +177,8 @@ private struct CareerScreen: View {
             PokeSegmentBar(items: [.init(id: LeagueNetworkView.CareerPage.gym, title: "Gym"),
                                    .init(id: .challenges, title: "Challengers", short: "Fights", badge: r.pending.count),
                                    .init(id: .ranking, title: "Ranking", short: "Rank"),
+                                   .init(id: .defense, title: "Defense", short: "SOS",
+                                         badge: game.sosWaiting() == nil ? 0 : 1),
                                    .init(id: .worlds, title: "Worlds", badge: game.worldsMatch() == nil ? 0 : 1),
                                    .init(id: .record, title: "Record")],
                            selection: $page) {
@@ -188,6 +190,7 @@ private struct CareerScreen: View {
                 case .gym: GymScreen(region: region)
                 case .ranking: RankingScreen(region: region)
                 case .challenges: ChallengesScreen(region: region)
+                case .defense: DefenseScreen(region: region)
                 case .worlds: WorldsScreen(region: region)
                 case .record: RecordScreen(region: region)
                 }
@@ -252,6 +255,7 @@ private struct GymScreen: View {
                 HStack(alignment: .top, spacing: 6) {
                     GymScene(gym: gym, rank: r.rank, team: game.teamMembers(), region: region, build: r.build,
                              reputation: r.reputation, visitor: talk == nil ? game.rivalVisit?.rival : nil,
+                             caller: game.sosWaiting()?.caller, onCaller: { game.callBackSOS() },
                              onTalk: startTalk, onBuild: { building = true }, onPhoto: { photographing = true }) { editing = true }
                         .frame(width: 250)
                     panel(r)
@@ -262,8 +266,13 @@ private struct GymScreen: View {
                     // Your gym's own lines take turns with the day's news, so they never hide a raid or a promotion.
                     let visitor = game.rivalVisit?.rival
                     let canBuild = GymBuilding.canBuild(r.build)
+                    let sos = game.sosWaiting(now: timeline.date)
                     let turn = StatusRotation.turn(at: timeline.date, of: 1 + (visitor == nil ? 0 : 1) + (canBuild ? 1 : 0))
-                    if let visitor, turn == 0 {
+                    if let sos {
+                        // Someone asking for help comes before everything else.
+                        PokeDialogBox(text: "\(sos.caller?.name ?? "Someone") came to your gym for help. Click to hear them out.",
+                                      hasMore: true) { game.callBackSOS() }
+                    } else if let visitor, turn == 0 {
                         PokeDialogBox(text: "\(visitor.name) came to see you. Click to talk.", hasMore: true, onAdvance: startTalk)
                     } else if canBuild, turn == (visitor == nil ? 0 : 1) {
                         PokeDialogBox(text: "You have \(GymBuilding.money(r.build.funds)) for your gym. Click to build something.",

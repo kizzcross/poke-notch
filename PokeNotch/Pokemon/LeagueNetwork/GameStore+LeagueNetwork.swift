@@ -280,6 +280,7 @@ extension GameStore {
 
         rivalVisitTick(now: now)
         worldsTick(now: now)
+        defenseTick(now: now)
 
         // Challengers for active gyms.
         let active = activeLeagueRegions

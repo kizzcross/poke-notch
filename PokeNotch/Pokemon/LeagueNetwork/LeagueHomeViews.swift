@@ -156,6 +156,9 @@ struct GymScene: View {
     var reputation = 0
     /// A rival visiting your gym.
     var visitor: LeagueRival?
+    /// Someone asking for help (DefenseSOSView), by the door.
+    var caller: DefenseCaller?
+    var onCaller: () -> Void = {}
     var onTalk: () -> Void = {}
     var onBuild: () -> Void = {}
     var onPhoto: () -> Void = {}
@@ -277,6 +280,19 @@ struct GymScene: View {
                             .onTapGesture(perform: onTalk)
                             .help("Talk to \(visitor.name)")
                             .position(x: geo.size.width - 24, y: geo.size.height - 2 - heights[0] / 2)
+                            .zIndex(2)
+                    }
+                    // Someone came for help: they wait by the door, worried, until you hear them out.
+                    if let caller {
+                        TrainerSprite(id: caller.sprite, flipped: true, figureHeight: heights[0])
+                            .overlay(alignment: .top) {
+                                MoodBubble(reaction: nil, mood: .exclaim, size: 18).offset(y: -20)
+                            }
+                            .frame(width: 60, height: heights[0], alignment: .bottom)
+                            .contentShape(Rectangle())
+                            .onTapGesture(perform: onCaller)
+                            .help("\(caller.name) needs your help")
+                            .position(x: geo.size.width - (visitor == nil ? 24 : 70), y: geo.size.height - 2 - heights[0] / 2)
                             .zIndex(2)
                     }
                     walker(seed: 1, home: homes[0], tick: tick, in: geo.size, height: heights[0], inFront: true) { right in

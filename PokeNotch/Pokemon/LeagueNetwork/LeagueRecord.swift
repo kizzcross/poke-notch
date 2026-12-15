@@ -328,6 +328,7 @@ nonisolated enum Fame {
             case .title: return -15
             case .permanence: return -25
             case .worlds, .worldsFinal: return -5
+            case .defense: return -2
             }
         }
         let base: Int = switch f.kind {
@@ -339,6 +340,7 @@ nonisolated enum Fame {
         case .promotion: f.rank == .eliteFour ? 150 : 60
         case .worlds: 30 + stars
         case .worldsFinal: 200
+        case .defense: 10 + stars * 2
         }
         return base + (f.isUpset ? 10 : 0)
     }
@@ -354,6 +356,7 @@ nonisolated enum Fame {
         case .rival: 150
         case .tough: 100
         case .regular: 0
+        case .defense: 180
         }
         return kind + (f.stars ?? 1) * 10 + (f.foeLevel ?? 0) + (f.isUpset ? 60 : 0)
     }

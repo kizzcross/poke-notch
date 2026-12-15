@@ -57,6 +57,8 @@ nonisolated enum LeagueChallengeKind: String, Codable, Sendable {
     case promotion, permanence
     /// The World Championship, and its final.
     case worlds, worldsFinal
+    /// Protecting your region: an evil team's admin or boss, or a Pokémon out of control.
+    case defense
 
     var isManual: Bool { self != .regular }
     /// Big stakes: ±30 / −40 LP.
@@ -72,6 +74,7 @@ nonisolated enum LeagueChallengeKind: String, Codable, Sendable {
         case .permanence: "Seat on the line"
         case .worlds: "World Championship"
         case .worldsFinal: "World final"
+        case .defense: "Protecting the region"
         }
     }
 }
@@ -455,12 +458,14 @@ nonisolated struct LeagueNetworkState: Codable, Sendable, Equatable {
     var friends = FriendsState()
     /// The monthly World Championship.
     var worlds = WorldsState()
+    /// Keeping your region safe: the calls for help (DefenseRules).
+    var defense = DefenseState()
 
     // `bestLP` is saved under its first name (see RegionLeagueState).
     enum CodingKeys: String, CodingKey {
         case regions, activeRegion, rivals, lastArrivalAt, lastNewsAt, legacy, gymsFounded, titlesWon
         case titlesReclaimed, promotions, bestLP = "bestPDL", bestStreak, longestReignDays, lostTitles, career
-        case visit, lastVisitAt, pastGyms, heritage, statues, friends, worlds
+        case visit, lastVisitAt, pastGyms, heritage, statues, friends, worlds, defense
     }
 
     /// Every star you've brought with you.
@@ -492,6 +497,7 @@ nonisolated struct LeagueNetworkState: Codable, Sendable, Equatable {
         statues = c.value(.statues, or: [])
         friends = c.value(.friends, or: FriendsState())
         worlds = c.value(.worlds, or: WorldsState())
+        defense = c.value(.defense, or: DefenseState())
     }
 
     func region(_ region: GymRegion) -> RegionLeagueState { regions[region.rawValue] ?? RegionLeagueState() }
