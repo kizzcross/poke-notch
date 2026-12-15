@@ -27,6 +27,9 @@ nonisolated struct WorldsRace: Codable, Sendable, Equatable {
     var qualifier: WorldsQualifier?
     /// Your points at the end of each day of the race (index = day).
     var log: [Int] = []
+    /// When it really opened, if that's earlier than the calendar says: the first race
+    /// on a save opens right away and counts what already happened (see firstRace).
+    var opened: Date?
 
     mutating func add(_ more: Int, day: Int) {
         while log.count <= day { log.append(log.last ?? points) }
@@ -53,6 +56,7 @@ nonisolated struct WorldsRace: Codable, Sendable, Equatable {
         zone = c.value(.zone, or: nil)
         qualifier = c.value(.qualifier, or: nil)
         log = c.value(.log, or: [])
+        opened = c.value(.opened, or: nil)
     }
 }
 
@@ -240,8 +244,39 @@ nonisolated enum WorldsCircuit {
 
     /// Whole days of the race played by `now` (the others' points come in daily).
     static func days(_ id: String, now: Date, calendar: Calendar = .current) -> Int {
+        days(from: raceOpens(id, calendar: calendar), id: id, now: now, calendar: calendar)
+    }
+
+    /// The same for a race that may have opened early.
+    static func days(_ race: WorldsRace, now: Date, calendar: Calendar = .current) -> Int {
+        days(from: opens(race, calendar: calendar), id: race.id, now: now, calendar: calendar)
+    }
+
+    private static func days(from start: Date, id: String, now: Date, calendar: Calendar) -> Int {
         let end = min(now, raceCloses(id, calendar: calendar))
-        return max(0, Int((end.timeIntervalSince(raceOpens(id, calendar: calendar)) / 86_400).rounded(.down)))
+        return max(0, Int((end.timeIntervalSince(start) / 86_400).rounded(.down)))
+    }
+
+    /// When this race opened.
+    static func opens(_ race: WorldsRace, calendar: Calendar = .current) -> Date {
+        race.opened ?? raceOpens(race.id, calendar: calendar)
+    }
+
+    /// The race is on: open, and not closed into its qualifier yet.
+    static func isOn(_ race: WorldsRace, now: Date, calendar: Calendar = .current) -> Bool {
+        now >= opens(race, calendar: calendar) && now < raceCloses(race.id, calendar: calendar)
+    }
+
+    /// The first race on a save (an update, or a gym founded mid-month) doesn't wait
+    /// for the calendar: it opens right away, for the next championship whose race
+    /// can still be run, and it counts from the last day a race opened, so the League
+    /// wins you already had count, and everyone else gets the same days. Between the
+    /// 14th and the 29th (the qualifier and the championship) that's next month's
+    /// race, opened early.
+    static func firstRace(_ now: Date, calendar: Calendar = .current) -> (id: String, opened: Date) {
+        let this = WorldsRules.editionID(now, calendar: calendar)
+        if let id = raceID(now, calendar: calendar) { return (id, raceOpens(id, calendar: calendar)) }
+        return (next(this), raceOpens(this, calendar: calendar))
     }
 
     // MARK: Points
@@ -303,7 +338,7 @@ nonisolated enum WorldsCircuit {
 
     /// Everyone in the race, best first. Someone with a seat in two regions runs once.
     static func standings(_ rows: [WorldRanking.Row], race: WorldsRace, now: Date, calendar: Calendar = .current) -> [Standing] {
-        let days = days(race.id, now: now, calendar: calendar)
+        let days = days(race, now: now, calendar: calendar)
         var names = Set<String>()
         var list: [Standing] = []
         for row in rows {

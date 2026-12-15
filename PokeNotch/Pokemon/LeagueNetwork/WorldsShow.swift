@@ -208,8 +208,10 @@ nonisolated enum WorldsShow {
     }
 
     /// The new World Champion: the podium, the trophy, how your picks went, and the
-    /// race to the next one, which starts again from zero.
-    static func crownedPages(_ edition: WorldsEdition, venue: WorldsVenue, raceStart: Date, mvp: WorldsMVP? = nil) -> [String] {
+    /// race to the next one, which starts again from zero (or is already on, until
+    /// `raceOn`: a first race that opened early).
+    static func crownedPages(_ edition: WorldsEdition, venue: WorldsVenue, raceStart: Date, mvp: WorldsMVP? = nil,
+                             raceOn: Date? = nil) -> [String] {
         guard let champion = edition.champion else { return [] }
         let name = WorldsRules.name(edition.id)
         let podium = self.podium(edition)
@@ -228,9 +230,15 @@ nonisolated enum WorldsShow {
             pages.append("Your run ended in the \(loss.round.name.lowercased()) against \(foe.name).")
         }
         if let picks = picksPage(edition) { pages.append(picks) }
-        let day = WorldsRules.day(raceStart)
-        pages.append(champion.isYou ? "Next month you defend your title. The race to get back starts on \(day), from zero!"
-                                    : "The race to the next World Championship starts on \(day). Everyone starts from zero!")
+        if let raceOn {
+            let day = WorldsRules.day(raceOn)
+            pages.append(champion.isYou ? "Next month you defend your title. The race to get back is on until \(day)!"
+                                        : "The race to the next World Championship is already on, until \(day). Keep winning!")
+        } else {
+            let day = WorldsRules.day(raceStart)
+            pages.append(champion.isYou ? "Next month you defend your title. The race to get back starts on \(day), from zero!"
+                                        : "The race to the next World Championship starts on \(day). Everyone starts from zero!")
+        }
         return pages
     }
 

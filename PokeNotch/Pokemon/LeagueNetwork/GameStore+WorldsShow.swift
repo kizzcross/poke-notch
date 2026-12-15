@@ -57,7 +57,10 @@ extension GameStore {
                 ?? edition.champion.flatMap { c in
                     WorldsStats.mvp(edition).map { WorldsMVP(edition: edition.id, trainer: c.id, trainerName: c.name, sprite: c.sprite, line: $0) }
                 }
-            pages = WorldsShow.crownedPages(edition, venue: venue, raceStart: WorldsRules.raceStart(after: edition.id), mvp: mvp)
+            let next = WorldsCircuit.next(edition.id)
+            let early = worldsRace.flatMap { $0.id == next && $0.opened != nil ? WorldsCircuit.raceCloses(next) : nil }
+            pages = WorldsShow.crownedPages(edition, venue: venue, raceStart: WorldsRules.raceStart(after: edition.id), mvp: mvp,
+                                            raceOn: early)
             let final = edition.matches(.final).first
             left = edition.champion
             right = final.flatMap { $0.a.id == edition.champion?.id ? $0.b : $0.a }

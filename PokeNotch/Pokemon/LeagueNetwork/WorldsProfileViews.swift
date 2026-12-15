@@ -14,6 +14,8 @@ import SwiftUI
 struct WorldsNavigation {
     var profile: (String) -> Void = { _ in }
     var stats: (() -> Void)?
+    /// The next race, while this month's championship is still on the page.
+    var race: (() -> Void)?
 }
 
 private struct WorldsNavigationKey: EnvironmentKey {

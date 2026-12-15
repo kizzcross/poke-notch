@@ -26,15 +26,55 @@ extension GameStore {
         updateWorlds { $0.race = WorldsRace(id: id, seed: Int.random(in: 1...Int(Int32.max))) }
     }
 
+    /// The championship whose race is on now: the calendar's, or a first race that
+    /// opened early and is still running.
+    func liveRaceID(_ now: Date = Date()) -> String? {
+        if let id = WorldsCircuit.raceID(now) { return id }
+        guard let race = worldsRace, race.opened != nil, WorldsCircuit.isOn(race, now: now) else { return nil }
+        return race.id
+    }
+
+    /// The first race on this save opens now, whatever the day (WorldsCircuit.firstRace),
+    /// with the League wins already in your record since it opened.
+    private func openFirstRace(_ region: GymRegion, now: Date) {
+        guard worldsRace == nil else { return }
+        let first = WorldsCircuit.firstRace(now)
+        var race = WorldsRace(id: first.id, seed: Int.random(in: 1...Int(Int32.max)))
+        if first.opened != WorldsCircuit.raceOpens(first.id) { race.opened = first.opened }
+        // Before now: a fight being booked right now adds its own points.
+        let wins = fightLog.all().filter { $0.won && $0.date >= first.opened && $0.date < now }.sorted { $0.date < $1.date }
+        for fight in wins where WorldsCircuit.points(fight.kind) > 0 {
+            race.add(WorldsCircuit.points(fight.kind), day: WorldsCircuit.days(race, now: fight.date))
+        }
+        updateWorlds { $0.race = race }
+        guard leagueCareer != nil else { return }
+        let name = WorldsRules.name(race.id)
+        let you = raceStandings(now: now).first(where: \.entrant.isYou)
+        if let you { updateWorlds { $0.race?.zone = WorldsCircuit.zone(you.position).rawValue } }
+        let since = WorldsRules.day(first.opened)
+        if let you, race.points > 0 {
+            addNews(region, "The race to the World Championship of \(name) is on! Your wins since \(since) count: you're #\(you.position).",
+                    personal: true, now: now)
+        } else {
+            addNews(region, "The race to the World Championship of \(name) is on! Every League win counts until "
+                    + "\(WorldsRules.day(WorldsCircuit.raceCloses(race.id))).", personal: true, now: now)
+        }
+        postLeagueToast(LeagueToast(region: region, text: you.map { "Race to Worlds: #\($0.position)" } ?? "Race to Worlds!",
+                                    sprite: trainerSpriteID, tone: .good))
+    }
+
     // MARK: - The race
 
     /// A League win while a race is on: its points, and the news when it moves you
     /// into (or out of) the places that go to the championship.
     func addRacePoints(_ kind: LeagueChallengeKind, region: GymRegion, now: Date = Date()) {
         let points = WorldsCircuit.points(kind)
-        guard points > 0, leagueCareer != nil, let id = WorldsCircuit.raceID(now) else { return }
+        guard points > 0, leagueCareer != nil else { return }
+        openFirstRace(region, now: now)
+        guard let id = liveRaceID(now) else { return }
         ensureRace(id)
-        let day = WorldsCircuit.days(id, now: now)
+        guard let race = worldsRace else { return }
+        let day = WorldsCircuit.days(race, now: now)
         updateWorlds { $0.race?.add(points, day: day) }
         guard let you = raceStandings(now: now).first(where: \.entrant.isYou) else { return }
         let zone = WorldsCircuit.zone(you.position)
@@ -59,7 +99,8 @@ extension GameStore {
     /// Keeps the race and the qualifier up to date. False while a qualifier battle of
     /// yours is being fought without you.
     func circuitTick(_ region: GymRegion, now: Date) -> Bool {
-        if let id = WorldsCircuit.raceID(now) {
+        openFirstRace(region, now: now)
+        if let id = liveRaceID(now) {
             ensureRace(id)
             return true
         }

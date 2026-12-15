@@ -44,6 +44,15 @@ struct WorldsCircuitRulesTests {
         #expect(WorldsCircuit.raceCloses("2027-01") == date(14, hour: 0))
         #expect(WorldsCircuit.days("2027-01", now: date(8)) == 10)
         #expect(WorldsCircuit.days("2027-01", now: date(20)) == 16)
+        // The first race on a save opens right away; between the 14th and the 29th
+        // that's next month's, counting from the last opening.
+        #expect(WorldsCircuit.firstRace(date(5)) == ("2027-01", date(29, 12, 2026, hour: 0)))
+        #expect(WorldsCircuit.firstRace(date(15, 12, 2026)) == ("2027-01", date(29, 11, 2026, hour: 0)))
+        #expect(WorldsCircuit.firstRace(date(30, 12, 2026)) == ("2027-01", date(29, 12, 2026, hour: 0)))
+        var early = WorldsRace(id: "2027-01", seed: 1)
+        early.opened = date(29, 11, 2026, hour: 0)
+        #expect(WorldsCircuit.days(early, now: date(15, 12, 2026)) == 16)
+        #expect(WorldsCircuit.isOn(early, now: date(24, 12, 2026)) && !WorldsCircuit.isOn(early, now: date(14, hour: 0)))
         #expect(WorldsCircuit.qualifierOpens("2027-01", round: 4) == date(18, hour: 0))
         #expect(WorldsCircuit.qualifierCloses("2027-01", round: 4) == date(19, hour: 0))
     }
@@ -321,23 +330,68 @@ struct WorldsCircuitStoreTests {
 
     @Test func leagueWinsMoveYouUpTheRace() throws {
         let store = try makeCareer()
-        // While this month's championship is on, there's no race.
+        // The first race doesn't wait for the calendar: on the 20th, next month's is on.
         store.recordFight(.kanto, foe: foe(), kind: .regular, won: true, manual: true, lp: 10, rank: .gymLeader,
                           now: date(20, 12, 2026))
-        #expect(store.worldsRace == nil)
+        #expect(store.worldsRace?.id == "2027-01" && store.worldsRace?.points == 5)
+        #expect(store.worldsRace?.opened == date(29, 11, 2026, hour: 0))
         store.recordFight(.kanto, foe: foe(), kind: .regular, won: true, manual: true, lp: 10, rank: .gymLeader,
                           now: date(30, 12, 2026))
-        #expect(store.worldsRace?.id == "2027-01" && store.worldsRace?.points == 5)
         store.recordFight(.kanto, foe: foe(), kind: .regular, won: false, manual: true, lp: -10, rank: .gymLeader,
                           now: date(30, 12, 2026))
         store.recordFight(.kanto, foe: foe(), kind: .promotion, won: true, manual: true, lp: 30, rank: .gymLeader,
                           now: date(31, 12, 2026))
-        #expect(store.worldsRace?.points == 30)
+        #expect(store.worldsRace?.id == "2027-01" && store.worldsRace?.points == 35)
         #expect(store.worldsRace?.zone != nil)
-        // The next race starts from zero.
+        // From then on, the calendar: no race while this month's championship is on.
+        store.recordFight(.kanto, foe: foe(), kind: .regular, won: true, manual: true, lp: 10, rank: .gymLeader,
+                          now: date(20))
+        #expect(store.worldsRace?.id == "2027-01" && store.worldsRace?.points == 35)
+        #expect(store.liveRaceID(date(20)) == nil)
+        // The next race starts from zero, on the calendar's day.
         store.recordFight(.kanto, foe: foe(), kind: .regular, won: true, manual: true, lp: 10, rank: .gymLeader,
                           now: date(30))
-        #expect(store.worldsRace?.id == "2027-02" && store.worldsRace?.points == 5)
+        #expect(store.worldsRace?.id == "2027-02" && store.worldsRace?.points == 5 && store.worldsRace?.opened == nil)
+    }
+
+    @Test func theFirstRaceCountsWhatAlreadyHappened() throws {
+        let store = try makeCareer()
+        func fight(_ day: Int, _ month: Int, _ kind: LeagueChallengeKind, won: Bool = true) -> LeagueFight {
+            LeagueFight(date: date(day, month, 2026), region: "kanto", foe: "Rick", sprite: "acetrainer-gen4dp", kind: kind,
+                        won: won, manual: true, lp: 10, rank: .gymLeader)
+        }
+        // Before the last opening, a loss and a World Championship battle: none count.
+        store.fightLog.append([fight(20, 11, .regular), fight(3, 12, .regular), fight(10, 12, .promotion),
+                               fight(12, 12, .tough, won: false), fight(13, 12, .worlds)])
+        // You update on the 15th: the qualifier is over, January's race opens now.
+        store.worldsTick(now: date(15, 12, 2026))
+        let race = try #require(store.worldsRace)
+        #expect(race.id == "2027-01" && race.opened == date(29, 11, 2026, hour: 0))
+        #expect(race.points == 30)
+        #expect(race.log.count == 12 && race.log[4] == 5 && race.log[11] == 30)
+        #expect(store.liveRaceID(date(15, 12, 2026)) == "2027-01")
+        // Everyone else has the same days behind them.
+        let standings = store.raceStandings(now: date(15, 12, 2026))
+        #expect(WorldsCircuit.days(race, now: date(15, 12, 2026)) == 16)
+        #expect(standings.filter { !$0.entrant.isYou }.allSatisfy { $0.points > 0 })
+        #expect(store.regionLeague(.kanto).news.contains { $0.text.contains("Your wins since November 29 count") })
+        // Only once: the next check changes nothing.
+        store.worldsTick(now: date(16, 12, 2026))
+        #expect(store.worldsRace == race)
+        // It runs through December's championship and closes on the calendar's day.
+        #expect(store.liveRaceID(date(24, 12, 2026)) == "2027-01")
+        #expect(store.liveRaceID(date(14, 1, 2027, hour: 0)) == nil)
+        store.worldsTick(now: date(14, 1, 2027))
+        #expect(store.worldsRace?.id == "2027-01" && store.worldsRace?.qualifier != nil)
+    }
+
+    @Test func theCrowningSaysTheRaceIsAlreadyOn() throws {
+        let store = try makeCareer()
+        store.worldsTick(now: date(21, 12, 2026))
+        #expect(store.worldsRace?.opened != nil)
+        store.worldsTick(now: date(28, 12, 2026))
+        let info = try #require(store.worldsMomentInfo(.crowned, now: date(28, 12, 2026)))
+        #expect(info.pages.last == "The race to the next World Championship is already on, until January 14. Keep winning!")
     }
 
     @Test func theRaceClosesIntoTheQualifier() throws {
@@ -418,11 +472,11 @@ struct WorldsCircuitStoreTests {
         // Only once.
         store.closeWorldsStats(edition, region: .kanto, now: date(28, 12, 2026))
         #expect(store.network.worlds.mvps.count == 1)
-        // Their profile shows it, and the race starts on the 29th.
+        // Their profile shows it, and the race (the first one opened early, on November 29).
         store.worldsTick(now: date(30, 12, 2026))
         let profile = try #require(store.worldsProfile(champion.id, now: date(30, 12, 2026)))
         #expect(profile.career.titles == 1 && profile.career.mvps == 1 && profile.reigning)
-        #expect(profile.race != nil && profile.curve.count == 2 && profile.headline.hasPrefix("The reigning World Champion"))
+        #expect(profile.race != nil && profile.curve.count == 32 && profile.headline.hasPrefix("The reigning World Champion"))
         #expect(profile.quote != nil && profile.team.count > 0)
         let you = try #require(store.worldsProfile(WorldsEntrant.you, now: date(30, 12, 2026)))
         #expect(you.entrant.isYou && you.quote == nil && you.career.played == 0)

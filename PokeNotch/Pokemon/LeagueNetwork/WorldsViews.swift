@@ -16,14 +16,18 @@ struct WorldsScreen: View {
     /// A trainer's profile, or the last championship's stats, over the page.
     @State private var profile: String?
     @State private var stats = false
+    /// The race over this month's championship (a first race opened early).
+    @State private var race = false
     @Environment(\.worldsPicture) private var picture
 
     var body: some View {
         let now = fixedNow ?? picture?.now ?? Date()
         let shownProfile = profile ?? picture?.profile
         let showsStats = stats || picture?.stats == true
+        let raceBehind = worldsOn(now) && game.worldsRace?.id == game.liveRaceID(now)
         let nav = WorldsNavigation(profile: { id in withAnimation(.easeOut(duration: 0.15)) { profile = id } },
-                                   stats: game.worlds?.champion == nil ? nil : { withAnimation(.easeOut(duration: 0.15)) { stats = true } })
+                                   stats: game.worlds?.champion == nil ? nil : { withAnimation(.easeOut(duration: 0.15)) { stats = true } },
+                                   race: raceBehind ? { withAnimation(.easeOut(duration: 0.15)) { race = true } } : nil)
         Group {
             if let profile = shownProfile {
                 WorldsProfileView(id: profile, now: now, onBack: { withAnimation(.easeOut(duration: 0.15)) { self.profile = nil } },
@@ -38,12 +42,20 @@ struct WorldsScreen: View {
         .environment(\.worldsNav, nav)
     }
 
+    /// This month's championship is on (or just over), until the next race's usual day.
+    private func worldsOn(_ now: Date) -> Bool {
+        guard let edition = game.worlds, edition.id == WorldsRules.editionID(now) else { return false }
+        return now < WorldsRules.raceStart(after: edition.id)
+    }
+
     @ViewBuilder
     private func page(_ now: Date) -> some View {
-        let raceID = WorldsCircuit.raceID(now)
-        if let race = game.worldsRace, race.id == raceID {
+        let raceID = game.liveRaceID(now)
+        let behind = worldsOn(now)
+        if let race = game.worldsRace, race.id == raceID, !behind || self.race {
             WorldsRaceBoard(region: region, race: race, now: now,
-                            standings: picture == nil ? [] : game.raceStandings(now: now))
+                            standings: picture == nil ? [] : game.raceStandings(now: now),
+                            onBack: behind ? { withAnimation(.easeOut(duration: 0.15)) { self.race = false } } : nil)
         } else if let race = game.worldsRace, race.id == WorldsRules.editionID(now), let qualifier = race.qualifier,
                   game.worlds?.id != race.id {
             WorldsQualifierBoard(region: region, race: race, qualifier: qualifier, now: now)
@@ -370,18 +382,34 @@ private struct WorldsCenter: View {
         .help("This month's World Championship is played in \(venue.name)")
     }
 
-    /// How your picks are going.
+    /// How your picks are going, and the way to the next race when it's already on.
     @ViewBuilder private var picks: some View {
         let record = edition.pickRecord
-        if record.right + record.wrong + record.open > 0 {
-            HStack(spacing: 6) {
-                Text("YOUR PICKS").font(.poke(7.5)).tracking(0.4).foregroundStyle(PokeUI.gold)
-                HStack(spacing: 2) { PickMark(result: true); Text("\(record.right)") }
-                HStack(spacing: 2) { PickMark(result: false); Text("\(record.wrong)") }
-                if record.open > 0 { HStack(spacing: 2) { PickMark(result: nil); Text("\(record.open)") } }
+        HStack(spacing: 6) {
+            if record.right + record.wrong + record.open > 0 {
+                HStack(spacing: 6) {
+                    Text(nav.race == nil ? "YOUR PICKS" : "PICKS").font(.poke(7.5)).tracking(0.4).foregroundStyle(PokeUI.gold)
+                    HStack(spacing: 2) { PickMark(result: true); Text("\(record.right)") }
+                    HStack(spacing: 2) { PickMark(result: false); Text("\(record.wrong)") }
+                    if record.open > 0 { HStack(spacing: 2) { PickMark(result: nil); Text("\(record.open)") } }
+                }
+                .font(.poke(8.5).monospacedDigit()).foregroundStyle(PokeUI.text)
+                .help("Every right pick pays money and candy. Call them all for the crystal trophy.")
             }
-            .font(.poke(8.5).monospacedDigit()).foregroundStyle(PokeUI.text)
-            .help("Every right pick pays money and candy. Call them all for the crystal trophy.")
+            if let race = nav.race {
+                Button(action: race) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "flag.checkered").font(.system(size: 8, weight: .bold))
+                        Text("Race")
+                    }
+                    .font(.poke(8.5)).foregroundStyle(PokeUI.gold)
+                    .padding(.horizontal, 5).padding(.vertical, 1.5)
+                    .background(Capsule().fill(PokeUI.ink.opacity(0.7)))
+                    .overlay(Capsule().strokeBorder(PokeUI.gold.opacity(0.6), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .help("The race to the next World Championship is already on")
+            }
         }
     }
 
@@ -480,6 +508,9 @@ private struct WorldsCenter: View {
     private var yourEnd: String {
         if let loss = edition.yourLoss, let foe = loss.foe { return "\(foe.name) beat you in the \(loss.round.match)." }
         if game.worldsRace?.id == edition.id { return "You didn't make it this time. The next race starts from zero!" }
+        if let race = game.worldsRace, race.id == WorldsCircuit.next(edition.id), race.opened != nil {
+            return "The race to the next one is already on. Every League win counts!"
+        }
         return "Only the top \(WorldsRules.size) of the world ranking play. Climb for the next one!"
     }
 }

@@ -151,9 +151,9 @@ extension GameStore {
                               team: worldsTeam(entrant), thisMonth: [], mvps: network.worlds.mvps.filter { $0.trainer == id })
 
         // The race: today's place, yesterday's, and the points day by day.
-        if let race = worldsRace, race.id == WorldsCircuit.raceID(now) || race.qualifier != nil {
+        if let race = worldsRace, race.id == liveRaceID(now) || race.qualifier != nil {
             let end = race.qualifier == nil ? now : WorldsCircuit.raceCloses(race.id)
-            let days = WorldsCircuit.days(race.id, now: end)
+            let days = WorldsCircuit.days(race, now: end)
             p.race = WorldsCircuit.standings(rows, race: race, now: end).first { $0.id == entrant.id }
             if race.qualifier == nil, days > 0 {
                 var yesterday = race

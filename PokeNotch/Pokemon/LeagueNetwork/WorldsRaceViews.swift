@@ -19,7 +19,12 @@ struct WorldsRaceBoard: View {
     let now: Date
     @State private var standings: [WorldsCircuit.Standing]
 
-    init(region: GymRegion, race: WorldsRace, now: Date, standings: [WorldsCircuit.Standing] = []) {
+    /// Back to this month's championship (the race opened early).
+    let onBack: (() -> Void)?
+
+    init(region: GymRegion, race: WorldsRace, now: Date, standings: [WorldsCircuit.Standing] = [],
+         onBack: (() -> Void)? = nil) {
+        self.onBack = onBack
         self.region = region; self.race = race; self.now = now
         _standings = State(initialValue: standings)
     }
@@ -30,7 +35,7 @@ struct WorldsRaceBoard: View {
             table
         }
         .frame(maxHeight: .infinity)
-        .task(id: "\(race.points)|\(WorldsCircuit.days(race.id, now: now))") {
+        .task(id: "\(race.points)|\(WorldsCircuit.days(race, now: now))") {
             let network = game.network, name = game.trainerName, sprite = game.trainerSpriteID, region = region
             let race = race, now = now
             standings = await Task.detached(priority: .userInitiated) {
@@ -66,7 +71,10 @@ struct WorldsRaceBoard: View {
             Spacer(minLength: 2)
             Text("Every League win counts: 5 points, 15 for a tough battle, 25 for a promotion.")
                 .font(.poke(8)).foregroundStyle(PokeUI.dim).fixedSize(horizontal: false, vertical: true)
-            if let stats = nav.stats {
+            if let onBack {
+                Button("Back to Worlds", action: onBack).buttonStyle(.game(PokeGameColors.run, compact: true))
+                    .padding(.top, 3)
+            } else if let stats = nav.stats {
                 Button("Last Worlds: stats and MVP", action: stats).buttonStyle(.game(PokeGameColors.bag, compact: true))
                     .padding(.top, 3)
             }
