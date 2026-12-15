@@ -557,6 +557,14 @@ You're not only a trainer anymore. As a member of the League, keeping your regio
     <td align="center"><b>A Pokémon out of control:</b> the red Gyarados is raging in the Lake of Rage. Calm it down, and you may catch it.</td>
     <td align="center"><b>Saved:</b> the town celebrates, and everyone knows who came.</td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/defense-gym-alert.png" alt="Bianca runs into your gym under red and blue alarm lights"></td>
+    <td width="50%"><img src="docs/screenshots/defense-board.png" alt="Team Plasma's wanted posters and the cards from the towns you saved"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Someone at your door:</b> the lights turn red and blue, your team makes room, and your partner turns to see who came.</td>
+    <td align="center"><b>The Defense page:</b> a wanted poster for each of them, stamped once you win, and a card from every town you saved.</td>
+  </tr>
 </table>
 
 | Region | The evil team | Their boss | Out of control |
@@ -570,7 +578,8 @@ You're not only a trainer anymore. As a member of the League, keeping your regio
 | **Galar** | Macro Cosmos | Chairman Rose | A Dynamax Drednaw, a Dynamax Coalossal |
 | **Paldea** | Team Star | Cassiopeia | The Titans Klawf and Orthworm |
 
-- **A plan, step by step.** Each team has three chapters. First a few grunts, then an admin, then the admin and the boss together. The Defense page in the League shows their file: the people you've faced, the ones you haven't as dark shapes, and where they'll strike next.
+- **A plan, step by step.** Each team has three chapters. First a few grunts, then an admin, then the admin and the boss together. The Defense page in the League pins up their wanted posters. The ones you haven't met are dark shapes, the ones you beat get a DEFEATED stamp, and the bottom shows where they'll strike next.
+- **A card from every town you save.** It shows the place and the person who came to your gym. Click it and they thank you again.
 - **Pokémon out of control.** Between chapters, a wild Pokémon causes trouble. A sleeping Snorlax blocks the road, a rogue Mega Evolves in the middle of the battle, a Pokémon Dynamaxes in the Wild Area. Calm it down and it trusts you: try to catch it with your Poké Balls.
 - **Don't keep them waiting.** You have two days. "Later" gives you an hour, and the siren on the closed notch keeps blinking red and blue. If nobody comes, another League member goes in your place, you lose a little LP, and the team moves on with its plan.
 - **What you get.** LP, reputation, candy and prize money, more for an admin and much more for a boss. Stopping a boss goes on your legacy.
