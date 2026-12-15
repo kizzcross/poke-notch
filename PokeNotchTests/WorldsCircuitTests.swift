@@ -439,6 +439,46 @@ struct WorldsCircuitStoreTests {
         #expect(store.worldsRace?.points == 276)
     }
 
+    @Test func theOthersHaveAPast() throws {
+        let store = try makeCareer()
+        store.worldsTick(now: date(15, 12, 2026))
+        let info = try #require(store.network.worlds.past)
+        #expect(info.until == "2026-12")
+        let past = try #require(store.worldsPast)
+        #expect(past.editions.count == 24 && past.editions.first?.id == "2024-12" && past.editions.last?.id == "2026-11")
+        #expect(past.results.count == 24 * 16 && past.champions.count == 24 && past.mvps.count == 24)
+        // The same seed plays the same championships.
+        #expect(WorldsPast.make(info).champions == past.champions)
+        // Nobody from this save was there: not you, not your rivals.
+        #expect(past.results.allSatisfy { $0.trainer != WorldsEntrant.you })
+        #expect(past.editions.allSatisfy { $0.entrants.allSatisfy { !$0.isRival } })
+        // Some have won it before, and someone is defending it.
+        let last = try #require(store.worldsChampions.first)
+        #expect(last.id == "2026-11" && !last.isYou)
+        let champion = try #require(past.editions.last?.champion)
+        let profile = try #require(store.worldsProfile(champion.id, now: date(15, 12, 2026)))
+        #expect(profile.career.titles >= 1 && profile.career.played >= 1 && profile.reigning)
+        #expect(profile.career.events.first?.edition == "2026-11")
+        #expect(store.lastWorlds?.id == "2026-11")
+        // The months differ: not the same 16 every time.
+        #expect(Set(past.editions.map { Set($0.entrants.map(\.id)) }).count > 1)
+        // You have no past.
+        let you = try #require(store.worldsProfile(WorldsEntrant.you, now: date(15, 12, 2026)))
+        #expect(you.career.played == 0 && store.yourWorldsMVPs.isEmpty)
+        // Once a save plays its own, it comes first.
+        store.worldsTick(now: date(21, 12, 2026))
+        store.worldsTick(now: date(28, 12, 2026))
+        #expect(store.worldsChampions.first?.id == "2026-12" && store.lastWorlds?.id == "2026-12")
+        #expect(store.network.worlds.past == info)
+    }
+
+    @Test func aSaveThatMissedThisMonthsHasItInThePast() throws {
+        let store = try makeCareer()
+        store.ensureWorldsPast(now: date(30, 12, 2026))
+        #expect(store.network.worlds.past?.until == "2027-01")
+        #expect(store.worldsPast?.editions.last?.id == "2026-12")
+    }
+
     @Test func theCrowningSaysTheRaceIsAlreadyOn() throws {
         let store = try makeCareer()
         store.worldsTick(now: date(21, 12, 2026))
@@ -529,7 +569,9 @@ struct WorldsCircuitStoreTests {
         // Their profile shows it, and the race (the first one opened early, on November 29).
         store.worldsTick(now: date(30, 12, 2026))
         let profile = try #require(store.worldsProfile(champion.id, now: date(30, 12, 2026)))
-        #expect(profile.career.titles == 1 && profile.career.mvps == 1 && profile.reigning)
+        let before = WorldsStats.career(champion.id, history: store.worldsPast?.results ?? [])
+        #expect(profile.career.titles == before.titles + 1 && profile.career.mvps == before.mvps + 1 && profile.reigning)
+
         #expect(profile.race != nil && profile.curve.count == 32 && profile.headline.hasPrefix("The reigning World Champion"))
         #expect(profile.quote != nil && profile.team.count > 0)
         let you = try #require(store.worldsProfile(WorldsEntrant.you, now: date(30, 12, 2026)))

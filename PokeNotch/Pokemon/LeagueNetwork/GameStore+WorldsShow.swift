@@ -43,8 +43,11 @@ extension GameStore {
         case .opening:
             let first = edition.matches(.sixteen).first { $0.hasYou }?.foe
             let position = edition.youPlay ? nil : openingPosition(edition, now: now)
+            let holder = worldsChampions.first { $0.id == WorldsCircuit.previous(edition.id) }
+            let titles = holder.map { h in worldsChampions.filter { $0.name == h.name && $0.id < edition.id }.count } ?? 0
             pages = WorldsShow.openingPages(edition, venue: venue, yourPosition: position, yourFirst: first,
-                                            raced: worldsRace?.id == edition.id && worldsRace?.qualifier != nil)
+                                            raced: worldsRace?.id == edition.id && worldsRace?.qualifier != nil,
+                                            holder: holder, titles: titles)
         case let .yourMatch(match):
             let foe = worldsFoe(match)
             pages = WorldsShow.matchPages(match, edition: edition, venue: venue, foeLine: foe.map { "\($0.name): \($0.line)" })

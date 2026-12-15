@@ -147,8 +147,8 @@ extension GameStore {
         if entrant.isYou { entrant.name = trainerName; entrant.sprite = trainerSpriteID }
         var p = WorldsProfile(entrant: entrant, worldPosition: row?.position,
                               rating: WorldsStats.rating(score: row?.score ?? (scores.min() ?? 0), among: scores),
-                              career: WorldsStats.career(id, history: network.worlds.history),
-                              team: worldsTeam(entrant), thisMonth: [], mvps: network.worlds.mvps.filter { $0.trainer == id })
+                              career: WorldsStats.career(id, history: worldsHistory),
+                              team: worldsTeam(entrant), thisMonth: [], mvps: worldsMVPs.filter { $0.trainer == id })
 
         // The race: today's place, yesterday's, and the points day by day.
         if let race = worldsRace, race.id == liveRaceID(now) || race.qualifier != nil {
@@ -175,7 +175,7 @@ extension GameStore {
             p.thisMonth = WorldsStats.form(id, in: e)
             p.stillIn = !p.thisMonth.contains(false)
         }
-        if let last = network.worlds.champions.first {
+        if let last = worldsChampions.first {
             p.reigning = entrant.isYou ? last.isYou : (!last.isYou && last.name == entrant.name)
         }
         p.headline = WorldsStats.headline(p.headlineFacts)
@@ -190,6 +190,45 @@ extension GameStore {
 
     /// Your Pokémon that were a championship's MVP, newest first.
     var yourWorldsMVPs: [WorldsMVP] { network.worlds.mvps.filter(\.isYours) }
+
+    // MARK: - Before you
+
+    private static var worldsPastCache: (info: WorldsPastInfo, past: WorldsPast)?
+
+    /// The championships before this save's first (WorldsPast), worked out once per launch.
+    var worldsPast: WorldsPast? {
+        guard let info = network.worlds.past else { return nil }
+        if let cached = Self.worldsPastCache, cached.info == info { return cached.past }
+        let past = WorldsPast.make(info)
+        Self.worldsPastCache = (info, past)
+        return past
+    }
+
+    /// Once per save: its past ends the month before the first championship it plays
+    /// (this month's, unless this month's is already over).
+    func ensureWorldsPast(now: Date) {
+        guard network.worlds.past == nil else { return }
+        let this = WorldsRules.editionID(now)
+        var first = now >= WorldsRules.raceStart(after: this) ? WorldsCircuit.next(this) : this
+        let played = [worlds?.id].compactMap { $0 } + network.worlds.champions.map(\.id) + network.worlds.history.map(\.edition)
+        for id in played where id < first { first = id }
+        updateWorlds { $0.past = WorldsPastInfo(seed: Int.random(in: 1...Int(Int32.max)), until: first) }
+    }
+
+    /// Everyone's results, this save's and from before it.
+    var worldsHistory: [WorldsResult] { network.worlds.history + (worldsPast?.results ?? []) }
+
+    /// Every championship's MVP, newest first.
+    var worldsMVPs: [WorldsMVP] { network.worlds.mvps + (worldsPast?.mvps ?? []) }
+
+    /// Every World Champion, newest first.
+    var worldsChampions: [WorldsChampion] { network.worlds.champions + (worldsPast?.champions ?? []) }
+
+    /// The last championship that's over: this save's, or the one before it.
+    var lastWorlds: WorldsEdition? {
+        if let edition = worlds, edition.champion != nil { return edition }
+        return worldsPast?.editions.last
+    }
 }
 
 extension GameStore.WorldsProfile {

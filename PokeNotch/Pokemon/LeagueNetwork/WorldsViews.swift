@@ -26,14 +26,14 @@ struct WorldsScreen: View {
         let showsStats = stats || picture?.stats == true
         let raceBehind = worldsOn(now) && game.worldsRace?.id == game.liveRaceID(now)
         let nav = WorldsNavigation(profile: { id in withAnimation(.easeOut(duration: 0.15)) { profile = id } },
-                                   stats: game.worlds?.champion == nil ? nil : { withAnimation(.easeOut(duration: 0.15)) { stats = true } },
+                                   stats: game.lastWorlds == nil ? nil : { withAnimation(.easeOut(duration: 0.15)) { stats = true } },
                                    race: raceBehind ? { withAnimation(.easeOut(duration: 0.15)) { race = true } } : nil)
         Group {
             if let profile = shownProfile {
                 WorldsProfileView(id: profile, now: now, onBack: { withAnimation(.easeOut(duration: 0.15)) { self.profile = nil } },
                                   profile: picture == nil ? nil : game.worldsProfile(profile, now: now))
                     .id(profile)
-            } else if showsStats, let edition = game.worlds, edition.champion != nil {
+            } else if showsStats, let edition = game.lastWorlds {
                 WorldsStatsBoard(edition: edition) { withAnimation(.easeOut(duration: 0.15)) { stats = false } }
             } else {
                 page(now)
@@ -114,7 +114,7 @@ private struct WorldsWaiting: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
             Spacer(minLength: 2)
-            if let last = game.network.worlds.champions.first {
+            if let last = game.worldsChampions.first {
                 HStack(spacing: 5) {
                     TrainerSprite(id: last.sprite, size: 24)
                     VStack(alignment: .leading, spacing: 0) {

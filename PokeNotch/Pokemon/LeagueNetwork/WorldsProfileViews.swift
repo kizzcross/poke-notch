@@ -311,7 +311,8 @@ struct WorldsProfileView: View {
                 TrainerSprite(id: e.sprite, size: 54)
                 VStack(alignment: .leading, spacing: 0) {
                     if p.reigning || p.career.titles > 0 {
-                        WorldsTag(text: p.reigning ? "World Champion" : "Champion ×\(p.career.titles)", gold: true)
+                        WorldsTag(text: p.reigning ? (p.career.titles > 1 ? "World Champion ×\(p.career.titles)" : "World Champion")
+                                                   : "Champion ×\(p.career.titles)", gold: true)
                             .padding(.bottom, 2)
                     }
                     Text(e.isYou ? "You" : e.name).font(.poke(12.5)).foregroundStyle(e.isYou ? PokeUI.gold : PokeUI.text)
@@ -446,11 +447,11 @@ struct WorldsProfileView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Their last championships, or the latest news about them.
+    /// Their last championships, and the latest news about them.
     @ViewBuilder
     private func events(_ p: GameStore.WorldsProfile) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            ForEach(p.career.events.prefix(2)) { r in
+            ForEach(p.career.events.prefix(p.news.isEmpty ? 4 : 3)) { r in
                 HStack(spacing: 5) {
                     Text(WorldsRules.name(r.edition).uppercased()).font(.poke(7.5)).foregroundStyle(PokeUI.dim)
                         .frame(width: 84, alignment: .leading)
@@ -470,7 +471,7 @@ struct WorldsProfileView: View {
             // What the League is saying about them.
             if !p.news.isEmpty {
                 Text("IN THE NEWS").font(.poke(7.5)).foregroundStyle(PokeUI.dim).padding(.top, 3)
-                ForEach(p.news.prefix(p.career.events.count >= 2 ? 1 : 2), id: \.self) { text in
+                ForEach(p.news.prefix(p.career.events.count >= 3 ? 1 : 2), id: \.self) { text in
                     Text(text).font(.poke(8.5)).foregroundStyle(PokeUI.text).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }

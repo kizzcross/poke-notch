@@ -107,6 +107,16 @@ struct WorldsShowRulesTests {
         for you in [nil, 16] {
             let e = edition(you: you, name: long)
             pages += WorldsShow.openingPages(e, venue: venue, yourPosition: 1_234, yourFirst: e.entrants[0])
+            // Last month's champion, here to defend it or not.
+            let here = e.entrants.first { !$0.isYou }!
+            let holder = WorldsChampion(id: "2026-11", name: here.name, sprite: here.sprite, title: here.title, isYou: false)
+            let defending = WorldsShow.openingPages(e, venue: venue, yourPosition: 1_234, yourFirst: nil, holder: holder, titles: 12)
+            #expect(defending.contains("\(here.name), a 12-time World Champion, is here to defend the title!"))
+            let away = WorldsChampion(id: "2026-11", name: "Maximiliana", sprite: "", title: "", isYou: false)
+            let missing = WorldsShow.openingPages(e, venue: venue, yourPosition: 1_234, yourFirst: nil, holder: away)
+            #expect(missing.contains { $0.hasPrefix("Last month's champion, Maximiliana, didn't make it") })
+            pages += defending + missing
+            pages += WorldsShow.crownedPages(e, venue: venue, raceStart: day(29), raceOn: day(14))
             for match in e.matches(.sixteen) {
                 pages += WorldsShow.matchPages(match, edition: e, venue: venue, foeLine: nil)
                 pages += WorldsShow.watchIntro(match, venue: venue) + WorldsShow.watchedPages(match, winner: match.a)

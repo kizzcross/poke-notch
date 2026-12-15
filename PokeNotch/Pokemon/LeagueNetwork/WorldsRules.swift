@@ -244,6 +244,8 @@ nonisolated struct WorldsState: Codable, Sendable, Equatable {
     var history: [WorldsResult] = []
     /// Every championship's MVP, newest first.
     var mvps: [WorldsMVP] = []
+    /// The championships before this save's first (WorldsPast).
+    var past: WorldsPastInfo?
 
     init() {}
 
@@ -257,6 +259,7 @@ nonisolated struct WorldsState: Codable, Sendable, Equatable {
         race = c.value(.race, or: nil)
         history = c.value(.history, or: [])
         mvps = c.value(.mvps, or: [])
+        past = c.value(.past, or: nil)
     }
 }
 

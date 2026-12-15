@@ -129,12 +129,20 @@ nonisolated enum WorldsShow {
 
     /// What's said when the sixteen walk out.
     static func openingPages(_ edition: WorldsEdition, venue: WorldsVenue, yourPosition: Int?,
-                             yourFirst: WorldsEntrant?, raced: Bool = false) -> [String] {
+                             yourFirst: WorldsEntrant?, raced: Bool = false, holder: WorldsChampion? = nil,
+                             titles: Int = 0) -> [String] {
         let name = WorldsRules.name(edition.id)
         var pages = ["\(announcer): Welcome to the World Championship of \(name), live from \(venue.name)!",
                      "Sixteen of the best trainers in the world came to battle. Only one leaves as World Champion."]
         if let top = edition.entrants.first, !top.isYou {
             pages.append("Seeded first is \(introduce(top)). Everyone wants to beat them!")
+        }
+        // Last month's champion, back to defend it (or not here this time).
+        if let holder, !holder.isYou {
+            let times = titles > 1 ? ", a \(titles)-time World Champion," : ""
+            pages.append(edition.entrants.contains { $0.name == holder.name }
+                         ? "\(holder.name)\(times) is here to defend the title!"
+                         : "Last month's champion, \(holder.name), didn't make it this time. The title is up for grabs!")
         }
         if edition.youPlay {
             let seed = edition.seedNumber(WorldsEntrant.you)

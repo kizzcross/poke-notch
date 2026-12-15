@@ -47,6 +47,7 @@ extension GameStore {
     func worldsTick(now: Date = Date()) {
         // A battle you're watching is decided when it ends.
         guard let region = leagueCareer, regionLeague(region).isFounded, !worldsTickInFlight, battle?.watching == nil else { return }
+        ensureWorldsPast(now: now)
         if let edition = worlds {
             if !edition.isOver, !playWorlds(edition, region: region, now: now) { return }
             if let played = worlds, played.isOver { closeWorlds(played, region: region, now: now) }
