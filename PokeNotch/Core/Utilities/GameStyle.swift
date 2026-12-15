@@ -273,7 +273,7 @@ struct PokePagePlate: View {
                 Text(title).font(.poke(12.5)).foregroundStyle(PokeUI.text).pokeTextShadow()
                 if let detail { Text(detail).font(.poke(8.5)).foregroundStyle(PokeUI.dim) }
             }
-            .lineLimit(1)
+            .lineLimit(1).minimumScaleFactor(0.75)
             .frame(maxWidth: .infinity)
             Button(action: onNext) { PokeArrow(color: PokeUI.frame, size: 8) }
                 .buttonStyle(.plain).frame(width: 18, height: 22).contentShape(Rectangle())

@@ -92,6 +92,23 @@ struct BoxOrderTests {
         #expect(names(BoxOrder.starter.apply(mons)) == ["Charizard 50", "Pikachu 50", "Eevee 50", "Mewtwo 50", "Mew 50"])
     }
 
+    @Test func theTypeFilterKeepsEitherTypeInTheBoxOrder() {
+        let mons = box()
+        // Bulbasaur is Grass/Poison: it shows under either type.
+        #expect(names(BoxTypeFilter.apply(mons, type: "poison")) == ["Bulbasaur 12"])
+        #expect(names(BoxTypeFilter.apply(mons, type: "grass")) == ["Bulbasaur 12"])
+        // The Box's order stays (highest level first here).
+        #expect(names(BoxTypeFilter.apply(BoxOrder.level.apply(mons), type: "electric")) == ["Pikachu 5", "Pikachu 3"])
+        #expect(BoxTypeFilter.apply(mons, type: "dragon").isEmpty)
+        // No type: everyone.
+        #expect(names(BoxTypeFilter.apply(mons, type: nil)) == names(mons))
+    }
+
+    @Test func theTypeBarCountsBothTypesOfADualType() {
+        let counts = BoxTypeFilter.counts(box())
+        #expect(counts == ["grass": 1, "poison": 1, "fire": 1, "water": 1, "electric": 2])
+    }
+
     @Test func theButtonStepsThroughEveryOrder() {
         var order = BoxOrder.dex
         var seen: [BoxOrder] = []

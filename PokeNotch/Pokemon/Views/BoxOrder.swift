@@ -114,3 +114,22 @@ enum BoxOrder: String, CaseIterable, Identifiable {
         return TypeChart.allTypes.firstIndex(of: type) ?? TypeChart.allTypes.count
     }
 }
+
+/// The Box's type filter (the type bar under the slots): only the Pokémon with
+/// that type, as their first type or their second, in the Box's order.
+enum BoxTypeFilter {
+    /// `mons` that have `type`; all of them when there's no type.
+    static func apply(_ mons: [OwnedPokemon], type: String?) -> [OwnedPokemon] {
+        guard let type = type?.lowercased() else { return mons }
+        return mons.filter { mon in mon.types.contains { $0.lowercased() == type } }
+    }
+
+    /// How many of `mons` have each type. A dual type counts for both of its types.
+    static func counts(_ mons: [OwnedPokemon]) -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for mon in mons {
+            for type in Set(mon.types.map { $0.lowercased() }) { counts[type, default: 0] += 1 }
+        }
+        return counts
+    }
+}

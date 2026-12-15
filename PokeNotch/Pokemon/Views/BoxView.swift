@@ -7,7 +7,9 @@
 //  Partner, Give Candy, Transfer); on the right the box itself — the "◀ BOX 1 ▶"
 //  plate over a wallpaper and 30 slots (6×5) of the games' small icons, in National
 //  Dex order or another one you pick (BoxOrder: party first, level, newest, name,
-//  type, favorites, legendaries, mythicals, starters).
+//  type, favorites, legendaries, mythicals, starters). Under the slots, the type
+//  bar: the 18 types' round icons; a click shows only that type's Pokémon and tints
+//  the Box in its color, a second click shows them all again.
 //
 //  The party moves like the games' Move Pokémon: the Party button swaps the left
 //  panel for the party tray, a click picks a Pokémon up (it follows the pointer)
@@ -27,6 +29,8 @@ struct BoxView: View {
     @State private var boxIndex = 0
     @State private var selectedID: UUID?
     @State private var query = ""
+    /// The type the Box shows (nil: every type), picked on the type bar.
+    @State private var typeFilter: String?
     @State private var confirmTransfer = false
     /// The Pokémon whose Summary is open (replaces the box meanwhile).
     @State private var summaryFor: UUID?
@@ -50,7 +54,7 @@ struct BoxView: View {
 
     var body: some View {
         let all = order.apply(game.ownedInDexOrder(), party: game.teamMembers().map(\.uuid))
-        let filtered = TeamRosterFilter.apply(all, query: query)
+        let filtered = shown(all)
         let boxCount = max(1, Int((Double(filtered.count) / Double(Self.perBox)).rounded(.up)))
         let box = min(boxIndex, boxCount - 1)
         let slice = Array(filtered.dropFirst(box * Self.perBox).prefix(Self.perBox))
@@ -82,7 +86,8 @@ struct BoxView: View {
                         }
                     }
                     .frame(width: 184)
-                    boxWindow(slice, selected: selected, box: box, boxCount: boxCount)
+                    boxWindow(slice, selected: selected, box: box, boxCount: boxCount,
+                              typeCounts: BoxTypeFilter.counts(all))
                 }
                 .overlay { HeldPokemonCursor(hand: hand, mon: heldMon) }
                 .onContinuousHover { phase in
@@ -98,9 +103,20 @@ struct BoxView: View {
         .onChange(of: query) { _, _ in boxIndex = 0 }
         // A new order keeps the selected Pokémon in sight: open the box it moved to.
         .onChange(of: orderRaw) { _, _ in
-            let filtered = TeamRosterFilter.apply(order.apply(game.ownedInDexOrder(), party: game.teamMembers().map(\.uuid)),
-                                                  query: query)
+            let filtered = shown(order.apply(game.ownedInDexOrder(), party: game.teamMembers().map(\.uuid)))
             boxIndex = (filtered.firstIndex { $0.uuid == selectedID } ?? 0) / Self.perBox
+        }
+        // A new type keeps the selected Pokémon if it has that type, else picks the
+        // first one shown.
+        .onChange(of: typeFilter) { _, _ in
+            showOrders = false
+            let filtered = shown(order.apply(game.ownedInDexOrder(), party: game.teamMembers().map(\.uuid)))
+            if let index = filtered.firstIndex(where: { $0.uuid == selectedID }) {
+                boxIndex = index / Self.perBox
+            } else {
+                boxIndex = 0
+                if !showParty { selectedID = filtered.first?.uuid }
+            }
         }
         .confirmationDialog(transferTitle, isPresented: $confirmTransfer) {
             Button("Transfer", role: .destructive) { game.transferAllDuplicates() }
@@ -108,6 +124,11 @@ struct BoxView: View {
         } message: {
             Text("Your best copy of each species, team members, favorites and shinies are kept.")
         }
+    }
+
+    /// What the Box shows: `ordered` cut down to the type picked and the search.
+    private func shown(_ ordered: [OwnedPokemon]) -> [OwnedPokemon] {
+        TeamRosterFilter.apply(BoxTypeFilter.apply(ordered, type: typeFilter), query: query)
     }
 
     /// Box → party. Into a full party it comes out in the hand, with the party
@@ -187,6 +208,13 @@ struct BoxView: View {
         }
     }
 
+    /// What an empty Box says.
+    private var emptyLine: String {
+        let kind = typeFilter.map { "\($0.capitalized)-type " } ?? ""
+        if !query.isEmpty { return "No \(kind)Pokémon match “\(query)”." }
+        return kind.isEmpty ? "This Box is empty." : "No \(kind)Pokémon here."
+    }
+
     private var transferTitle: String {
         let dupes = game.transferableDuplicates()
         return "Transfer \(dupes.count) duplicates for \(dupes.reduce(0) { $0 + CandyRules.transferValue(level: $1.level) }) candy?"
@@ -194,13 +222,18 @@ struct BoxView: View {
 
     // MARK: Box window
 
-    private func boxWindow(_ slice: [OwnedPokemon], selected: OwnedPokemon?, box: Int, boxCount: Int) -> some View {
-        let wallpaper = BoxWallpaper.Theme.forBox(box)
+    private func boxWindow(_ slice: [OwnedPokemon], selected: OwnedPokemon?, box: Int, boxCount: Int,
+                           typeCounts: [String: Int]) -> some View {
+        // A type picked: the Box takes its color, and the plate its name.
+        let wallpaper = typeFilter.map(BoxWallpaper.Theme.forType) ?? BoxWallpaper.Theme.forBox(box)
         let dupes = game.transferableDuplicates().count
         return VStack(spacing: 0) {
-            // ◀ BOX 1 ▶ like every page plate in the app; order, search and dupes on the right.
+            // ◀ BOX 1 ▶ like every page plate in the app (◀ FIRE 1/2 ▶ with a type
+            // picked); order, search and dupes on the right.
             HStack(spacing: 6) {
-                PokePagePlate(title: "BOX \(box + 1)", detail: "/\(boxCount)", accent: wallpaper.banner, width: 104,
+                PokePagePlate(title: typeFilter?.uppercased() ?? "BOX \(box + 1)",
+                              detail: typeFilter == nil ? "/\(boxCount)" : (boxCount > 1 ? "\(box + 1)/\(boxCount)" : nil),
+                              accent: wallpaper.banner, width: 104,
                               onPrevious: { boxIndex = (box - 1 + boxCount) % boxCount; showOrders = false },
                               onNext: { boxIndex = (box + 1) % boxCount; showOrders = false })
                 Button("Party", action: toggleParty)
@@ -226,8 +259,8 @@ struct BoxView: View {
             // Rows share whatever height the window has, so the last row is never cut.
             GeometryReader { geo in
                 let spacing: CGFloat = 2
-                // Top 4, bottom 7: the window's frame takes ~5pt inside its edge.
-                let rowHeight = floor((geo.size.height - 11 - spacing * CGFloat(Self.rows - 1)) / CGFloat(Self.rows))
+                // Top 4, bottom 3 (the type bar is under the last row).
+                let rowHeight = floor((geo.size.height - 7 - spacing * CGFloat(Self.rows - 1)) / CGFloat(Self.rows))
                 let columns = Array(repeating: GridItem(.flexible(), spacing: spacing), count: Self.columns)
                 LazyVGrid(columns: columns, spacing: spacing) {
                     ForEach(0..<Self.perBox, id: \.self) { index in
@@ -256,14 +289,17 @@ struct BoxView: View {
             .pointerStyle(showParty ? (held == nil ? .grabIdle : .grabActive) : nil)
             .overlay {
                 if slice.isEmpty {
-                    Text(query.isEmpty ? "This Box is empty." : "No Pokémon match “\(query)”.")
+                    Text(emptyLine)
                         .font(.poke(10)).foregroundStyle(PokeUI.text).pokeTextShadow()
                 }
             }
+
+            BoxTypeBar(counts: typeCounts, selection: $typeFilter)
         }
         .frame(maxHeight: .infinity)
         .background(BoxWallpaper(theme: wallpaper))
         .pokeWindow(fill: .clear, radius: 7)
+        .animation(.easeOut(duration: 0.15), value: typeFilter)
         // The order list drops under the header, over the slots.
         .overlay(alignment: .topTrailing) {
             if showOrders {
@@ -524,6 +560,74 @@ private struct BoxSlot: View {
     }
 }
 
+/// The type bar under the Box's slots: the 18 types' round icons (HOME / Scarlet
+/// & Violet), in the games' order, always in the same place. A click shows only
+/// that type's Pokémon; a click on the picked one shows them all again. Types you
+/// have none of are faded.
+private struct BoxTypeBar: View {
+    let counts: [String: Int]
+    @Binding var selection: String?
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(TypeChart.allTypes, id: \.self) { type in
+                BoxTypeButton(type: type, count: counts[type] ?? 0, picked: selection == type,
+                              faded: selection != nil && selection != type) {
+                    selection = selection == type ? nil : type
+                }
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.bottom, 3)   // the window's frame
+        .frame(height: 24)
+        .background(PokeUI.ink.opacity(0.45))
+    }
+}
+
+/// One type on the type bar.
+private struct BoxTypeButton: View {
+    let type: String
+    let count: Int
+    let picked: Bool
+    /// Another type is picked.
+    let faded: Bool
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        let none = count == 0 && !picked
+        Button(action: action) {
+            ZStack {
+                Circle().fill(TypeArt.color(type))
+                TypeGlyph(type: type, size: 9)
+                    .shadow(color: .black.opacity(0.18), radius: 0.5, y: 0.5)
+            }
+            .frame(width: 14, height: 14)
+            // The picked one: the white ring of the games' cursor.
+            .padding(2)
+            .overlay { if picked { Circle().strokeBorder(PokeUI.frame, lineWidth: 1.5) } }
+            .scaleEffect(picked ? 1.1 : (hovering && !none ? 1.15 : 1))
+            .opacity(none ? 0.2 : (faded && !hovering ? 0.4 : 1))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(none)
+        .onHover { hovering = $0 }
+        .help(help)
+        .accessibilityLabel(help)
+        .accessibilityAddTraits(picked ? .isSelected : [])
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: hovering)
+    }
+
+    private var help: String {
+        let name = type.capitalized
+        if picked { return "\(name): \(count). Click again to show every type." }
+        if count == 0 { return "No \(name)-type Pokémon yet" }
+        return "\(name): \(count) Pokémon"
+    }
+}
+
 /// Box wallpapers: each box gets its own flat, dark theme with a Poké Ball
 /// pattern — like the games' Forest / City / Desert… wallpapers.
 struct BoxWallpaper: View {
@@ -541,6 +645,12 @@ struct BoxWallpaper: View {
         ]
 
         static func forBox(_ index: Int) -> Theme { all[index % all.count] }
+
+        /// A type's own wallpaper: its color, darkened like the others.
+        static func forType(_ type: String) -> Theme {
+            let color = TypeArt.color(type)
+            return Theme(base: color.mix(with: .black, by: 0.72), banner: color.mix(with: .black, by: 0.2))
+        }
     }
 
     var theme: Theme = Theme.all[0]
