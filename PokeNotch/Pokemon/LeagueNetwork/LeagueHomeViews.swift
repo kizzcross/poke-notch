@@ -113,6 +113,88 @@ private struct Stride: ViewModifier {
     }
 }
 
+/// Someone who came for help: runs in from the door, then waits hopping with
+/// worry, a "!" over their head.
+private struct RunningCaller: View {
+    let caller: DefenseCaller
+    let height: CGFloat
+    /// From the door to their spot.
+    let distance: CGFloat
+    let reduced: Bool
+    @State private var arrived: Bool
+
+    init(caller: DefenseCaller, height: CGFloat, distance: CGFloat, reduced: Bool) {
+        self.caller = caller
+        self.height = height
+        self.distance = distance
+        self.reduced = reduced
+        // With Reduce Motion they're simply there.
+        _arrived = State(initialValue: reduced)
+    }
+
+    var body: some View {
+        // Running: quick strides; then a little hop now and then.
+        LoopingPhase(period: arrived ? 1.1 : 0.3, curve: .linear, active: !reduced) { p in
+            TrainerSprite(id: caller.sprite, flipped: true, figureHeight: height)
+                .offset(y: arrived ? (p < 0.22 ? -sin(p / 0.22 * .pi) * 3 : 0) : -abs(sin(p * .pi)) * 2.5)
+        }
+        .overlay(alignment: .top) {
+            MoodBubble(reaction: nil, mood: .exclaim, size: 18).offset(y: -20)
+                .opacity(arrived ? 1 : 0)
+        }
+        .frame(width: 60, height: height, alignment: .bottom)
+        .background(alignment: .bottom) {
+            ZStack {
+                // A red glow on the floor where they stand: this one is about you.
+                LoopingPhase(period: 1.4, curve: .pulse, active: !reduced) { p in
+                    Ellipse()
+                        .fill(RadialGradient(colors: [Color(hex: 0xFF3B3B).opacity(0.75 - 0.3 * p), .clear],
+                                             center: .center, startRadius: 0, endRadius: 30))
+                        .frame(width: 62, height: 14)
+                }
+                .opacity(arrived ? 1 : 0)
+                Ellipse().fill(.black.opacity(0.34)).frame(width: min(40, height * 0.6), height: 6)
+            }
+            .offset(y: 3)
+        }
+        .offset(x: arrived ? 0 : distance)
+        .onAppear {
+            guard !arrived else { return }
+            withAnimation(.easeOut(duration: 1.1)) { arrived = true }
+        }
+    }
+}
+
+/// The gym when someone comes for help: the lights go down and a siren turns, red
+/// from one side and blue from the other. `.room` lights the room behind everyone,
+/// `.wash` tints the whole scene a little.
+private struct GymAlarmLight: View {
+    enum Layer { case room, wash }
+    let layer: Layer
+    let reduced: Bool
+
+    var body: some View {
+        LoopingPhase(period: 1.4, curve: .linear, active: !reduced) { p in
+            let wave = sin(p * 2 * .pi)
+            let red = reduced ? 0.6 : max(0, wave)
+            let blue = reduced ? 0.6 : max(0, -wave)
+            let strength = layer == .room ? 0.85 : 0.25
+            ZStack {
+                if layer == .room { Color.black.opacity(0.3) }
+                RadialGradient(colors: [Color(hex: 0xFF2E2E).opacity(strength * red), .clear],
+                               center: UnitPoint(x: 0.08, y: 0.05), startRadius: 0, endRadius: 190)
+                    .blendMode(.screen)
+                RadialGradient(colors: [Color(hex: 0x2E6BFF).opacity(strength * blue), .clear],
+                               center: UnitPoint(x: 0.92, y: 0.05), startRadius: 0, endRadius: 190)
+                    .blendMode(.screen)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// A five-pointed star.
 struct RatingStar: Shape {
     func path(in rect: CGRect) -> Path {
@@ -182,6 +264,8 @@ struct GymScene: View {
         let looks = walkers.map { game.gymLook(of: $0, revealed: megaRevealed) }
         ZStack {
             LeagueRoomBackdrop(rank: rank, room: gym.room(for: rank), color: TypeArt.color(gym.type))
+            // Someone came for help: the lights go down and the siren turns.
+            if caller != nil { GymAlarmLight(layer: .room, reduced: reduceMotion) }
             // The room darkens while your partner gathers Mega power (it stays lit).
             MegaSceneLight(scene: megaScene, layer: .dim)
             VStack(spacing: 0) {
@@ -189,6 +273,7 @@ struct GymScene: View {
                 stage(walkers: walkers, looks: looks, partner: partner)
                 footer(partner: partner)
             }
+            if caller != nil { GymAlarmLight(layer: .wash, reduced: reduceMotion) }
             MegaSceneLight(scene: megaScene, layer: .flash)
         }
         .modifier(MegaShake(scene: megaScene))
@@ -268,7 +353,9 @@ struct GymScene: View {
                             .zIndex(1.5)
                             .transition(.offset(y: 8).combined(with: .opacity))
                     }
+                    // Someone came for help: everyone makes room for them on the right.
                     let homes = Self.homes(walkers: walkers, looks: looks, heights: heights)
+                        .map { caller == nil ? $0 : Self.makeRoom($0) }
                     // A visitor waits by the door, facing you, until you talk.
                     if let visitor {
                         TrainerSprite(id: visitor.look, figureHeight: heights[0])
@@ -282,21 +369,24 @@ struct GymScene: View {
                             .position(x: geo.size.width - 24, y: geo.size.height - 2 - heights[0] / 2)
                             .zIndex(2)
                     }
-                    // Someone came for help: they wait by the door, worried, until you hear them out.
+                    // Someone came for help: they run in from the door to the middle of the
+                    // room, hopping with worry, until you hear them out.
+                    let callerX = geo.size.width * Self.callerSpot
                     if let caller {
-                        TrainerSprite(id: caller.sprite, flipped: true, figureHeight: heights[0])
-                            .overlay(alignment: .top) {
-                                MoodBubble(reaction: nil, mood: .exclaim, size: 18).offset(y: -20)
-                            }
-                            .frame(width: 60, height: heights[0], alignment: .bottom)
+                        RunningCaller(caller: caller, height: heights[0], distance: geo.size.width - callerX + 30,
+                                      reduced: reduceMotion)
                             .contentShape(Rectangle())
                             .onTapGesture(perform: onCaller)
                             .help("\(caller.name) needs your help")
-                            .position(x: geo.size.width - (visitor == nil ? 24 : 70), y: geo.size.height - 2 - heights[0] / 2)
-                            .zIndex(2)
+                            .position(x: callerX, y: geo.size.height - 1 - heights[0] / 2)
+                            .zIndex(3)
                     }
                     walker(seed: 1, home: homes[0], tick: tick, in: geo.size, height: heights[0], inFront: true) { right in
-                        TrainerSprite(id: game.trainerSpriteID, flipped: right, figureHeight: heights[0])
+                        // You turn to whoever came for help.
+                        TrainerSprite(id: game.trainerSpriteID,
+                                      flipped: caller == nil ? right : facesCaller(seed: 1, home: homes[0], tick: tick,
+                                                                                   width: geo.size.width, callerX: callerX),
+                                      figureHeight: heights[0])
                             .transaction { $0.animation = nil }
                     }
                     ForEach(Array(walkers.enumerated()), id: \.element.uuid) { i, mon in
@@ -304,7 +394,12 @@ struct GymScene: View {
                         walker(seed: 101 + i * 37, home: homes[i + 1], tick: tick, in: geo.size, height: heights[i + 1],
                                inFront: isPartner) { right in
                             let scene = isPartner ? megaScene : nil
-                            HeightSprite(path: looks[i].spritePath, height: heights[i + 1], maxWidth: 90, flipped: right)
+                            // Your partner looks at whoever came for help, alarmed.
+                            let faces = isPartner && caller != nil
+                                ? facesCaller(seed: 101 + i * 37, home: homes[i + 1], tick: tick, width: geo.size.width,
+                                              callerX: callerX)
+                                : right
+                            HeightSprite(path: looks[i].spritePath, height: heights[i + 1], maxWidth: 90, flipped: faces)
                                 // Turning around is instant (an animated flip squashed the sprite).
                                 .transaction { $0.animation = nil }
                                 .modifier(MegaSpriteLook(scene: scene))
@@ -313,7 +408,9 @@ struct GymScene: View {
                                 .overlay(alignment: .top) {
                                     if isPartner {
                                         MoodBubble(reaction: game.partnerReaction,
-                                                   mood: EmoteKind.for(game.companionActivity(now: timeline.date)), size: 18)
+                                                   mood: caller != nil ? .exclaim
+                                                       : EmoteKind.for(game.companionActivity(now: timeline.date)),
+                                                   size: 18)
                                             .offset(y: -20)
                                     }
                                 }
@@ -325,6 +422,19 @@ struct GymScene: View {
                 }
             }
         }
+    }
+
+    /// Where someone asking for help stops: in the room, on the right, with space
+    /// around them (everyone else steps to the left, see makeRoom).
+    private static let callerSpot: CGFloat = 0.82
+
+    /// A stroll's home while someone asks for help: squeezed into the left of the room.
+    private static func makeRoom(_ home: Double) -> Double { 0.05 + home * 0.48 }
+
+    /// Facing the one who came for help (sprites face left; true = facing right).
+    private func facesCaller(seed: Int, home: Double, tick: Int64, width: CGFloat, callerX: CGFloat) -> Bool {
+        let x = 18 + CGFloat(Wander.spot(seed: seed, tick: tick, home: home, reach: Self.reach)) * max(1, width - 36)
+        return x < callerX
     }
 
     /// Where everyone strolls: you and your partner in the middle of the room, your
