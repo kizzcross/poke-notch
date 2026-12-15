@@ -118,12 +118,12 @@ struct WorldsShowRulesTests {
             pages += WorldsShow.matchPages(final, edition: done, venue: venue, foeLine: nil)
             pages += WorldsShow.watchedPages(final, winner: final.a)
             done.decide(final, winner: final.hasYou ? WorldsEntrant.you : final.a.id)
-            pages += WorldsShow.crownedPages(done, venue: venue, nextStart: day(21))
+            pages += WorldsShow.crownedPages(done, venue: venue, raceStart: day(29))
             var lost = played(e, until: .quarter)
             if let mine = lost.yourMatch, let foe = mine.foe { lost.decide(mine, winner: foe.id) }
             lost = played(lost, until: .final)
             lost.decide(lost.matches(.final)[0], winner: lost.matches(.final)[0].a.id)
-            pages += WorldsShow.crownedPages(lost, venue: venue, nextStart: day(21))
+            pages += WorldsShow.crownedPages(lost, venue: venue, raceStart: day(29))
         }
         #expect(!pages.isEmpty)
         for page in pages { #expect(page.count <= 110, "\(page.count): \(page)") }
@@ -202,7 +202,8 @@ struct WorldsShowStoreTests {
         #expect(store.pendingWorldsMoment(now: day(27)) == .crowned)
         let crowned = try #require(store.worldsMomentInfo(.crowned, now: day(27)))
         #expect(crowned.left?.id == final.a.id && crowned.right?.id == final.b.id)
-        #expect(crowned.pages.last?.hasPrefix("The next World Championship starts on January 21") == true)
+        #expect(crowned.pages.last?.hasPrefix("The race to the next World Championship starts on December 29") == true)
+        #expect(crowned.pages.contains { $0.hasPrefix("Professor Sada of Paldea hands over the trophy") })
         store.markWorldsMoment(.crowned)
         #expect(store.pendingWorldsMoment(now: day(28)) == nil)
     }
