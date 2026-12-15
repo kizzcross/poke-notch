@@ -32,6 +32,7 @@ extension GameStore {
         fightLog.append([fight])
         extras.update { $0.leagueNetwork.career.add(fight) }
         announceFame(region, now: now)
+        if won { addRacePoints(kind, region: region, now: now) }
     }
 
     /// A tier reached for the first time is news, and part of your story.

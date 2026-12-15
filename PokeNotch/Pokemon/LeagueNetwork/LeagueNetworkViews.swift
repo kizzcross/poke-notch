@@ -168,9 +168,12 @@ private struct CareerScreen: View {
     let region: GymRegion
     @Binding var page: LeagueNetworkView.CareerPage
     let onRegions: () -> Void
+    /// A picture of the Worlds page (the README).
+    @Environment(\.worldsPicture) private var picture
 
     var body: some View {
         let r = game.regionLeague(region)
+        let page = picture == nil ? $page : .constant(LeagueNetworkView.CareerPage.worlds)
         VStack(spacing: 5) {
             // Your gym first, then what needs you (challengers), then your standing. Your
             // team is your Party (main menu), with its moves.
@@ -179,14 +182,15 @@ private struct CareerScreen: View {
                                    .init(id: .ranking, title: "Ranking", short: "Rank"),
                                    .init(id: .defense, title: "Defense", short: "SOS",
                                          badge: game.sosWaiting() == nil ? 0 : 1),
-                                   .init(id: .worlds, title: "Worlds", badge: game.worldsMatch() == nil ? 0 : 1),
+                                   .init(id: .worlds, title: "Worlds",
+                                         badge: game.worldsMatch() == nil && game.qualifierBattle() == nil ? 0 : 1),
                                    .init(id: .record, title: "Record")],
-                           selection: $page) {
+                           selection: page) {
                 RegionPlate(region: region, action: onRegions)
             }
 
             Group {
-                switch page {
+                switch page.wrappedValue {
                 case .gym: GymScreen(region: region)
                 case .ranking: RankingScreen(region: region)
                 case .challenges: ChallengesScreen(region: region)
