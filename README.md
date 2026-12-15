@@ -620,6 +620,7 @@ Every month, from the 21st to the 28th, sixteen trainers meet in a knockout. Cyn
 - **Watch the battles live.** While a round is on, pick any battle on the Worlds page and watch it. The two trainers fight it out in front of you with their own special moves, and whoever wins goes through. The ones nobody watches are decided on the round's second day.
 - **Pick your winners.** Before each round, say who you think will win the other battles. Every right pick pays, and a perfect bracket earns a crystal trophy for your gym.
 - **A real podium.** The champion on the top step with the trophy, silver and bronze beside them, and the host region's Professor to hand it over. Win it, and it's you up there with your partner.
+- **They've been at it for years.** You just got here, but the others haven't: two years of championships were played before yours, with the same rules. Blue may have seven titles, Diantha may be the one defending it, and the opening ceremony tells you who's back for more.
 - **Upsets make the news.** When a low seed knocks out a favourite, everyone in the League hears about it.
 - **Your rivals are invited.** Up to two of the rivals you know best get a place, so the final could be against someone who remembers every fight you've had.
 - **Neutral ground.** Your gym gives you no bonus here. Each round lasts two days, the opponents get stronger, and if you can't make it your team fights on its own.
@@ -638,7 +639,7 @@ Every month, from the 21st to the 28th, sixteen trainers meet in a knockout. Cyn
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/worlds-stats.png" alt="The stats of the December World Championship: Diantha's Gardevoir is the MVP with 13 knockouts"></td>
-    <td width="50%"><img src="docs/screenshots/worlds-profile.png" alt="Diantha's profile: World Champion, 3rd in the race and up 3 today, her points this month, her form and her team"></td>
+    <td width="50%"><img src="docs/screenshots/worlds-profile.png" alt="Diantha's profile: two world titles, 3rd in the race and up 3 today, her points this month, her form, her team and her last championships"></td>
   </tr>
   <tr>
     <td align="center"><b>The stats:</b> the MVP, the most knockouts, the cleanest win, the biggest upset and how your picks went.</td>
