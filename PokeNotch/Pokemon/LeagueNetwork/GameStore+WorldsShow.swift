@@ -41,7 +41,7 @@ extension GameStore {
         switch moment {
         case .opening:
             let first = edition.matches(.sixteen).first { $0.hasYou }?.foe
-            let position = edition.youPlay ? nil : worldRows().first(where: \.isPlayer)?.position
+            let position = edition.youPlay ? nil : openingPosition(edition, now: now)
             pages = WorldsShow.openingPages(edition, venue: venue, yourPosition: position, yourFirst: first)
         case let .yourMatch(match):
             let foe = worldsFoe(match)
@@ -60,6 +60,18 @@ extension GameStore {
                                 you: trainerSpriteID, partnerPath: activePokemon()?.spriteLocalPath,
                                 youPlay: edition.youPlay)
     }
+
+    /// Your place in the world ranking for the opening's lines. The ranking is about a
+    /// hundred rows and the card is drawn again on every change: worked out once a day.
+    private func openingPosition(_ edition: WorldsEdition, now: Date) -> Int? {
+        let key = "\(edition.id) \(DayKey.string(for: now))"
+        if let cached = Self.openingPositionCache, cached.key == key { return cached.position }
+        let position = worldRows().first(where: \.isPlayer)?.position
+        Self.openingPositionCache = (key, position)
+        return position
+    }
+
+    private static var openingPositionCache: (key: String, position: Int?)?
 
     /// A trainer's best Pokémon (their last), to stand beside them.
     func worldsAceSprite(_ e: WorldsEntrant) async -> String? {
