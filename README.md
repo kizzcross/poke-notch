@@ -61,7 +61,8 @@
 - **Rivals who remember you.** Eight people keep crossing your path. Each one has their own team, their own story and their own lines, over 200 in all. They visit your gym, talk about your last fight and grow up with you.
 - **Kyurem becomes Black or White Kyurem.** The Bag holds the Key Items that fuse Pokémon and change their form: Kyurem, Necrozma, Calyrex, Giratina, Rotom, Arceus and 16 more. Each item has its own place in the game, and the Bag tells you where.
 - **A gym you build yourself.** Wins pay prize money. Spend it on a battle court, stands, a training hall, gym trainers, a healing room and a candy garden, and watch your gym fill up on screen. Move to a new region and you start from zero, but your stars come with you.
-- **A World Championship every month.** The 16 best trainers in the world, one knockout bracket, and your rivals are invited. Reach the top 16 of the world ranking and you're in. Win the final and the trophy goes on display in your gym.
+- **Protect your region.** A Gym Leader keeps their region safe. People come to your gym asking for help: Team Rocket took over a street, a red Gyarados is raging in the Lake of Rage, a giant Drednaw is out of control in the Wild Area. Go and battle, and the town is saved. Every region has its own evil team, with its grunts, admins and boss, and a plan they carry out step by step until you stop it.
+- **A World Championship every month, in a new city.** The 16 best trainers in the world, one knockout bracket, and your rivals are invited. It opens on the notch with all sixteen walking out under the lights of Wyndon Stadium or Lumiose City. Reach the top 16 of the world ranking and you're in. If you aren't, you watch the battles from the stands, and the ones you watch are decided right in front of you. Win the final and the trophy goes on display in your gym.
 - **Battle your friends with a message.** Copy your code, send it by any chat, and your whole team walks into your friend's gym. No accounts, no servers.
 - **A picture of your gym to show off.** You, your team and everything you built, in one click.
 - **Your game is backed up every day.** PokeNotch keeps a copy of each of the last 7 days on your Mac, and one click brings any of them back.
@@ -535,22 +536,72 @@ Six parts, three levels each. Each one shows up in your gym (hide any of it in D
 - **They have careers too.** They win and lose while you're away, and they're in the world ranking with you.
 - **You don't meet them all at once.** Some come for your wins, some for your fame, and one only after your first loss or your 12th win.
 
+#### Protect your region
+
+You're not only a trainer anymore. As a member of the League, keeping your region safe is part of the job. Every day or so, someone comes to your gym asking for help. The notch opens on their town at night, in the colour of the team that took it over, with the scared people in the street and the one who came for you. Answer the call and battle. Win, and the smoke clears, the villains are gone and the town cheers.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/defense-call.png" alt="A clerk asks for help: Team Rocket grunts in Celadon City"></td>
+    <td width="50%"><img src="docs/screenshots/defense-boss.png" alt="Giovanni waits at Silph Co. in his dark aura"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>A call for help:</b> the people of Celadon City came to your gym. Team Rocket is in the Game Corner.</td>
+    <td align="center"><b>The boss:</b> after the grunts and the admins, Giovanni himself is waiting at Silph Co.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/defense-rogue.png" alt="The red Gyarados raging in the Lake of Rage"></td>
+    <td width="50%"><img src="docs/screenshots/defense-saved.png" alt="Silph Co. is free, with confetti falling"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>A Pokémon out of control:</b> the red Gyarados is raging in the Lake of Rage. Calm it down, and you may catch it.</td>
+    <td align="center"><b>Saved:</b> the town celebrates, and everyone knows who came.</td>
+  </tr>
+</table>
+
+| Region | The evil team | Their boss | Out of control |
+| --- | --- | --- | --- |
+| **Kanto** | Team Rocket | Giovanni | A Snorlax blocking Route 12, a raging Electabuzz |
+| **Johto** | Team Rocket's comeback | Archer | The red Gyarados, a Sudowoodo in the way |
+| **Hoenn** | Team Magma and Team Aqua, in turns | Maxie and Archie | An invisible Kecleon, a raging Salamence |
+| **Sinnoh** | Team Galactic | Cyrus | A frenzied Kleavor, a raging Garchomp |
+| **Unova** | Team Plasma | Ghetsis | Volcarona, Haxorus |
+| **Kalos** | Team Flare | Lysandre | A rogue Mega Absol, a rogue Mega Gengar |
+| **Galar** | Macro Cosmos | Chairman Rose | A Dynamax Drednaw, a Dynamax Coalossal |
+| **Paldea** | Team Star | Cassiopeia | The Titans Klawf and Orthworm |
+
+- **A plan, step by step.** Each team has three chapters. First a few grunts, then an admin, then the admin and the boss together. The Defense page in the League shows their file: the people you've faced, the ones you haven't as dark shapes, and where they'll strike next.
+- **Pokémon out of control.** Between chapters, a wild Pokémon causes trouble. A sleeping Snorlax blocks the road, a rogue Mega Evolves in the middle of the battle, a Pokémon Dynamaxes in the Wild Area. Calm it down and it trusts you: try to catch it with your Poké Balls.
+- **Don't keep them waiting.** You have two days. "Later" gives you an hour, and the siren on the closed notch keeps blinking red and blue. If nobody comes, another League member goes in your place, you lose a little LP, and the team moves on with its plan.
+- **What you get.** LP, reputation, candy and prize money, more for an admin and much more for a boss. Stopping a boss goes on your legacy.
+
 #### The World Championship
 
 <table>
   <tr>
+    <td width="50%"><img src="docs/screenshots/worlds-opening.png" alt="The opening ceremony: the sixteen trainers walk out under the lights of Wyndon Stadium"></td>
+    <td width="50%"><img src="docs/screenshots/worlds-final.png" alt="The final in Lumiose City: Blue and Lance face each other across the trophy"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>The opening:</b> the sixteen walk out under the spotlights, the crowd in front and camera flashes in the stands.</td>
+    <td align="center"><b>The final:</b> two trainers and their aces, face to face across the trophy. Watch it, and you see who wins.</td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/screenshots/notch-worlds.png" alt="The World Championship bracket, with your semifinal in the middle"></td>
-    <td width="50%"><img src="docs/screenshots/notch-worlds-champion.png" alt="You won the World Championship"></td>
+    <td width="50%"><img src="docs/screenshots/worlds-crowned.png" alt="Lance is the new World Champion, with the trophy and confetti"></td>
   </tr>
   <tr>
     <td align="center"><b>The bracket:</b> sixteen trainers, four rounds. Your battle is always in the middle.</td>
-    <td align="center"><b>The title:</b> beat all four opponents and the trophy stands in your gym for good.</td>
+    <td align="center"><b>The new World Champion:</b> in the spotlight with the trophy, while the runner-up looks on.</td>
   </tr>
 </table>
 
-Every month, from the 21st to the 28th, the 16 best trainers of the world ranking meet in a knockout. Cynthia, Leon, Blue, Iris: they all want it too.
+Every month, from the 21st to the 28th, the 16 best trainers of the world ranking meet in a knockout. Cynthia, Leon, Blue, Iris: they all want it too. And every month it's played somewhere else: Wyndon Stadium, Lumiose City, Sootopolis City, Castelia City, the Indigo Plateau or Mesagoza.
 
-- **You have to earn your place.** Only the top 16 of the world ranking play. If you aren't there yet, you can watch the bracket and see who you need to pass.
+- **The big moments open on the notch.** The opening ceremony, your own battle, the final and the new World Champion. The announcer calls it all, and the city's name is on the arena while you battle.
+- **You have to earn your place.** Only the top 16 of the world ranking play. If you aren't there yet, you're in the stands, and the Worlds page shows who you need to pass.
+- **Watch the battles live.** While a round is on, pick any battle on the Worlds page and watch it. The two trainers fight it out in front of you with their own special moves, and whoever wins goes through. The ones nobody watches are decided on the round's second day.
+- **Upsets make the news.** When a low seed knocks out a favourite, everyone in the League hears about it.
 - **Your rivals are invited.** Up to two of the rivals you know best get a place, so the final could be against someone who remembers every fight you've had.
 - **Neutral ground.** Your gym gives you no bonus here. Each round lasts two days, the opponents get stronger, and if you can't make it your team fights on its own.
 - **The biggest prize there is.** A world title goes on your record forever, with prize money, candy and a lot of fame.
