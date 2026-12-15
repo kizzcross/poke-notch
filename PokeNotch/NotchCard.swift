@@ -18,6 +18,10 @@ enum NotchCard: String, CaseIterable {
     case legendChoice = "expanded-legend-choice"
     /// A Mythical's place during its event (MythicalEventView).
     case mythical = "expanded-mythical"
+    /// Someone asking you to save their town (DefenseSOSView).
+    case sos = "expanded-sos"
+    /// A big moment of the World Championship (WorldsMomentView).
+    case worlds = "expanded-worlds"
     case encounter = "expanded-encounter"
     case eventDetail = "expanded-event-detail"
     case music = "expanded-music"
@@ -28,12 +32,15 @@ enum NotchCard: String, CaseIterable {
     /// `music` is the PokéGear Radio being open (`NowPlayingService.showsRadio`), not
     /// just music playing: once you go Back to the menu, music never pins the notch.
     static func showing(fighting: Bool, challenge: Bool, evolution: Bool, hatch: Bool, legendChoice: Bool = false,
-                        mythical: Bool = false, encounter: Bool, eventDetail: Bool, music: Bool) -> NotchCard {
+                        mythical: Bool = false, sos: Bool = false, worlds: Bool = false, encounter: Bool, eventDetail: Bool,
+                        music: Bool) -> NotchCard {
         if fighting { return .challenge }
         if evolution { return .evolution }
         if hatch { return .hatch }
         if legendChoice { return .legendChoice }
         if mythical { return .mythical }
+        if sos { return .sos }
+        if worlds { return .worlds }
         if challenge { return .challenge }
         if encounter { return .encounter }
         if eventDetail { return .eventDetail }
@@ -43,7 +50,7 @@ enum NotchCard: String, CaseIterable {
     /// A game moment waiting for you (not a meeting, music or the home).
     var isGameMoment: Bool {
         switch self {
-        case .challenge, .evolution, .hatch, .legendChoice, .mythical, .encounter: true
+        case .challenge, .evolution, .hatch, .legendChoice, .mythical, .sos, .worlds, .encounter: true
         case .eventDetail, .music, .home: false
         }
     }
@@ -52,7 +59,7 @@ enum NotchCard: String, CaseIterable {
     func size(expandedWidth: CGFloat, expandedHeight: CGFloat) -> CGSize {
         let width = max(expandedWidth, CalendarNotchMetrics.expandedSize.width)
         switch self {
-        case .challenge, .home, .legendChoice, .mythical:
+        case .challenge, .home, .legendChoice, .mythical, .sos, .worlds:
             return CGSize(width: width, height: max(expandedHeight, CalendarNotchMetrics.expandedSize.height,
                                                     FloatingNotchView.pokemonExpandedHeight))
         case .evolution, .hatch, .encounter:
@@ -89,6 +96,10 @@ extension GameStore {
                           legendChoice: pendingLegendChoice != nil && battle == nil,
                           // While its event is on, until the day's visit.
                           mythical: pendingMythicalEvent() != nil && battle == nil,
+                          // A town calling for help, and then celebrating.
+                          sos: pendingSOS() != nil && battle == nil,
+                          // The World Championship's opening, your battle, the final, the new Champion.
+                          worlds: pendingWorldsMoment() != nil && battle == nil,
                           encounter: currentEncounter != nil,
                           eventDetail: eventDetail,
                           music: music)

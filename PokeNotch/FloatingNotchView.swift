@@ -964,6 +964,45 @@ struct FloatingNotchView: View {
                     .id(event.id)
                     .padding(.top, Self.pokemonTopInset)
             }
+        case "expanded-sos":
+            if let incident = game.pendingSOS() {
+                DefenseSOSView(info: game.sosInfo(incident),
+                               loadRogueSprite: {
+                                   guard let rogue = incident.rogue else { return nil }
+                                   return await game.rogueSpritePath(rogue)
+                               },
+                               onAnswer: { game.answerSOS() },
+                               onLater: { game.putOffSOS(); appState.collapse() },
+                               onBattle: { await game.startDefenseBattle() },
+                               onClose: { catching in
+                                   await game.closeDefense(catching: catching)
+                                   if !catching { appState.collapse() }
+                               })
+                    .id("\(incident.id)-\(incident.won)-\(incident.isCleared)")
+                    .padding(.top, Self.pokemonTopInset)
+            }
+        case "expanded-worlds":
+            if let moment = game.pendingWorldsMoment(), let info = game.worldsMomentInfo(moment) {
+                WorldsMomentView(info: info,
+                                 loadAces: {
+                                     var aces: [String: String] = [:]
+                                     for e in [info.left, info.right].compactMap({ $0 }) {
+                                         aces[e.id] = await game.worldsAceSprite(e)
+                                     }
+                                     return aces
+                                 },
+                                 onSeen: { game.markWorldsMoment(moment) },
+                                 onClose: { appState.collapse() },
+                                 onAction: {
+                                     switch moment {
+                                     case .yourMatch: await game.startWorldsBattle()
+                                     case let .final(match): await game.watchWorldsMatch(match)
+                                     case .opening, .crowned: break
+                                     }
+                                 })
+                    .id(moment.key)
+                    .padding(.top, Self.pokemonTopInset)
+            }
         case "expanded-challenge":
             TrainerChallengeView(onClose: { appState.collapse() })
                 .padding(.top, Self.pokemonTopInset)
@@ -1053,6 +1092,14 @@ struct FloatingNotchView: View {
                 let spotted = appearedAt.map {
                     PartnerReaction(kind: .exclaim, at: $0, duration: ReactionRules.spottedDuration)
                 }
+                // Someone came for help: a siren, red and blue, until you answer.
+                let sos = game.sosWaiting(now: timeline.date)
+                let siren = Int(timeline.date.timeIntervalSinceReferenceDate) % 2 == 0 ? PokeUI.red : PokeUI.blue
+                let alarmed = sos.flatMap { call in
+                    timeline.date.timeIntervalSince(call.startedAt) < ReactionRules.spottedDuration
+                        ? PartnerReaction(kind: .exclaim, at: call.startedAt, duration: ReactionRules.spottedDuration)
+                        : nil
+                }
                 CollapsedCompanionView(
                     spritePath: waitingTrainer?.spritePath ?? game.currentEncounter?.spriteLocalPath
                         ?? game.collapsedPartnerSpritePath(),
@@ -1061,12 +1108,14 @@ struct FloatingNotchView: View {
                     pendingGlow: waitingTrainer != nil ? PokeUI.red
                         : showingWild ? PokeColors.encounterGlow
                         : (game.pendingEvolution != nil ? PokeColors.evolutionGlow
+                        : (sos != nil ? siren
+                        : (game.pendingWorldsMoment(now: timeline.date) != nil ? PokeUI.gold
                         : (game.hatchReady ? PokeColors.lavender
                         : (game.megaReady ? PokeColors.megaGlow
-                        : (game.raid?.status == .won ? PokeColors.sparkle : nil)))),
+                        : (game.raid?.status == .won ? PokeColors.sparkle : nil)))))),
                     activity: showingWild ? .idle : game.companionActivity(now: timeline.date),
                     hopTick: game.hopTick,
-                    reaction: showingWild ? spotted : game.partnerReaction
+                    reaction: showingWild ? spotted : (alarmed ?? game.partnerReaction)
                 )
             }
         case "collapsed-music":
