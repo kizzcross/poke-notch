@@ -124,9 +124,19 @@ struct BattleArenaView: View {
                 if let stage = session.gym.stage {
                     BattleStageLayer(stage: stage, opponent: CGPoint(x: w * 0.74, y: h * 0.36), reduced: reduceMotion)
                         .frame(width: w, height: h)
-                    BattleStagePlate(stage: stage)
-                        .padding(.top, 7).padding(.trailing, 8)
-                        .frame(width: w, height: h, alignment: .topTrailing)
+                    if case .worlds = stage {
+                        // On TV: the front rows of the stands, and flashes at every knockout.
+                        ArenaCrowd(cheers: session.cheers, knockouts: session.faints, reduced: reduceMotion)
+                            .frame(width: w, height: h * 0.2)
+                            .position(x: w / 2, y: h - h * 0.1)
+                        KnockoutFlashes(knockouts: session.faints, reduced: reduceMotion)
+                            .frame(width: w, height: h * 0.55)
+                            .position(x: w / 2, y: h * 0.275)
+                    } else {
+                        BattleStagePlate(stage: stage)
+                            .padding(.top, 7).padding(.trailing, 8)
+                            .frame(width: w, height: h, alignment: .topTrailing)
+                    }
                 }
                 if session.isChampion {
                     ChampionAura().position(x: w * 0.74, y: h * 0.4)
@@ -194,6 +204,13 @@ struct BattleArenaView: View {
                 ZPowerLight(scene: session.zPowerScene, layer: .flash)
                     .zIndex(3)
 
+                // The World Championship's scoreboard, like on TV.
+                if case let .worlds(show) = session.gym.stage {
+                    WorldsScoreBug(show: show, left: standing(.player), right: standing(.opponent), reduced: reduceMotion)
+                        .position(x: 190 + WorldsScoreBug.width / 2, y: 5 + 15.5)
+                        .zIndex(1.6)
+                }
+
                 if session.phase == .fighting, showParty || session.choosingReplacement {
                     BattlePartyMenu(session: session) { index in
                         session.requestSwitch(to: index)
@@ -226,6 +243,11 @@ struct BattleArenaView: View {
             .animation(.easeOut(duration: 0.18), value: showParty || session.choosingReplacement)
             .animation(.easeOut(duration: 0.18), value: session.pendingSwitch)
         }
+    }
+
+    /// Pokémon still standing on a side, as the screen shows it.
+    private func standing(_ side: BattleSide) -> Int {
+        session.team(side).filter { (session.displayHP[$0.id] ?? 1) > 0 }.count
     }
 
     /// "SWITCHING TO X" over your HP card while a switch waits for your turn.

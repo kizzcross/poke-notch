@@ -15,8 +15,8 @@ nonisolated enum BattleStage: Sendable, Equatable {
     case villains(team: String, color: UInt)
     /// A Pokémon out of control.
     case rogue(RogueKind)
-    /// The World Championship: its round ("QUARTERFINAL") and the city.
-    case worlds(round: String, venue: String, final: Bool)
+    /// The World Championship (and its qualifier), shown like a TV broadcast.
+    case worlds(WorldsBroadcast)
 
     /// No trainer: the Pokémon attacks you.
     var isWild: Bool {
@@ -29,6 +29,27 @@ nonisolated enum BattleStage: Sendable, Equatable {
         guard case let .rogue(kind) = self else { return "\(name) attacked!" }
         return "The \(kind.label) \(name) attacked!"
     }
+}
+
+/// What a World Championship broadcast shows: the round, the city, and the two
+/// trainers on the scoreboard (your side first).
+nonisolated struct WorldsBroadcast: Sendable, Equatable {
+    nonisolated struct Side: Sendable, Equatable {
+        let name: String
+        let sprite: String
+        /// Their seed (1 = the best), 0 when it doesn't matter.
+        let seed: Int
+        var isYou = false
+    }
+
+    /// "Quarterfinals", "Qualifier · Round 2".
+    let round: String
+    /// "Mesagoza".
+    let venue: String
+    let final: Bool
+    /// Your side (bottom-left) and the other (top-right).
+    let left: Side
+    let right: Side
 }
 
 // MARK: - The arena, dressed for it
@@ -51,8 +72,8 @@ struct BattleStageLayer: View {
                     RogueAura(color: Color(hex: kind.aura), reduced: reduced)
                         .frame(width: 150, height: 150)
                         .position(opponent)
-                case let .worlds(_, _, final):
-                    StadiumFlashes(final: final, reduced: reduced)
+                case let .worlds(show):
+                    StadiumFlashes(final: show.final, reduced: reduced)
                         .frame(width: w, height: h * 0.5)
                         .position(x: w / 2, y: h * 0.25)
                 }
@@ -81,7 +102,7 @@ struct BattleStagePlate: View {
         switch stage {
         case let .villains(team, _): team
         case let .rogue(kind): kind == .rogueMega ? "Out of control" : kind.label
-        case let .worlds(round, venue, _): "Worlds \(venue) · \(round)"
+        case let .worlds(show): "Worlds \(show.venue) · \(show.round)"
         }
     }
 

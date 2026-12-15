@@ -74,6 +74,11 @@ final class BattleSession: ObservableObject, Identifiable {
     /// Stat stripes playing on a side's Pokémon (a stat rose or fell).
     @Published private(set) var statFX: [BattleSide: StatFXScene] = [:]
     @Published private(set) var fainting: BattleSide?
+    /// Big moments (a huge hit, a Mega Evolution, the announcer shouting): the
+    /// World Championship's crowd jumps.
+    @Published private(set) var cheers = 0
+    /// Pokémon knocked out so far: camera flashes in the stands.
+    @Published private(set) var faints = 0
     /// Sides whose Pokémon is out of sight (flying up high, underground…).
     @Published private(set) var offField: Set<BattleSide> = []
     @Published private(set) var message = ""
@@ -109,6 +114,9 @@ final class BattleSession: ObservableObject, Identifiable {
     /// Knockouts by each of your Pokémon (by team index), for the fight record.
     private(set) var knockouts: [Int: Int] = [:]
     private var lastAttacker: Int?
+    /// The other side's, for a World Championship box score.
+    private(set) var foeKnockouts: [Int: Int] = [:]
+    private var lastFoeAttacker: Int?
 
     private var runTask: Task<Void, Never>?
     /// This action's move animation already played (a multi-hit move plays it once).
@@ -119,6 +127,8 @@ final class BattleSession: ObservableObject, Identifiable {
     /// The type of each side's coming Z-Move (its Z-Crystal's color).
     private var zTypes: [BattleSide: String] = [:]
     private var skipRequested = false
+    /// The World Championship's announcer.
+    private var commentary = WorldsCommentary()
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
     /// Extra intro lines before "You are challenged by…" (League entrances).
@@ -314,6 +324,7 @@ final class BattleSession: ObservableObject, Identifiable {
                 let events = pick.map { engine.sendReplacement($0) } ?? engine.step()
                 tally(events)
                 for event in events { await animate(event) }
+                await comment(on: events)
                 continue
             }
             let events = engine.step(playerSwitch: pendingSwitch)
@@ -322,6 +333,7 @@ final class BattleSession: ObservableObject, Identifiable {
                 pendingSwitch = nil
             }
             for event in events { await animate(event) }
+            await comment(on: events)
             // Drop a queued switch that can no longer happen (it's out already, or trapped).
             if let queued = pendingSwitch, !engine.awaitingPlayerReplacement, !engine.canSwitch(to: queued) {
                 pendingSwitch = nil
@@ -368,10 +380,13 @@ final class BattleSession: ObservableObject, Identifiable {
             switch event {
             case let .attack(side: .player, attacker: index, target: _, move: _, damage: _, effectiveness: _, critical: _, hp: _):
                 lastAttacker = index
+            case let .attack(side: .opponent, attacker: index, target: _, move: _, damage: _, effectiveness: _, critical: _, hp: _):
+                lastFoeAttacker = index
             case let .switchIn(side, index), let .dragged(side, index):
                 if side == .player { expLedger?.playerSent(index) } else { expLedger?.foeSent(index) }
             case let .faint(side: .player, index: index):
                 expLedger?.playerFainted(index)
+                if let lastFoeAttacker { foeKnockouts[lastFoeAttacker, default: 0] += 1 }
             case let .faint(side: .opponent, index: index):
                 if let lastAttacker { knockouts[lastAttacker, default: 0] += 1 }
                 let foes = engine.team(.opponent)
@@ -535,6 +550,16 @@ final class BattleSession: ObservableObject, Identifiable {
         }
     }
 
+    /// At the World Championship, the announcer calls the big moments of a turn.
+    private func comment(on events: [BattleEvent]) async {
+        guard case .worlds = gym.stage, !skipRequested, !engine.isOver,
+              let line = commentary.line(after: events, player: engine.team(.player), opponent: engine.team(.opponent),
+                                         left: watching?.left, right: watching?.right ?? gym.leader) else { return }
+        cheers &+= 1
+        let text = "\(WorldsShow.announcer): \(line)"
+        await say(text, max(1500, 900 + text.count * 28))
+    }
+
     private func say(_ text: String, _ ms: Int = 1000) async {
         message = text
         await pause(ms)
@@ -560,7 +585,7 @@ final class BattleSession: ObservableObject, Identifiable {
             lastUsed = (move, side)
             if MoveFXLibrary.trigger(for: move.id) == .onUse { await playFX(move, by: side) }
 
-        case let .attack(side, _, target, move, _, _, critical, hp):
+        case let .attack(side, _, target, move, _, effectiveness, critical, hp):
             var rushed = false
             if !fxPlayed, MoveFXLibrary.trigger(for: move.id) == .onHit {
                 let pose = await playFX(move, by: side)
@@ -574,6 +599,7 @@ final class BattleSession: ObservableObject, Identifiable {
             let targetSide = side.other
             hitColor = TypePalette.color(move.type)
             burstCritical = critical
+            if critical || effectiveness > 1 { cheers &+= 1 }
             burstTicks[targetSide, default: 0] &+= 1
             hitSide = targetSide
             await blink(targetSide)
@@ -752,6 +778,7 @@ final class BattleSession: ObservableObject, Identifiable {
 
         case let .faint(side, index):
             message = "\(who(side, index)) fainted!"
+            faints &+= 1
             offField.remove(side)
             withAnimation(.easeIn(duration: 0.45)) { fainting = side }
             await pause(1100)
