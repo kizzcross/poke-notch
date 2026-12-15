@@ -13,10 +13,41 @@ struct WorldsScreen: View {
     let region: GymRegion
     /// Fixed for pictures of the screen.
     var fixedNow: Date?
+    /// A trainer's profile, or the last championship's stats, over the page.
+    @State private var profile: String?
+    @State private var stats = false
+    @Environment(\.worldsPicture) private var picture
 
     var body: some View {
-        let now = fixedNow ?? Date()
-        if let edition = game.worlds, !edition.isOver || edition.id == WorldsRules.editionID(now) {
+        let now = fixedNow ?? picture?.now ?? Date()
+        let shownProfile = profile ?? picture?.profile
+        let showsStats = stats || picture?.stats == true
+        let nav = WorldsNavigation(profile: { id in withAnimation(.easeOut(duration: 0.15)) { profile = id } },
+                                   stats: game.worlds?.champion == nil ? nil : { withAnimation(.easeOut(duration: 0.15)) { stats = true } })
+        Group {
+            if let profile = shownProfile {
+                WorldsProfileView(id: profile, now: now, onBack: { withAnimation(.easeOut(duration: 0.15)) { self.profile = nil } },
+                                  profile: picture == nil ? nil : game.worldsProfile(profile, now: now))
+                    .id(profile)
+            } else if showsStats, let edition = game.worlds, edition.champion != nil {
+                WorldsStatsBoard(edition: edition) { withAnimation(.easeOut(duration: 0.15)) { stats = false } }
+            } else {
+                page(now)
+            }
+        }
+        .environment(\.worldsNav, nav)
+    }
+
+    @ViewBuilder
+    private func page(_ now: Date) -> some View {
+        let raceID = WorldsCircuit.raceID(now)
+        if let race = game.worldsRace, race.id == raceID {
+            WorldsRaceBoard(region: region, race: race, now: now,
+                            standings: picture == nil ? [] : game.raceStandings(now: now))
+        } else if let race = game.worldsRace, race.id == WorldsRules.editionID(now), let qualifier = race.qualifier,
+                  game.worlds?.id != race.id {
+            WorldsQualifierBoard(region: region, race: race, qualifier: qualifier, now: now)
+        } else if let edition = game.worlds, !edition.isOver || edition.id == WorldsRules.editionID(now) {
             WorldsBracket(region: region, edition: edition, now: now)
         } else {
             WorldsWaiting(region: region, now: now)
@@ -28,6 +59,7 @@ struct WorldsScreen: View {
 
 private struct WorldsWaiting: View {
     @EnvironmentObject var game: GameStore
+    @Environment(\.worldsNav) private var nav
     let region: GymRegion
     let now: Date
     @State private var rows: [WorldRanking.Row] = []
@@ -127,7 +159,7 @@ private struct WorldsWaiting: View {
         .frame(height: 17)
         .padding(.trailing, 3)
         .background(e.isYou ? PokeUI.cell.opacity(0.7) : Color.clear)
-        .help(e.isRival ? "Your best rivals are invited: up to \(WorldsRules.wildCards) of them" : e.title)
+        .worldsProfileLink(e.id, nav: nav)
     }
 }
 
@@ -141,9 +173,9 @@ private struct WorldsBracket: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            BracketSide(edition: edition, right: false)
+            BracketSide(edition: edition, right: false) { game.pickWorlds($0, winner: $1) }
             WorldsCenter(region: region, edition: edition, now: now)
-            BracketSide(edition: edition, right: true)
+            BracketSide(edition: edition, right: true) { game.pickWorlds($0, winner: $1) }
         }
         .frame(maxHeight: .infinity)
     }
@@ -151,8 +183,11 @@ private struct WorldsBracket: View {
 
 /// Half of the bracket: eight names, then who went through, toward the middle.
 private struct BracketSide: View {
+    @Environment(\.worldsNav) private var nav
     let edition: WorldsEdition
     let right: Bool
+    /// You picked someone to win a battle.
+    let onPick: (WorldsMatch, String) -> Void
 
     private static let row: CGFloat = 20
     private static let height: CGFloat = row * 8
@@ -190,41 +225,87 @@ private struct BracketSide: View {
 
     private func name(_ e: WorldsEntrant, below: Bool) -> some View {
         let out = isOut(e)
-        return HStack(spacing: 3) {
-            Text("\(edition.seedNumber(e.id))").font(.poke(7.5).monospacedDigit()).foregroundStyle(PokeUI.dim)
-                .frame(width: 11, alignment: .trailing)
-            TrainerSprite(id: e.sprite, size: 16)
-            Text(e.name).font(.poke(9)).foregroundStyle(e.isYou ? PokeUI.gold : (e.isRival ? RivalColors.tag : PokeUI.text))
-                .lineLimit(1).minimumScaleFactor(0.65)
-            Spacer(minLength: 0)
+        let picked = isPicked(e, .sixteen)
+        return pickable(e, .sixteen) {
+            HStack(spacing: 3) {
+                Text("\(edition.seedNumber(e.id))").font(.poke(7.5).monospacedDigit()).foregroundStyle(PokeUI.dim)
+                    .frame(width: 11, alignment: .trailing)
+                TrainerSprite(id: e.sprite, size: 16)
+                Text(e.name).font(.poke(9)).foregroundStyle(e.isYou ? PokeUI.gold : (e.isRival ? RivalColors.tag : PokeUI.text))
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                Spacer(minLength: 0)
+                mark(e, .sixteen)
+            }
+            .opacity(out ? 0.4 : 1)
+            .padding(.horizontal, 3)
+            .frame(width: Self.names, height: 18)
+            .background(Rectangle().fill(e.isYou || picked ? PokeUI.cell : PokeUI.panel))
+            .overlay(Rectangle().strokeBorder(e.isYou || picked ? PokeUI.gold.opacity(0.8) : PokeUI.keyline, lineWidth: 1))
         }
-        .opacity(out ? 0.4 : 1)
-        .padding(.horizontal, 3)
-        .frame(width: Self.names, height: 18)
-        .background(Rectangle().fill(e.isYou ? PokeUI.cell : PokeUI.panel))
-        .overlay(Rectangle().strokeBorder(e.isYou ? PokeUI.gold.opacity(0.8) : PokeUI.keyline, lineWidth: 1))
         .frame(height: Self.row, alignment: below ? .top : .bottom)
-        .help("\(e.name), \(e.title)")
+    }
+
+    // MARK: Picks
+
+    /// The battle of `round` this trainer is in.
+    private func match(_ e: WorldsEntrant, _ round: WorldsRound) -> WorldsMatch? {
+        edition.matches(round).first { $0.a.id == e.id || $0.b.id == e.id }
+    }
+
+    private func isPicked(_ e: WorldsEntrant, _ round: WorldsRound) -> Bool {
+        match(e, round).flatMap(edition.pick) == e.id
+    }
+
+    /// Your pick on this trainer: gold while their battle is on, then right or wrong.
+    @ViewBuilder private func mark(_ e: WorldsEntrant, _ round: WorldsRound) -> some View {
+        if let m = match(e, round), edition.pick(m) == e.id {
+            PickMark(result: m.winner.map { $0 == e.id })
+        }
+    }
+
+    /// A trainer you can tap to pick them to win.
+    @ViewBuilder
+    private func pickable<V: View>(_ e: WorldsEntrant, _ round: WorldsRound, @ViewBuilder _ label: () -> V) -> some View {
+        if let m = match(e, round), WorldsRules.canPick(m) {
+            Button { onPick(m, e.id) } label: { label() }
+                .buttonStyle(.plain)
+                .help(isPicked(e, round) ? "Your pick: \(e.name), \(e.title)" : "Pick \(e.name) to win (\(e.title))")
+                .contextMenu { Button("See \(e.isYou ? "your" : e.name + "'s") profile") { nav.profile(e.id) } }
+        } else {
+            label().worldsProfileLink(e.id, nav: nav)
+                .contextMenu { Button("See \(e.isYou ? "your" : e.name + "'s") profile") { nav.profile(e.id) } }
+        }
     }
 
     /// Who went through to a round, each level with the two it came from.
     private func column(_ players: [WorldsEntrant?], round: WorldsRound) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(players.enumerated()), id: \.offset) { _, e in
-                cell(e).frame(height: Self.height / CGFloat(players.count))
+                cell(e, round: round).frame(height: Self.height / CGFloat(players.count))
             }
         }
         .frame(width: Self.cell, height: Self.height)
     }
 
-    private func cell(_ e: WorldsEntrant?) -> some View {
-        ZStack {
-            Rectangle().fill(e == nil ? PokeUI.ink.opacity(0.5) : (e?.isYou == true ? PokeUI.cell : PokeUI.panel))
-            if let e { TrainerSprite(id: e.sprite, size: 22).opacity(isOut(e) ? 0.4 : 1) }
+    @ViewBuilder
+    private func cell(_ e: WorldsEntrant?, round: WorldsRound) -> some View {
+        if let e {
+            let lit = e.isYou || isPicked(e, round)
+            pickable(e, round) {
+                ZStack {
+                    Rectangle().fill(lit ? PokeUI.cell : PokeUI.panel)
+                    TrainerSprite(id: e.sprite, size: 22).opacity(isOut(e) ? 0.4 : 1)
+                }
+                .frame(width: Self.cell, height: Self.cell)
+                .overlay(Rectangle().strokeBorder(lit ? PokeUI.gold.opacity(0.8) : PokeUI.keyline, lineWidth: 1))
+                .overlay(alignment: right ? .topLeading : .topTrailing) { mark(e, round).offset(x: right ? -3 : 3, y: -3) }
+            }
+        } else {
+            Rectangle().fill(PokeUI.ink.opacity(0.5))
+                .frame(width: Self.cell, height: Self.cell)
+                .overlay(Rectangle().strokeBorder(PokeUI.keyline, lineWidth: 1))
+                .help("To be decided")
         }
-        .frame(width: Self.cell, height: Self.cell)
-        .overlay(Rectangle().strokeBorder(e?.isYou == true ? PokeUI.gold.opacity(0.8) : PokeUI.keyline, lineWidth: 1))
-        .help(e.map { "\($0.name), \($0.title)" } ?? "To be decided")
     }
 
     /// From `count` trainers to half as many.
@@ -250,6 +331,7 @@ private struct BracketSide: View {
 
 private struct WorldsCenter: View {
     @EnvironmentObject var game: GameStore
+    @Environment(\.worldsNav) private var nav
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let region: GymRegion
     let edition: WorldsEdition
@@ -261,6 +343,7 @@ private struct WorldsCenter: View {
             Spacer(minLength: 0)
             content
             Spacer(minLength: 0)
+            picks
         }
         .padding(.bottom, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -285,6 +368,21 @@ private struct WorldsCenter: View {
         .frame(height: 36)
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: 6, topTrailingRadius: 6))
         .help("This month's World Championship is played in \(venue.name)")
+    }
+
+    /// How your picks are going.
+    @ViewBuilder private var picks: some View {
+        let record = edition.pickRecord
+        if record.right + record.wrong + record.open > 0 {
+            HStack(spacing: 6) {
+                Text("YOUR PICKS").font(.poke(7.5)).tracking(0.4).foregroundStyle(PokeUI.gold)
+                HStack(spacing: 2) { PickMark(result: true); Text("\(record.right)") }
+                HStack(spacing: 2) { PickMark(result: false); Text("\(record.wrong)") }
+                if record.open > 0 { HStack(spacing: 2) { PickMark(result: nil); Text("\(record.open)") } }
+            }
+            .font(.poke(8.5).monospacedDigit()).foregroundStyle(PokeUI.text)
+            .help("Every right pick pays money and candy. Call them all for the crystal trophy.")
+        }
     }
 
     private var subtitle: String {
@@ -315,6 +413,10 @@ private struct WorldsCenter: View {
                 .font(.poke(10)).foregroundStyle(PokeUI.gold).pokeTextShadow().lineLimit(1).minimumScaleFactor(0.7)
             Text(e.isYou ? "The trophy is in your gym." : yourEnd).font(.poke(8.5)).foregroundStyle(PokeUI.dim)
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+            if let stats = nav.stats {
+                Button("Stats and MVP", action: stats).buttonStyle(.game(PokeGameColors.bag, compact: true))
+                    .help("The championship's best Pokémon, the most knockouts and the biggest upset")
+            }
         }
     }
 
@@ -377,6 +479,7 @@ private struct WorldsCenter: View {
     /// How it went for you.
     private var yourEnd: String {
         if let loss = edition.yourLoss, let foe = loss.foe { return "\(foe.name) beat you in the \(loss.round.match)." }
+        if game.worldsRace?.id == edition.id { return "You didn't make it this time. The next race starts from zero!" }
         return "Only the top \(WorldsRules.size) of the world ranking play. Climb for the next one!"
     }
 }
@@ -404,9 +507,9 @@ private struct WorldsLive: View {
                     .font(.poke(8)).tracking(0.5).foregroundStyle(PokeGameColors.fight)
             }
             HStack(alignment: .bottom, spacing: 2) {
-                side(match.a, flipped: false)
+                side(match.a, match: match, flipped: false)
                 Text("VS").font(.poke(11)).foregroundStyle(PokeUI.red).pokeTextShadow().padding(.bottom, 20)
-                side(match.b, flipped: true)
+                side(match.b, match: match, flipped: true)
             }
             HStack(spacing: 4) {
                 if matches.count > 1 {
@@ -424,7 +527,12 @@ private struct WorldsLive: View {
                         .help("The next battle")
                 }
             }
-            if let round = edition.round {
+            if game.worlds?.pick(match) == nil {
+                Text("Tap who you think will win. Every right pick pays!")
+                    .font(.poke(8)).foregroundStyle(PokeUI.gold).multilineTextAlignment(.center)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 6)
+            } else if let round = edition.round {
                 Text("The ones nobody watches are decided on \(WorldsRules.day(WorldsRules.results(edition.id, round))).")
                     .font(.poke(8)).foregroundStyle(PokeUI.dim).multilineTextAlignment(.center)
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
@@ -433,14 +541,47 @@ private struct WorldsLive: View {
         }
     }
 
-    private func side(_ e: WorldsEntrant, flipped: Bool) -> some View {
-        VStack(spacing: 0) {
-            TrainerSprite(id: e.sprite, size: 40, flipped: flipped)
-            Text(e.name).font(.poke(9)).foregroundStyle(e.isRival ? RivalColors.tag : PokeUI.text)
-                .lineLimit(1).minimumScaleFactor(0.6)
-            Text("#\(edition.seedNumber(e.id))").font(.poke(8).monospacedDigit()).foregroundStyle(PokeUI.dim)
+    /// One of the two: tap them to pick them.
+    private func side(_ e: WorldsEntrant, match: WorldsMatch, flipped: Bool) -> some View {
+        let picked = game.worlds?.pick(match) == e.id
+        return Button { game.pickWorlds(match, winner: e.id) } label: {
+            VStack(spacing: 0) {
+                Text("YOUR PICK").font(.poke(6.5)).tracking(0.4).foregroundStyle(Color(hex: 0x3A2A06))
+                    .padding(.horizontal, 4).padding(.vertical, 1)
+                    .background(SlantedShape(slant: 0.4).fill(PokeUI.gold))
+                    .opacity(picked ? 1 : 0)
+                TrainerSprite(id: e.sprite, size: 40, flipped: flipped)
+                Text(e.name).font(.poke(9)).foregroundStyle(picked ? PokeUI.gold : (e.isRival ? RivalColors.tag : PokeUI.text))
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text("#\(edition.seedNumber(e.id))").font(.poke(8).monospacedDigit()).foregroundStyle(PokeUI.dim)
+            }
+            .frame(width: 66)
+            .padding(.vertical, 1)
+            .background(RoundedRectangle(cornerRadius: 4).fill(picked ? PokeUI.cell : Color.clear))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(picked ? PokeUI.gold.opacity(0.8) : Color.clear, lineWidth: 1))
+            .contentShape(Rectangle())
         }
-        .frame(width: 66)
-        .help("\(e.name), \(e.title)")
+        .buttonStyle(.plain)
+        .help(picked ? "Your pick: \(e.name), \(e.title)" : "Pick \(e.name) to win (\(e.title))")
+    }
+}
+
+/// Your pick: gold while the battle is on, then a green check or a red cross.
+struct PickMark: View {
+    /// nil: not decided yet.
+    let result: Bool?
+
+    var body: some View {
+        ZStack {
+            Circle().fill(result.map { $0 ? PokeUI.green : PokeUI.red } ?? PokeUI.gold)
+            if let result {
+                Image(systemName: result ? "checkmark" : "xmark").font(.system(size: 5, weight: .black)).foregroundStyle(.white)
+            } else {
+                Circle().fill(Color(hex: 0x3A2A06)).frame(width: 3, height: 3)
+            }
+        }
+        .frame(width: 9, height: 9)
+        .overlay(Circle().strokeBorder(PokeUI.ink.opacity(0.8), lineWidth: 1))
+        .accessibilityLabel(result.map { $0 ? "Right pick" : "Wrong pick" } ?? "Your pick")
     }
 }

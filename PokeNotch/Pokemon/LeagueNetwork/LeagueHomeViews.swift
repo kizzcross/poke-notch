@@ -342,7 +342,7 @@ struct GymScene: View {
             GeometryReader { geo in
                 ZStack {
                     GymBackProps(build: build, type: gym.type, region: region, reputation: reputation,
-                                 trophy: game.showsTrophy, personHeight: heights[0], size: geo.size, tick: tick)
+                                 trophy: game.showsTrophy, crystal: game.showsCrystal, personHeight: heights[0], size: geo.size, tick: tick)
                         .zIndex(-1)
                     let ready = GymBuilding.gardenReady(build, now: timeline.date)
                     GymCandy(size: geo.size, ready: ready, onPick: pick)

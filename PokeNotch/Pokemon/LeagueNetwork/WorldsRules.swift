@@ -105,6 +105,10 @@ nonisolated struct WorldsEdition: Codable, Sendable, Equatable, Identifiable {
     var announced = -1
     /// The big moments already shown on the notch (WorldsMoment.key).
     var seen: Set<String> = []
+    /// Who you think wins each battle (WorldsEdition.key → entrant id).
+    var picks: [String: String] = [:]
+    /// Every decided battle's box score (WorldsStats), by WorldsEdition.key.
+    var boxes: [String: WorldsBox] = [:]
 
     init(id: String, seed: Int, entrants: [WorldsEntrant]) {
         self.id = id; self.seed = seed; self.entrants = entrants
@@ -126,6 +130,8 @@ nonisolated struct WorldsEdition: Codable, Sendable, Equatable, Identifiable {
         }
         announced = c.value(.announced, or: -1)
         seen = c.value(.seen, or: [])
+        picks = c.value(.picks, or: [:])
+        boxes = c.value(.boxes, or: [:])
         guard entrants.count == WorldsRules.size, known.count == WorldsRules.size else {
             throw DecodingError.dataCorruptedError(forKey: .entrants, in: c, debugDescription: "not sixteen trainers")
         }
@@ -168,6 +174,31 @@ nonisolated struct WorldsEdition: Codable, Sendable, Equatable, Identifiable {
     /// You're in and nobody beat you.
     var youAreIn: Bool { youPlay && yourLoss == nil }
 
+    // MARK: Your picks
+
+    /// A battle's place in the bracket: "1-2" (the quarterfinals' third).
+    static func key(_ match: WorldsMatch) -> String { "\(match.round.rawValue)-\(match.slot)" }
+
+    /// Who you picked to win this battle.
+    func pick(_ match: WorldsMatch) -> String? { picks[Self.key(match)].flatMap { $0 == match.a.id || $0 == match.b.id ? $0 : nil } }
+
+    /// Your picks so far: called right, wrong, and still to be decided.
+    var pickRecord: (right: Int, wrong: Int, open: Int) {
+        var record = (right: 0, wrong: 0, open: 0)
+        for match in WorldsRound.allCases.flatMap(matches) {
+            guard let pick = pick(match) else { continue }
+            if let winner = match.winner { pick == winner ? (record.right += 1) : (record.wrong += 1) } else { record.open += 1 }
+        }
+        return record
+    }
+
+    /// It's over, and you called every battle you could (not yours) right.
+    var perfectBracket: Bool {
+        guard isOver else { return false }
+        let others = WorldsRound.allCases.flatMap(matches).filter { !$0.hasYou }
+        return !others.isEmpty && others.allSatisfy { pick($0) != nil && pick($0) == $0.winner }
+    }
+
     mutating func decide(_ match: WorldsMatch, winner: String) {
         guard winners[match.round.rawValue][match.slot].isEmpty, winner == match.a.id || winner == match.b.id else { return }
         winners[match.round.rawValue][match.slot] = winner
@@ -203,6 +234,16 @@ nonisolated struct WorldsState: Codable, Sendable, Equatable {
     var champions: [WorldsChampion] = []
     /// Your trophy stays out of your gym (only its looks).
     var trophyHidden = false
+    /// The championships whose every battle you called right (newest first).
+    var perfect: [String] = []
+    /// The crystal trophy for a perfect bracket stays out of your gym.
+    var crystalHidden = false
+    /// The race to the next championship (WorldsCircuit), and its qualifier.
+    var race: WorldsRace?
+    /// How everyone did at each championship, for their profiles (WorldsStats).
+    var history: [WorldsResult] = []
+    /// Every championship's MVP, newest first.
+    var mvps: [WorldsMVP] = []
 
     init() {}
 
@@ -211,6 +252,11 @@ nonisolated struct WorldsState: Codable, Sendable, Equatable {
         current = c.value(.current, or: nil)
         champions = c.value(.champions, or: [])
         trophyHidden = c.value(.trophyHidden, or: false)
+        perfect = c.value(.perfect, or: [])
+        crystalHidden = c.value(.crystalHidden, or: false)
+        race = c.value(.race, or: nil)
+        history = c.value(.history, or: [])
+        mvps = c.value(.mvps, or: [])
     }
 }
 
@@ -240,7 +286,7 @@ nonisolated enum WorldsRules {
         (firstDay...lastDay).contains(calendar.component(.day, from: now))
     }
 
-    private static func date(_ id: String, day: Int, calendar: Calendar) -> Date {
+    static func date(_ id: String, day: Int, calendar: Calendar = .current) -> Date {
         let parts = id.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 2 else { return .distantFuture }
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: day)) ?? .distantFuture
@@ -258,6 +304,11 @@ nonisolated enum WorldsRules {
     /// Past this, a battle you didn't fight is fought without you.
     static func closes(_ id: String, _ round: WorldsRound, calendar: Calendar = .current) -> Date {
         date(id, day: firstDay + (round.rawValue + 1) * roundDays, calendar: calendar)
+    }
+
+    /// The day after a championship's last day: the race to the next one starts.
+    static func raceStart(after id: String, calendar: Calendar = .current) -> Date {
+        date(id, day: lastDay + 1, calendar: calendar)
     }
 
     /// When the next one starts.
@@ -372,4 +423,17 @@ nonisolated enum WorldsRules {
     }
 
     static let titleCandy = 30
+
+    // MARK: Picks
+
+    /// You can call a battle until it's decided, unless you're in it.
+    static func canPick(_ match: WorldsMatch) -> Bool { match.winner == nil && !match.hasYou }
+
+    /// What a right pick pays, bigger every round.
+    static func pickPrize(_ round: WorldsRound) -> Int { [200, 300, 500, 1_000][round.rawValue] }
+    static func pickCandy(_ round: WorldsRound) -> Int { [1, 1, 2, 3][round.rawValue] }
+
+    /// Every battle called right: the crystal trophy, and this.
+    static let perfectPrize = 3_000
+    static let perfectCandy = 10
 }

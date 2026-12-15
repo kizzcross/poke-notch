@@ -51,13 +51,22 @@ extension GameStore {
             if !edition.isOver, !playWorlds(edition, region: region, now: now) { return }
             if let played = worlds, played.isOver { closeWorlds(played, region: region, now: now) }
         }
+        // The race to the next one, and its qualifier.
+        guard circuitTick(region, now: now) else { return }
         if WorldsRules.isOn(now), worlds?.id != WorldsRules.editionID(now) { openWorlds(region, now: now) }
     }
 
     private func openWorlds(_ region: GymRegion, now: Date) {
-        let field = WorldsRules.field(worldRows(), rivals: network.rivals)
-        guard field.count == WorldsRules.size else { return }
         let id = WorldsRules.editionID(now)
+        // The race's best 8 and the qualifier's 8; before the first race, the ranking's top 16.
+        let field: [WorldsEntrant]
+        if let race = network.worlds.race, race.id == id, let qualifier = race.qualifier {
+            guard qualifier.isDone else { return }
+            field = qualifier.field
+        } else {
+            field = WorldsRules.field(worldRows(), rivals: network.rivals)
+        }
+        guard field.count == WorldsRules.size else { return }
         let edition = WorldsEdition(id: id, seed: Int.random(in: 1...Int(Int32.max)), entrants: field)
         updateWorlds { $0.current = edition }
         addNews(region, "The World Championship of \(WorldsRules.name(id)) has begun in \(WorldsShow.venue(id).name).",
@@ -100,10 +109,20 @@ extension GameStore {
     }
 
     private func playOthers(_ edition: WorldsEdition, _ round: WorldsRound, now: Date) {
+        var called = (right: 0, total: 0, money: 0)
         for match in edition.matches(round) where match.winner == nil && !match.hasYou {
-            decideWorlds(match, winner: WorldsRules.winner(match, seed: edition.seed), edition: edition, region: leagueCareer,
-                         now: now)
+            guard let right = decideWorlds(match, winner: WorldsRules.winner(match, seed: edition.seed), edition: edition,
+                                           region: leagueCareer, now: now) else { continue }
+            called.total += 1
+            if right { called.right += 1; called.money += WorldsRules.pickPrize(round) }
         }
+        // How your picks went, all at once.
+        guard called.total > 0, let region = leagueCareer else { return }
+        let paid = called.money > 0 ? " You got \(GymBuilding.money(called.money)) and candy." : ""
+        addNews(region, "Your World Championship picks for the \(round.name.lowercased()): \(called.right) of \(called.total) right.\(paid)",
+                personal: true, now: now)
+        postLeagueToast(LeagueToast(region: region, text: "Worlds picks: \(called.right) of \(called.total) right",
+                                    sprite: trainerSpriteID, tone: called.right > 0 ? .good : .info))
     }
 
     private func announceWorlds(_ match: WorldsMatch, edition: WorldsEdition, region: GymRegion, now: Date) {
@@ -120,6 +139,16 @@ extension GameStore {
             s.champions.insert(WorldsChampion(id: edition.id, name: champion.name, sprite: champion.sprite, title: champion.title,
                                               isYou: champion.isYou), at: 0)
             if s.champions.count > WorldsRules.maxChampions { s.champions.removeLast() }
+        }
+        closeWorldsStats(edition, region: region, now: now)
+        // Every battle called right.
+        if edition.perfectBracket, !network.worlds.perfect.contains(edition.id) {
+            updateWorlds { $0.perfect.insert(edition.id, at: 0) }
+            earnPrize(region, WorldsRules.perfectPrize)
+            extras.update { $0.candy += WorldsRules.perfectCandy }
+            addLegacy(region, "Called every battle of the World Championship of \(WorldsRules.name(edition.id)) right!", now: now)
+            addNews(region, "A perfect bracket! You called every battle of the World Championship right.", personal: true, now: now)
+            postLeagueToast(LeagueToast(region: region, text: "Perfect bracket!", sprite: trainerSpriteID, tone: .good))
         }
         guard !champion.isYou else { return }
         addNews(region, "\(champion.name) won the World Championship of \(WorldsRules.name(edition.id)).", personal: false, now: now)
@@ -152,7 +181,11 @@ extension GameStore {
         let venue = WorldsShow.venue(edition.id)
         let arena = Gym(region: region, leader: foe.name, type: gym.type, badge: "", aceLevel: 0, roster: foe.team.map(\.species),
                         title: foe.title, fixedLevel: foe.level, isTower: true, scenery: venue.art,
-                        stage: .worlds(round: match.round.name, venue: venue.city, final: match.round == .final))
+                        stage: .worlds(WorldsBroadcast(
+                            round: match.round.name, venue: venue.city, final: match.round == .final,
+                            left: .init(name: trainerName, sprite: trainerSpriteID, seed: edition.seedNumber(WorldsEntrant.you),
+                                        isYou: true),
+                            right: .init(name: foe.name, sprite: foe.sprite, seed: match.foe.map { edition.seedNumber($0.id) } ?? 0))))
         var intro = [WorldsShow.battleIntro(match, edition: edition, venue: venue)]
         if let rival = rival(foe.rivalID) {
             intro += RivalVoice.intro(rival, rivalContext(region)).pages.map { "\(rival.name): \($0)" }
@@ -167,8 +200,13 @@ extension GameStore {
             gym: arena, player: players, opponent: opponents, trainerRegion: home,
             leon: foe.npcID == DynamaxRules.leon, theirs: theirs, opponentVariety: 0.05, intro: intro) else { return }
         let fighters = players.map(\.id)
+        let foeID = match.foe?.id ?? ""
         session.onFinish = { [weak self, weak session] won in
-            self?.finishWorldsBattle(match, foe: foe, won: won, fighters: fighters, detail: session.map(FightDetail.init(session:)))
+            if let session {
+                self?.recordWorldsBox(match, winner: won ? WorldsEntrant.you : foeID, session: session,
+                                      left: WorldsEntrant.you, right: foeID)
+            }
+            return self?.finishWorldsBattle(match, foe: foe, won: won, fighters: fighters, detail: session.map(FightDetail.init(session:)))
                 ?? GymBattleOutcome(pages: [], badgePage: nil)
         }
         giveBattleEXP(in: session)
@@ -267,5 +305,13 @@ extension GameStore {
     func toggleTrophyShown() {
         guard career.worldTitles > 0 else { return }
         updateWorlds { $0.trophyHidden.toggle() }
+    }
+
+    /// The crystal trophy for a perfect bracket, also yours for good.
+    var showsCrystal: Bool { !network.worlds.perfect.isEmpty && !network.worlds.crystalHidden }
+
+    func toggleCrystalShown() {
+        guard !network.worlds.perfect.isEmpty else { return }
+        updateWorlds { $0.crystalHidden.toggle() }
     }
 }

@@ -31,6 +31,8 @@ struct GymPhotoData {
     var team: [Member]
     /// The World Championship trophy shows in your gym.
     var trophy = false
+    /// So does the crystal one for a perfect bracket.
+    var crystal = false
 
     /// Under the gym's name: "Kizz, the Ice Queen", or how big the gym is.
     var subtitle: String { gym.title.isEmpty ? GymBuilding.grade(build.stars) : "\(trainerName), \(gym.title)" }
@@ -103,7 +105,7 @@ struct GymPhotoView: View {
         ZStack(alignment: .bottom) {
             LeagueRoomBackdrop(rank: data.rank, room: data.gym.room(for: data.rank), color: TypeArt.color(data.gym.type))
             GymBackProps(build: data.build, type: data.gym.type, region: data.region, reputation: data.reputation,
-                         trophy: data.trophy, personHeight: 60, size: CGSize(width: size.width, height: 118), tick: 0)
+                         trophy: data.trophy, crystal: data.crystal, personHeight: 60, size: CGSize(width: size.width, height: 118), tick: 0)
                 .padding(.bottom, Self.floor)
             lineup
                 .padding(.bottom, Self.floor + 4)
@@ -190,7 +192,7 @@ extension GameStore {
                             trainerName: trainerName, trainerSprite: trainerSpriteID,
                             wins: career.wins, losses: career.losses,
                             team: team.map { .init(spritePath: $0.spriteLocalPath, meters: heightMeters(pokemonID: $0.pokemonID) ?? 1) },
-                            trophy: showsTrophy)
+                            trophy: showsTrophy, crystal: showsCrystal)
     }
 
     /// Draws the picture, fetching what it needs first (heights, sprites, the room).

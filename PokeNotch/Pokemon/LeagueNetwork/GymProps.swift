@@ -30,6 +30,8 @@ struct GymBackProps: View {
     let reputation: Int
     /// You've won the World Championship (and didn't hide its trophy).
     var trophy = false
+    /// You called a whole World Championship right (the crystal trophy).
+    var crystal = false
     /// How tall a person is in this scene.
     let personHeight: CGFloat
     let size: CGSize
@@ -77,6 +79,10 @@ struct GymBackProps: View {
             if trophy {
                 standing(GymArt.trophy, x: size.width * 0.56, tint: tint)
                     .help("The World Championship trophy")
+            }
+            if crystal {
+                standing(GymArt.crystal, x: size.width * 0.56 + (trophy ? 19 : 0), tint: tint)
+                    .help("The crystal trophy: every World Championship battle called right")
             }
             let trainers = GymArt.crew(type: type)
             ForEach(crew.sorted(), id: \.self) { level in

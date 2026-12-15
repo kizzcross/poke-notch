@@ -331,6 +331,38 @@ nonisolated enum GymArt {
         "..kkkkkkkkkkkkk..",
     ])
 
+    /// The crystal trophy for a perfect bracket (every World Championship battle
+    /// called right), on the same stand.
+    static let crystal = PixelArt(id: "crystal", rows: [
+        "......kkkkk......",
+        "....kkwwccbkk....",
+        "...kwwcccccbBk...",
+        "..kwwcccccccbBk..",
+        "..kwcccccccccbk..",
+        ".kwccccccccccbBk.",
+        ".kcccccccccccbBk.",
+        ".kccccccccccbbBk.",
+        "..kcccccccccbBk..",
+        "..kbccccccbbbBk..",
+        "...kbbccbbbBBk...",
+        "....kkbbbbBkk....",
+        "......kkkkk......",
+        ".....kyyyYYk.....",
+        "....kkkkkkkkk....",
+        "....kNnnnnNNk....",
+        "....kNttttTNk....",
+        "....kNnnnnNNk....",
+        "..kkkkkkkkkkkkk..",
+        "..kwgggggggGGGk..",
+        "..kkkkkkkkkkkkk..",
+        "...kwgggggGGdk...",
+        "...kwgggggGGdk...",
+        "...kwgggggGGdk...",
+        "..kkkkkkkkkkkkk..",
+        "..kgggggggGGGdk..",
+        "..kkkkkkkkkkkkk..",
+    ])
+
     // Icons that aren't equipment
     static let courtIcon = PixelArt(id: "courtIcon", rows: [
         "....................",
