@@ -228,6 +228,7 @@ extension GameStore {
             $0.trainer.defeated += 1
             $0.log { $0.battlesWon += 1 }
         }
+        addRaceBattle()
         var pages = ["\(challenger.name): \(challenger.trainerClass.defeat)"]
         pages += awardPrize(challenger, now: now)
         pages += keyItemGift(from: challenger)

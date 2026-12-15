@@ -336,6 +336,7 @@ extension GameStore {
             $0.raidCatchSpeciesID = resolved?.speciesID ?? state.bossSpeciesID
             $0.raidCatchBalls = state.captureBalls
         }
+        addRaceBattle()
         raidHit = nil
         // Put the boss at the front of the queue.
         currentEncounter = pendingEncounters().first { $0.milestoneXP == Self.raidEncounterTag } ?? pendingEncounters().first
@@ -423,6 +424,7 @@ extension GameStore {
             }
             $0.seenSpecies.formUnion(gym.roster)
         }
+        if won { addRaceBattle() }
         objectWillChange.send()
         Task { await checkEvolution() }
         if won { checkMegaRing() }

@@ -69,7 +69,7 @@ struct WorldsRaceBoard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
             Spacer(minLength: 2)
-            Text("Every League win counts: 5 points, 15 for a tough battle, 25 for a promotion.")
+            Text("League wins: 5 points, 15 for a tough battle, 25 for a promotion. Any other battle you win: 3, up to 15 a day.")
                 .font(.poke(8)).foregroundStyle(PokeUI.dim).fixedSize(horizontal: false, vertical: true)
             if let onBack {
                 Button("Back to Worlds", action: onBack).buttonStyle(.game(PokeGameColors.run, compact: true))

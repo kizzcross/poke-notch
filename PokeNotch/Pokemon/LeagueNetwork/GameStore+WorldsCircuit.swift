@@ -41,11 +41,14 @@ extension GameStore {
         let first = WorldsCircuit.firstRace(now)
         var race = WorldsRace(id: first.id, seed: Int.random(in: 1...Int(Int32.max)))
         if first.opened != WorldsCircuit.raceOpens(first.id) { race.opened = first.opened }
-        // Before now: a fight being booked right now adds its own points.
-        let wins = fightLog.all().filter { $0.won && $0.date >= first.opened && $0.date < now }.sorted { $0.date < $1.date }
-        for fight in wins where WorldsCircuit.points(fight.kind) > 0 {
-            race.add(WorldsCircuit.points(fight.kind), day: WorldsCircuit.days(race, now: fight.date))
+        // League fights before now (a fight being booked right now adds its own points),
+        // and the other battles you won each day, today's included.
+        var perDay: [Int: Int] = [:]
+        for fight in fightLog.all() where fight.won && fight.date >= first.opened && fight.date < now {
+            perDay[WorldsCircuit.days(race, now: fight.date), default: 0] += WorldsCircuit.points(fight.kind)
         }
+        for (day, points) in pastBattlePoints(race, now: now) { perDay[day, default: 0] += points }
+        for day in perDay.keys.sorted() where perDay[day, default: 0] > 0 { race.add(perDay[day] ?? 0, day: day) }
         updateWorlds { $0.race = race }
         guard leagueCareer != nil else { return }
         let name = WorldsRules.name(race.id)
@@ -63,6 +66,33 @@ extension GameStore {
                                     sprite: trainerSpriteID, tone: .good))
     }
 
+    /// The other battles you won each day of the race, as points (WorldsCircuit.battlePoints).
+    private func pastBattlePoints(_ race: WorldsRace, now: Date) -> [(day: Int, points: Int)] {
+        let start = WorldsCircuit.opens(race), calendar = Calendar.current
+        return (0...WorldsCircuit.days(race, now: now)).compactMap { day in
+            guard let date = calendar.date(byAdding: .day, value: day, to: start) else { return nil }
+            let points = WorldsCircuit.battlePoints(won: extras.state.dayLogs[DayKey.string(for: date)]?.battlesWon ?? 0)
+            return points > 0 ? (day, points) : nil
+        }
+    }
+
+    /// Once, for a race from before your other battles counted: the ones you already won.
+    private func countPastBattles(_ region: GymRegion, now: Date) {
+        guard var race = worldsRace, !race.battlesCounted else { return }
+        race.battlesCounted = true
+        var added = 0
+        if race.id == liveRaceID(now) {
+            for (day, points) in pastBattlePoints(race, now: now) {
+                race.add(points, day: day)
+                added += points
+            }
+        }
+        updateWorlds { $0.race = race }
+        guard added > 0, leagueCareer != nil else { return }
+        addNews(region, "Your battles outside the League count for the race too: +\(added) points!", personal: true, now: now)
+        raceMoved(region, id: race.id, now: now)
+    }
+
     // MARK: - The race
 
     /// A League win while a race is on: its points, and the news when it moves you
@@ -71,11 +101,36 @@ extension GameStore {
         let points = WorldsCircuit.points(kind)
         guard points > 0, leagueCareer != nil else { return }
         openFirstRace(region, now: now)
+        countPastBattles(region, now: now)
         guard let id = liveRaceID(now) else { return }
         ensureRace(id)
         guard let race = worldsRace else { return }
         let day = WorldsCircuit.days(race, now: now)
         updateWorlds { $0.race?.add(points, day: day) }
+        raceMoved(region, id: id, now: now)
+    }
+
+    /// Any other battle you just won (a trainer on the road, a gym, a raid, the Tower),
+    /// already in today's log: a few points, for the first ones of the day.
+    func addRaceBattle(now: Date = Date()) {
+        guard let region = leagueCareer else { return }
+        // A race opened or caught up right now counts today's battles, this one too.
+        if worldsRace?.battlesCounted != true {
+            openFirstRace(region, now: now)
+            countPastBattles(region, now: now)
+            return
+        }
+        guard let id = liveRaceID(now) else { return }
+        ensureRace(id)
+        let won = extras.state.dayLogs[DayKey.string(for: now)]?.battlesWon ?? 0
+        guard let race = worldsRace, won <= WorldsCircuit.battlesPerDay else { return }
+        updateWorlds { $0.race?.add(WorldsCircuit.battlePoints, day: WorldsCircuit.days(race, now: now)) }
+        raceMoved(region, id: id, now: now)
+    }
+
+    /// Where you stand now, and the news when it moved you into (or out of) the places
+    /// that go to the championship.
+    private func raceMoved(_ region: GymRegion, id: String, now: Date) {
         guard let you = raceStandings(now: now).first(where: \.entrant.isYou) else { return }
         let zone = WorldsCircuit.zone(you.position)
         let before = worldsRace?.zone.flatMap(WorldsCircuit.Zone.init(rawValue:)) ?? .out
@@ -100,6 +155,7 @@ extension GameStore {
     /// yours is being fought without you.
     func circuitTick(_ region: GymRegion, now: Date) -> Bool {
         openFirstRace(region, now: now)
+        countPastBattles(region, now: now)
         if let id = liveRaceID(now) {
             ensureRace(id)
             return true

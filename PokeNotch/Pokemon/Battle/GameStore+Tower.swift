@@ -118,6 +118,7 @@ extension GameStore {
             $0.candy += candy
             $0.log { $0.battlesWon += 1 }
         }
+        addRaceBattle()
 
         var pages = [
             opponent.isTycoon ? "Palmer: Now THAT is a bond! You've cleared the Tower's top floor!" : "You won! Your streak is now \(streak).",

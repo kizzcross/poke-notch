@@ -212,6 +212,11 @@ struct WorldsStatsRulesTests {
         race.add(20, day: 3)
         #expect(race.points == 35 && race.log == [15, 15, 15, 35])
         #expect(race.curve(days: 5) == [0, 15, 15, 15, 35, 35])
+        // Points for a day before the last one move every day after it.
+        race.add(5, day: 1)
+        #expect(race.points == 40 && race.log == [15, 20, 20, 40])
+        #expect(WorldsCircuit.battlePoints(won: 2) == 6 && WorldsCircuit.battlePoints(won: 40) == 45)
+
         let e = WorldsEntrant(rows()[0])
         let curve = WorldsCircuit.curve(e, seed: 4, days: 6)
         #expect(curve.count == 7 && curve.first == 0 && curve.last == WorldsCircuit.points(e, seed: 4, days: 6))
@@ -363,12 +368,15 @@ struct WorldsCircuitStoreTests {
         // Before the last opening, a loss and a World Championship battle: none count.
         store.fightLog.append([fight(20, 11, .regular), fight(3, 12, .regular), fight(10, 12, .promotion),
                                fight(12, 12, .tough, won: false), fight(13, 12, .worlds)])
+        // Battles outside the League: 3 points each, the first 15 of the day.
+        battles(store, 18, on: date(2, 12, 2026))
+        battles(store, 6, on: date(15, 12, 2026))
         // You update on the 15th: the qualifier is over, January's race opens now.
         store.worldsTick(now: date(15, 12, 2026))
         let race = try #require(store.worldsRace)
-        #expect(race.id == "2027-01" && race.opened == date(29, 11, 2026, hour: 0))
-        #expect(race.points == 30)
-        #expect(race.log.count == 12 && race.log[4] == 5 && race.log[11] == 30)
+        #expect(race.id == "2027-01" && race.opened == date(29, 11, 2026, hour: 0) && race.battlesCounted)
+        #expect(race.points == 5 + 25 + 45 + 18)
+        #expect(race.log.count == 17 && race.log[3] == 45 && race.log[4] == 50 && race.log[11] == 75 && race.log[16] == 93)
         #expect(store.liveRaceID(date(15, 12, 2026)) == "2027-01")
         // Everyone else has the same days behind them.
         let standings = store.raceStandings(now: date(15, 12, 2026))
@@ -383,6 +391,52 @@ struct WorldsCircuitStoreTests {
         #expect(store.liveRaceID(date(14, 1, 2027, hour: 0)) == nil)
         store.worldsTick(now: date(14, 1, 2027))
         #expect(store.worldsRace?.id == "2027-01" && store.worldsRace?.qualifier != nil)
+    }
+
+    private func battles(_ store: GameStore, _ won: Int, on day: Date) {
+        store.extras.update { $0.dayLogs[DayKey.string(for: day), default: DayLog()].battlesWon = won }
+    }
+
+    @Test func yourOtherBattlesCountToo() throws {
+        let store = try makeCareer()
+        var race = WorldsRace(id: "2027-01", seed: 3)
+        race.add(100, day: 5)
+        store.updateWorlds { $0.race = race }
+        let now = date(5, 1, 2027)
+        battles(store, 1, on: now)
+        store.addRaceBattle(now: now)
+        #expect(store.worldsRace?.points == 103 && store.worldsRace?.log.last == 103)
+        // Past the 15th of the day, they still pay their own prizes, but not points.
+        battles(store, 16, on: now)
+        store.addRaceBattle(now: now)
+        #expect(store.worldsRace?.points == 103)
+        // Not while there's no race on (this month's championship).
+        battles(store, 1, on: date(22, 1, 2027))
+        store.addRaceBattle(now: date(22, 1, 2027))
+        #expect(store.worldsRace?.points == 103)
+    }
+
+    @Test func aRaceFromBeforeCatchesUpOnYourBattles() throws {
+        let store = try makeCareer()
+        // A race from before other battles counted (as saved by the last version).
+        var race = WorldsRace(id: "2027-01", seed: 3)
+        race.opened = date(29, 11, 2026, hour: 0)
+        race.add(225, day: 16)
+        let data = try JSONEncoder().encode(race)
+        var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        json["battlesCounted"] = nil
+        let old = try JSONDecoder().decode(WorldsRace.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(!old.battlesCounted && old.opened == race.opened)
+        store.updateWorlds { $0.race = old }
+        battles(store, 26, on: date(9, 12, 2026))
+        battles(store, 2, on: date(14, 12, 2026))
+        store.worldsTick(now: date(15, 12, 2026))
+        #expect(store.worldsRace?.points == 225 + 45 + 6 && store.worldsRace?.battlesCounted == true)
+        #expect(store.worldsRace?.log[10] == 45 && store.worldsRace?.log[15] == 51 && store.worldsRace?.log[16] == 276)
+        #expect(store.regionLeague(.kanto).news.contains { $0.text.contains("+51 points") })
+        // Only once.
+        store.worldsTick(now: date(15, 12, 2026, hour: 18))
+        #expect(store.worldsRace?.points == 276)
     }
 
     @Test func theCrowningSaysTheRaceIsAlreadyOn() throws {

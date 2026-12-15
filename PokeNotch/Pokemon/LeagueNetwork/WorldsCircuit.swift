@@ -30,11 +30,15 @@ nonisolated struct WorldsRace: Codable, Sendable, Equatable {
     /// When it really opened, if that's earlier than the calendar says: the first race
     /// on a save opens right away and counts what already happened (see firstRace).
     var opened: Date?
+    /// Your battles outside the League count too. False for a race from before they
+    /// did: its past battles are counted once, from the days' logs.
+    var battlesCounted = true
 
+    /// Points won on `day` (any day of the race, also one before the last).
     mutating func add(_ more: Int, day: Int) {
         while log.count <= day { log.append(log.last ?? points) }
         points += more
-        log[day] = points
+        for i in day..<log.count { log[i] += more }
     }
 
     /// Your points at the end of each day, like WorldsCircuit.curve.
@@ -57,6 +61,7 @@ nonisolated struct WorldsRace: Codable, Sendable, Equatable {
         qualifier = c.value(.qualifier, or: nil)
         log = c.value(.log, or: [])
         opened = c.value(.opened, or: nil)
+        battlesCounted = c.value(.battlesCounted, or: false)
     }
 }
 
@@ -280,6 +285,15 @@ nonisolated enum WorldsCircuit {
     }
 
     // MARK: Points
+
+    /// Any other battle you win (a trainer on the road, a gym, a raid, the Tower):
+    /// a few points, for the first `battlesPerDay` of the day, so the Tower can't be
+    /// farmed for the race.
+    static let battlePoints = 3
+    static let battlesPerDay = 15
+
+    /// What the day's battles outside the League are worth.
+    static func battlePoints(won: Int) -> Int { min(max(0, won), battlesPerDay) * battlePoints }
 
     /// What a League win is worth in the race.
     static func points(_ kind: LeagueChallengeKind) -> Int {
