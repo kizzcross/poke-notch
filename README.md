@@ -447,6 +447,8 @@ Beating the League is where the second game starts. Found your own gym, pick its
 
 Your room is alive, too. Click any Pokémon walking around it and it answers you: it turns to you, cries, hops and shows off its type. A fire type puffs out a little flame, a ghost fades away and comes back with a grin, and how it feels about you shows in a bubble and in the text box. Click the same one again and again and it spins for joy, then gets annoyed. Click yourself and your whole team turns to look at you.
 
+Every few minutes, two of your team spar in the middle of the room while everyone else steps aside to watch. They trade three of their own moves, each with its own battle animation, and the one hit blinks like in a real battle. The text box calls the match as it goes ("Sceptile used Leaf Storm! It's not very effective…"), and when it ends, one of them beams and the other one wipes its brow. If you want to see a match right now, pick Spar in the room's Menu.
+
 #### Your record, like a real fighter
 
 <table>
