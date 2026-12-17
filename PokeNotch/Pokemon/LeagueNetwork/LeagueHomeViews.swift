@@ -251,10 +251,10 @@ struct GymScene: View {
     @State private var megaScene: MegaScene?
     /// Until the sequence bursts, the old form stays on screen.
     @State private var megaRevealed = true
+    /// The room's menu (Build, Edit, Photo), open over the room like the games' X menu.
+    @State private var menuOpen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Its width on the League's home, next to your standing.
-    static let width: CGFloat = 250
     /// The footer's margin on each side.
     static let footerInset: CGFloat = 8
     /// Tallest figure, in points (the scene's free height).
@@ -275,11 +275,19 @@ struct GymScene: View {
             VStack(spacing: 0) {
                 header
                 stage(walkers: walkers, looks: looks, partner: partner)
-                GymFooter(gym: gym, rank: rank, build: build)
+                GymFooter(gym: gym, build: build)
                     .padding(.horizontal, Self.footerInset).padding(.bottom, 5)
             }
             if caller != nil { GymAlarmLight(layer: .wash, reduced: reduceMotion) }
             MegaSceneLight(scene: megaScene, layer: .flash)
+            if menuOpen {
+                // A click anywhere else closes it.
+                Color.clear.contentShape(Rectangle()).onTapGesture { closeMenu() }
+                roomMenu
+                    .padding(.top, 25).padding(.trailing, 6)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .transition(.opacity)
+            }
         }
         .modifier(MegaShake(scene: megaScene))
         .pokeWindow()
@@ -320,20 +328,54 @@ struct GymScene: View {
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             Spacer(minLength: 2)
-            Button(action: onBuild) {
+            Button {
+                withAnimation(.easeOut(duration: 0.12)) { menuOpen.toggle() }
+            } label: {
                 HStack(spacing: 3) {
+                    // Something to build waits inside.
                     if GymBuilding.canBuild(build) { Circle().fill(PokeUI.gold).frame(width: 5, height: 5) }
-                    Text("Build")
+                    Text("Menu")
                 }
             }
             .buttonStyle(PokeMiniButtonStyle())
-            .help("\(GymBuilding.money(build.funds)) of prize money")
-            Button("Edit", action: onEdit).buttonStyle(PokeMiniButtonStyle())
-            Button(action: onPhoto) { PixelArtView(art: GymArt.camera, scale: 1) }.buttonStyle(PokeMiniButtonStyle())
-                .help("Take a picture of your gym")
-                .accessibilityLabel("Gym photo")
+            .help("Build, edit or take a picture of your gym")
         }
         .padding(.horizontal, 8).padding(.top, 6)
+    }
+
+    /// Build, Edit and Photo in a small window over the room, with the ▶ cursor.
+    private var roomMenu: some View {
+        VStack(spacing: 0) {
+            Button { closeMenu(); onBuild() } label: {
+                HStack(spacing: 4) {
+                    Text("Build")
+                    Spacer(minLength: 2)
+                    if GymBuilding.canBuild(build) { Circle().fill(PokeUI.gold).frame(width: 5, height: 5) }
+                    Text(GymBuilding.money(build.funds)).font(.poke(8.5).monospacedDigit()).foregroundStyle(PokeUI.dim)
+                }
+            }
+            .buttonStyle(PokeMenuItemStyle(size: 10))
+            .help("\(GymBuilding.money(build.funds)) of prize money to spend on your gym")
+            Button("Edit") { closeMenu(); onEdit() }
+                .buttonStyle(PokeMenuItemStyle(size: 10))
+                .help("Change your gym")
+            Button { closeMenu(); onPhoto() } label: {
+                HStack(spacing: 4) {
+                    Text("Photo")
+                    Spacer(minLength: 2)
+                    PixelArtView(art: GymArt.camera, scale: 1)
+                }
+            }
+            .buttonStyle(PokeMenuItemStyle(size: 10))
+            .help("Take a picture of your gym")
+        }
+        .padding(4)
+        .frame(width: 118)
+        .pokeWindow()
+    }
+
+    private func closeMenu() {
+        withAnimation(.easeOut(duration: 0.12)) { menuOpen = false }
     }
 
     private func stage(walkers: [OwnedPokemon], looks: [(spritePath: String?, pokemonID: Int)],
@@ -493,48 +535,23 @@ struct GymScene: View {
     }
 }
 
-/// The line under your room: its type, rank and stars, your partner's hearts and its
-/// Mega slot. Whatever fits: "ELITE FOUR", five stars and a Mega gauge are too much
-/// for one line, so the rank goes first, then the type's name (its icon stays), then
-/// the Mega slot gets short. The last one always fits (GymFooterTests); a row that
-/// doesn't would push the whole room out of its frame, under your standing.
+/// The line under your room: the gym's own things, its type, level and stars (your
+/// partner's hearts and Mega slot are in the standing next to it, the Bond row).
 struct GymFooter: View {
-    @EnvironmentObject var game: GameStore
     let gym: PlayerGym
-    let rank: LeagueRank
     let build: GymBuild
 
     var body: some View {
-        let partner = game.activePokemon()
-        ViewThatFits(in: .horizontal) {
-            row(partner)
-            row(partner, filledOnly: true)
-            row(partner, filledOnly: true, showsRank: false)
-            row(partner, filledOnly: true, showsRank: false, typeIcon: true)
-            row(partner, filledOnly: true, showsRank: false, typeIcon: true, compactMega: true)
+        HStack(spacing: 5) {
+            TypeChip(type: gym.type, height: 12)
+            Text("LV \(build.gymLevel)")
+                .font(.poke(8.5)).foregroundStyle(PokeUI.text.opacity(0.9))
+                .pokeTextShadow()
+                .fixedSize()
+                .help("Gym level \(build.gymLevel) of \(GymBuilding.maxGymLevel)")
+            GymStars(count: build.stars, size: 7)
+            Spacer(minLength: 0)
         }
         .frame(height: 18)
-    }
-
-    private func row(_ partner: OwnedPokemon?, filledOnly: Bool = false, showsRank: Bool = true,
-                     typeIcon: Bool = false, compactMega: Bool = false) -> some View {
-        HStack(spacing: 5) {
-            TypeChip(type: gym.type, compact: typeIcon, height: 12)
-                .help("\(gym.type.capitalized)-type gym")
-            if showsRank {
-                Text(rank == .champion ? "CHAMPION" : (rank == .eliteFour ? "ELITE FOUR" : "LV \(build.gymLevel)"))
-                    .font(.poke(8.5)).foregroundStyle(rank == .champion ? PokeUI.gold : PokeUI.text.opacity(0.9))
-                    .pokeTextShadow()
-                    .fixedSize()
-                    .help("Gym level \(build.gymLevel) of \(GymBuilding.maxGymLevel)")
-            }
-            GymStars(count: build.stars, size: 7, filledOnly: filledOnly)
-            Spacer(minLength: 2)
-            if let partner {
-                FriendshipHearts(affection: game.affection(of: partner), timeOfDay: TimeOfDay.at(Date()))
-                    .help("\(partner.displayName)'s friendship")
-            }
-            PartnerExtrasView(compact: compactMega)
-        }
     }
 }

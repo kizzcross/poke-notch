@@ -692,6 +692,8 @@ struct ShinyStar: Shape {
 struct FriendshipHearts: View {
     let affection: Int
     var timeOfDay: TimeOfDay = .day
+    /// The sun or moon after the hearts (still in the tooltip without it).
+    var showsTime = true
 
     var body: some View {
         let hearts = BondRules.hearts(affection)
@@ -701,10 +703,12 @@ struct FriendshipHearts: View {
                     .font(.system(size: 7, weight: .bold))
                     .foregroundStyle(i < hearts ? Color(hex: 0xF0A3C4).opacity(0.9) : Color.white.opacity(0.25))
             }
-            Image(systemName: timeOfDay.symbol)
-                .font(.system(size: 7, weight: .bold))
-                .foregroundStyle(.white.opacity(0.45))
-                .padding(.leading, 3)
+            if showsTime {
+                Image(systemName: timeOfDay.symbol)
+                    .font(.system(size: 7, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.45))
+                    .padding(.leading, 3)
+            }
         }
         .help("Friendship \(affection)/\(BondRules.maxAffection) — \(BondRules.label(affection)) · \(timeOfDay.label)")
         .accessibilityElement()

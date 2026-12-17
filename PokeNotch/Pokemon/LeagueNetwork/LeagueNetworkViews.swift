@@ -231,6 +231,18 @@ private struct RegionPlate: View {
 
 // MARK: Gym
 
+/// The League home's two columns: your room, the star, then your standing, which
+/// takes the rest (at least `panel`, on the narrowest notch: 540 pt, 510 of content).
+enum LeagueHomeLayout {
+    static let room: CGFloat = 280
+    static let gap: CGFloat = 6
+    /// The standing's label column ("PARTNER", its longest label, is 37 pt).
+    static let label: CGFloat = 44
+    static let panel: CGFloat = 510 - room - gap
+    /// What's left in a standing row for its value.
+    static let value: CGFloat = panel - InfoLine<EmptyView>.chrome(labelWidth: label)
+}
+
 /// The League's home: your room with everyone walking around, your standing and
 /// your partner side by side, and the game's text box (today's tasks, news).
 private struct GymScreen: View {
@@ -256,12 +268,12 @@ private struct GymScreen: View {
             GymPhotoScreen { photographing = false }
         } else if let gym = r.gym {
             VStack(spacing: 5) {
-                HStack(alignment: .top, spacing: 6) {
+                HStack(alignment: .top, spacing: LeagueHomeLayout.gap) {
                     GymScene(gym: gym, rank: r.rank, team: game.teamMembers(), region: region, build: r.build,
                              reputation: r.reputation, visitor: talk == nil ? game.rivalVisit?.rival : nil,
                              caller: game.sosWaiting()?.caller, onCaller: { game.callBackSOS() },
                              onTalk: startTalk, onBuild: { building = true }, onPhoto: { photographing = true }) { editing = true }
-                        .frame(width: GymScene.width)
+                        .frame(width: LeagueHomeLayout.room)
                     panel(r)
                 }
                 .frame(height: 131)
@@ -317,19 +329,19 @@ private struct GymScreen: View {
         let toGo = max(0, LeagueBalance.promotionLP - r.lp)
         let partner = game.activePokemon()
         return VStack(spacing: 0) {
-            InfoLine(label: "Rank", index: 0) {
+            InfoLine(label: "Rank", labelWidth: LeagueHomeLayout.label, index: 0) {
                 Text(r.rank.title).foregroundStyle(r.rank == .champion ? PokeUI.gold : PokeUI.text)
                 Spacer(minLength: 2)
                 Text("#\(position) of \(total)").font(.poke(9.5).monospacedDigit()).foregroundStyle(PokeUI.dim)
             }
-            InfoLine(label: "LP", index: 1) {
+            InfoLine(label: "LP", labelWidth: LeagueHomeLayout.label, index: 1) {
                 Text("\(r.lp)").monospacedDigit()
                 GameBar(fraction: Double(r.lp) / Double(LeagueBalance.promotionLP),
                         colors: [r.lp < 150 ? PokeUI.red : PokeUI.blue], height: 4)
                 Text(r.rank == .champion ? "title" : (toGo == 0 ? "ready!" : "\(toGo) to go"))
                     .font(.poke(8.5).monospacedDigit()).foregroundStyle(toGo == 0 ? PokeUI.gold : PokeUI.dim)
             }
-            InfoLine(label: "Record", index: 2) {
+            InfoLine(label: "Record", labelWidth: LeagueHomeLayout.label, index: 2) {
                 Text("\(game.career.wins)W \(game.career.losses)L").monospacedDigit()
                 Spacer(minLength: 2)
                 HStack(spacing: 2) {
@@ -351,7 +363,7 @@ private struct GymScreen: View {
 }
 
 /// The Partner screen's essentials inside the League: your partner's level and
-/// Exp., today's work, and candy to feed it.
+/// Exp., your bond (and its Mega slot), today's work, and candy to feed it.
 private struct PartnerRows: View {
     @EnvironmentObject var game: GameStore
     let partner: OwnedPokemon?
@@ -365,38 +377,33 @@ private struct PartnerRows: View {
             let isMax = level >= levels.maxLevel
             let toNext = EXPBridge.toNextLevel(level: level, currentXP: partner.currentXP,
                                                growth: XPService.growth(of: partner), levels: levels)
-            InfoLine(label: "Partner", index: startIndex) {
+            let evolution = game.deferredEvolution(for: partner)
+            InfoLine(label: "Partner", labelWidth: LeagueHomeLayout.label, index: startIndex) {
                 Text(partner.displayName).lineLimit(1).minimumScaleFactor(0.7)
                 if partner.isShiny { ShinyStar().fill(PokeUI.gold).frame(width: 8, height: 8) }
                 LevelText(level: level, size: 9.5)
-                GameBar(fraction: isMax ? 1 : Double(partner.currentXP) / Double(needed), colors: [PokeUI.blue], height: 3)
-                    .help(isMax ? "Max level" : "\(toNext.formatted()) Exp. Points to the next level")
-            }
-            // Put off with "Later"? The Exp. row becomes the way back to it.
-            if let evolution = game.deferredEvolution(for: partner) {
-                InfoLine(label: "Evolution", index: startIndex + 1) {
-                    PokeArrow(color: PokeUI.gold, size: 6)
-                    Text(evolution.displayName).foregroundStyle(PokeUI.gold)
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                if let evolution {
+                    // Put off with "Later"? This is the way back to it.
                     Spacer(minLength: 2)
                     Button("Evolve") { Task { await game.resumeEvolution() } }
                         .buttonStyle(PokeMiniButtonStyle())
                         .disabled(game.isBusy)
                         .help("\(partner.displayName) is ready to evolve into \(evolution.displayName)!")
-                }
-            } else {
-                InfoLine(label: "To next Lv.", index: startIndex + 1) {
-                    Text(isMax ? "—" : toNext.formatted()).monospacedDigit()
-                    Text("Exp.").foregroundStyle(PokeUI.dim)
+                } else {
+                    GameBar(fraction: isMax ? 1 : Double(partner.currentXP) / Double(needed), colors: [PokeUI.blue], height: 3)
+                        .help(isMax ? "Max level" : "\(toNext.formatted()) Exp. Points to the next level")
                 }
             }
-            InfoLine(label: "Today", index: startIndex + 2) {
+            InfoLine(label: "Bond", labelWidth: LeagueHomeLayout.label, index: startIndex + 1) {
+                PartnerBond(partner: partner)
+            }
+            InfoLine(label: "Today", labelWidth: LeagueHomeLayout.label, index: startIndex + 2) {
                 let commits = game.todayActivitySnapshot()?.commitCount ?? 0
                 Text("\(commits) commit\(commits == 1 ? "" : "s")").monospacedDigit()
                 Text("·").foregroundStyle(PokeUI.dim)
                 Text("\(game.liveTodayCharacters.formatted()) keys").monospacedDigit()
             }
-            InfoLine(label: "Candy", index: startIndex + 3) {
+            InfoLine(label: "Candy", labelWidth: LeagueHomeLayout.label, index: startIndex + 3) {
                 CandyIcon(size: 9)
                 Text("\(game.candy)").monospacedDigit()
                 Spacer(minLength: 2)
@@ -412,17 +419,37 @@ private struct PartnerRows: View {
     }
 }
 
+/// Your partner's hearts and, once it can Mega Evolve, its Mega slot: the bond
+/// Mega Evolution runs on. Fits a standing row at its narrowest (LeagueHomeLayoutTests).
+struct PartnerBond: View {
+    @EnvironmentObject var game: GameStore
+    let partner: OwnedPokemon
+
+    var body: some View {
+        HStack(spacing: 5) {
+            FriendshipHearts(affection: game.affection(of: partner), timeOfDay: TimeOfDay.at(Date()), showsTime: false)
+            Spacer(minLength: 2)
+            PartnerExtrasView(compact: true)
+        }
+    }
+}
+
 /// A striped info row (label cell + value), like the Summary screen.
 struct InfoLine<Value: View>: View {
     let label: String
+    var labelWidth: CGFloat = 86
     let index: Int
     @ViewBuilder var value: Value
+
+    /// Everything in a row but its value: margins, the label cell, the gaps around
+    /// the value and its trailing padding.
+    static func chrome(labelWidth: CGFloat) -> CGFloat { 5 + 8 + labelWidth + 5 + 7 + 5 + 5 }
 
     var body: some View {
         HStack(spacing: 5) {
             Text(label.uppercased())
                 .font(.poke(9)).foregroundStyle(PokeUI.text).pokeTextShadow()
-                .frame(width: 86, height: 17, alignment: .leading)
+                .frame(width: labelWidth, height: 17, alignment: .leading)
                 .padding(.leading, 8)
                 .background(PokeUI.cell.opacity(index.isMultiple(of: 2) ? 1 : 0.82))
             HStack(spacing: 5) { value }

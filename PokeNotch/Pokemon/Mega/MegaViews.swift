@@ -12,8 +12,8 @@ import SwiftUI
 /// Mega Ring is yours and the partner has a Mega form — the Pokémon stays the star).
 struct PartnerExtrasView: View {
     @EnvironmentObject var game: GameStore
-    /// For a crowded row (your gym's footer): a shorter gauge, "Mega" on the button,
-    /// only the minutes on the chip.
+    /// For a crowded row (the League's Bond row): a shorter gauge, "Mega" on the
+    /// button, only the minutes on the chip.
     var compact = false
 
     var body: some View {
@@ -49,7 +49,7 @@ struct PartnerExtrasView: View {
                              : "Win Mega Raids, win 7 League battles in a row, or max out your friendship to find it")
             } else if let block = game.megaBlock(for: partner, now: now) {
                 VStack(spacing: 2) {
-                    MegaGaugeBar(fraction: game.megaGauge, width: compact ? 44 : 84)
+                    MegaGaugeBar(fraction: game.megaGauge, width: compact ? 56 : 84)
                     if case .weakBond = block, !compact {
                         Text("Bond 4 hearts to Mega Evolve").font(.poke(7)).foregroundStyle(.secondary)
                     }

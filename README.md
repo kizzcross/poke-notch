@@ -663,7 +663,7 @@ A world title isn't the end. Like after a big esports major, the next race start
   </tr>
   <tr>
     <td align="center"><b>Friends:</b> everyone whose code you pasted, the score between you, and their team.</td>
-    <td align="center"><b>Gym photo:</b> click the camera in your gym, then copy it, save it or drag it into a chat.</td>
+    <td align="center"><b>Gym photo:</b> open your gym's Menu and pick Photo, then copy it, save it or drag it into a chat.</td>
   </tr>
 </table>
 
