@@ -263,10 +263,6 @@ struct GymScene: View {
     /// You look at the one you clicked.
     @State private var lookingAt: UUID?
     @State private var pokeSerial = 0
-    /// A spar you started from the Menu (GymSpar; the clock starts the others).
-    @State private var manualSpar: GymSpar.Plan?
-    /// Everyone's moves, for sparring.
-    @State private var sparMoves: [UUID: [BattleMove]] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The footer's margin on each side.
@@ -280,11 +276,6 @@ struct GymScene: View {
         let partner = game.activePokemon()
         let walkers = Self.walkers(partner: partner, team: team)
         let looks = walkers.map { game.gymLook(of: $0, revealed: megaRevealed) }
-        // To scale: you (1.8 m) and everyone's real height (a Mega form's own); unknown
-        // ones count as 1 m until fetched.
-        let meters = [RealSize.trainerMeters] + looks.map { game.heightMeters(pokemonID: $0.pokemonID) ?? 1 }
-        let heights = RealSize.heights(meters, budget: Self.budget)
-        let homes = Self.homes(walkers: walkers, looks: looks, heights: heights)
         ZStack {
             LeagueRoomBackdrop(rank: rank, room: gym.room(for: rank), color: TypeArt.color(gym.type))
             // Someone came for help: the lights go down and the siren turns.
@@ -293,7 +284,7 @@ struct GymScene: View {
             MegaSceneLight(scene: megaScene, layer: .dim)
             VStack(spacing: 0) {
                 header
-                stage(walkers: walkers, looks: looks, partner: partner, heights: heights, homes: homes)
+                stage(walkers: walkers, looks: looks, partner: partner)
                 GymFooter(gym: gym, build: build)
                     .padding(.horizontal, Self.footerInset).padding(.bottom, 5)
             }
@@ -302,7 +293,7 @@ struct GymScene: View {
             if menuOpen {
                 // A click anywhere else closes it.
                 Color.clear.contentShape(Rectangle()).onTapGesture { closeMenu() }
-                roomMenu(spar: nextSpar(walkers: walkers, looks: looks, homes: homes, partner: partner))
+                roomMenu
                     .padding(.top, 25).padding(.trailing, 6)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     .transition(.opacity)
@@ -311,10 +302,6 @@ struct GymScene: View {
         .modifier(MegaShake(scene: megaScene))
         .pokeWindow()
         .task(id: looks.map(\.pokemonID)) { await game.ensureHeights(looks.map(\.pokemonID)) }
-        // Their moves, for sparring.
-        .task(id: walkers.map(\.uuid)) {
-            for mon in walkers { sparMoves[mon.uuid] = await game.battleMoves(for: mon) }
-        }
         // Mega Evolve pressed in the footer: the same sequence as on the Partner screen.
         .onChange(of: game.megaFlashTick) { _, _ in
             megaRevealed = false
@@ -366,9 +353,8 @@ struct GymScene: View {
         .padding(.horizontal, 8).padding(.top, 6)
     }
 
-    /// Build, Spar, Edit and Photo in a small window over the room, with the ▶ cursor.
-    /// `spar`: the spar Spar would start (nil: not now).
-    private func roomMenu(spar: SparRun?) -> some View {
+    /// Build, Edit and Photo in a small window over the room, with the ▶ cursor.
+    private var roomMenu: some View {
         VStack(spacing: 0) {
             Button { closeMenu(); onBuild() } label: {
                 HStack(spacing: 4) {
@@ -380,11 +366,6 @@ struct GymScene: View {
             }
             .buttonStyle(PokeMenuItemStyle(size: 10))
             .help("\(GymBuilding.money(build.funds)) of prize money to spend on your gym")
-            Button("Spar") { closeMenu(); if let spar { startSpar(spar) } }
-                .buttonStyle(PokeMenuItemStyle(size: 10))
-                .disabled(spar == nil)
-                .help(spar.map { "Ask \($0.leftName) and \($0.rightName) for a sparring match" }
-                    ?? "Two of your team can spar when the room is calm")
             Button("Edit") { closeMenu(); onEdit() }
                 .buttonStyle(PokeMenuItemStyle(size: 10))
                 .help("Change your gym")
@@ -408,16 +389,14 @@ struct GymScene: View {
     }
 
     private func stage(walkers: [OwnedPokemon], looks: [(spritePath: String?, pokemonID: Int)],
-                       partner: OwnedPokemon?, heights: [CGFloat], homes strolls: [Double]) -> some View {
-        // On the clock's own beat, so a spar's walk-in starts on time.
-        TimelineView(.periodic(from: Wander.stepStart(.now), by: Wander.step)) { timeline in
-            let tick = Wander.tick(at: timeline.date)
+                       partner: OwnedPokemon?) -> some View {
+        // To scale: you (1.8 m) and everyone's real height (a Mega form's own); unknown
+        // ones count as 1 m until fetched.
+        let meters = [RealSize.trainerMeters] + looks.map { game.heightMeters(pokemonID: $0.pokemonID) ?? 1 }
+        let heights = RealSize.heights(meters, budget: Self.budget)
+        return TimelineView(.periodic(from: .now, by: Wander.step)) { timeline in
+            let tick = Int64((timeline.date.timeIntervalSince1970 / Wander.step).rounded(.down))
             GeometryReader { geo in
-                // Two of them sparring: everyone takes their place (GymSpar).
-                let run = sparRun(plan: GymSpar.current(at: tick, manual: manualSpar), walkers: walkers, looks: looks,
-                                  homes: strolls, partner: partner, now: timeline.date)
-                let walkingIn = run?.walking(at: tick) ?? false
-                let width = max(1, geo.size.width - 36)
                 ZStack {
                     GymBackProps(build: build, type: gym.type, region: region, reputation: reputation,
                                  trophy: game.showsTrophy, crystal: game.showsCrystal, personHeight: heights[0], size: geo.size, tick: tick)
@@ -432,12 +411,8 @@ struct GymScene: View {
                             .transition(.offset(y: 8).combined(with: .opacity))
                     }
                     // Someone came for help: everyone makes room for them on the right.
-                    let homes = strolls.map { caller == nil ? $0 : Self.makeRoom($0) }
-                    // Where someone is headed (0 = you, then the walkers), in points.
-                    let xAt: (Int) -> CGFloat = { k in
-                        if let place = run?.places[k] { return 18 + CGFloat(place.x) * width }
-                        return spotX(seed: k == 0 ? 1 : 101 + (k - 1) * 37, home: homes[k], tick: tick, width: geo.size.width)
-                    }
+                    let homes = Self.homes(walkers: walkers, looks: looks, heights: heights)
+                        .map { caller == nil ? $0 : Self.makeRoom($0) }
                     // A visitor waits by the door, facing you, until you talk.
                     if let visitor {
                         TrainerSprite(id: visitor.look, figureHeight: heights[0])
@@ -464,33 +439,30 @@ struct GymScene: View {
                             .zIndex(3)
                     }
                     // You turn to whoever came for help, or to the one you clicked.
-                    let youX = xAt(0)
+                    let youX = spotX(seed: 1, home: homes[0], tick: tick, width: geo.size.width)
                     let looked = lookingAt.flatMap { id in walkers.firstIndex { $0.uuid == id } }
-                    walker(seed: 1, home: homes[0], tick: tick, in: geo.size, height: heights[0], inFront: true,
-                           place: run?.places[0], walkingIn: walkingIn) { right in
+                    walker(seed: 1, home: homes[0], tick: tick, in: geo.size, height: heights[0], inFront: true) { right in
                         TrainerSprite(id: game.trainerSpriteID,
-                                      flipped: caller != nil ? youX < callerX : looked.map { youX < xAt($0 + 1) } ?? right,
+                                      flipped: caller != nil ? youX < callerX
+                                          : looked.map { youX < spotX(seed: 101 + $0 * 37, home: homes[$0 + 1], tick: tick,
+                                                                      width: geo.size.width) } ?? right,
                                       figureHeight: heights[0])
                             .transaction { $0.animation = nil }
                             .modifier(RoomPokeMotion(poke: yourPoke, reduced: reduceMotion))
                             .contentShape(Rectangle())
-                            .onTapGesture {
-                                rollCall(walkers, partner: partner, looks: looks, busy: run.map { [$0.left, $0.right] } ?? [])
-                            }
+                            .onTapGesture { rollCall(walkers, partner: partner, looks: looks) }
                             .help("Call your team")
                     }
                     ForEach(Array(walkers.enumerated()), id: \.element.uuid) { i, mon in
                         let isPartner = mon.uuid == partner?.uuid
                         let poke = pokes[mon.uuid]
-                        let fighting = run?.fighting(mon.uuid) == true
                         walker(seed: 101 + i * 37, home: homes[i + 1], tick: tick, in: geo.size, height: heights[i + 1],
-                               inFront: isPartner, place: run?.places[i + 1], walkingIn: walkingIn) { right in
+                               inFront: isPartner) { right in
                             let scene = isPartner ? megaScene : nil
-                            let x = xAt(i + 1)
+                            let x = spotX(seed: 101 + i * 37, home: homes[i + 1], tick: tick, width: geo.size.width)
                             // Your partner looks at whoever came for help, alarmed; anyone
-                            // you click turns to you; the two sparring keep their eyes on each other.
-                            let faces = fighting ? right
-                                : isPartner && caller != nil ? x < callerX : (poke != nil ? x < youX : right)
+                            // you click turns to you.
+                            let faces = isPartner && caller != nil ? x < callerX : (poke != nil ? x < youX : right)
                             HeightSprite(path: looks[i].spritePath, height: heights[i + 1], maxWidth: 90, flipped: faces)
                                 // Turning around is instant (an animated flip squashed the sprite).
                                 .transaction { $0.animation = nil }
@@ -511,133 +483,12 @@ struct GymScene: View {
                                 .modifier(RoomPokeMotion(poke: poke, reduced: reduceMotion))
                                 .overlay { RoomPuffView(poke: poke, reduced: reduceMotion).padding(-18) }
                                 .contentShape(Rectangle())
-                                .onTapGesture {
-                                    if fighting {
-                                        onSay("\(mon.displayName) is too focused on the match to notice you.")
-                                    } else {
-                                        self.poke(mon, isPartner: isPartner, cry: looks[i].pokemonID)
-                                    }
-                                }
+                                .onTapGesture { self.poke(mon, isPartner: isPartner, cry: looks[i].pokemonID) }
                                 .help(isPartner ? "Pet \(mon.displayName)" : "Talk to \(mon.displayName)")
                         }
-                        // Rushing in, the little lunge, the blinking when hit.
-                        .modifier(SparPose(run: fighting ? run : nil, isLeft: run?.left == mon.uuid,
-                                           distance: CGFloat(GymSpar.rightSpot - GymSpar.leftSpot) * width))
                     }
-                    // The moves' light, over everyone.
-                    SparFXLayer(run: run, stage: Self.sparStage(run, walkers: walkers, heights: heights, size: geo.size),
-                                reduced: reduceMotion)
-                        .zIndex(2.5)
                 }
-                .task(id: run) { await narrate(run, partner: partner) }
             }
-        }
-    }
-
-    /// Where the two sparring stand, for the moves' light: the left one as the player.
-    private static func sparStage(_ run: SparRun?, walkers: [OwnedPokemon], heights: [CGFloat], size: CGSize) -> FXStage {
-        let width = max(1, size.width - 36)
-        let foot = size.height - 3 - CGFloat(GymSpar.fighterDepth) * 12
-        let height = { (id: UUID?) -> CGFloat in
-            id.flatMap { id in walkers.firstIndex { $0.uuid == id } }.map { heights[$0 + 1] } ?? 40
-        }
-        let lh = height(run?.left), rh = height(run?.right)
-        return FXStage(player: CGPoint(x: 18 + CGFloat(GymSpar.leftSpot) * width, y: foot - lh / 2),
-                       opponent: CGPoint(x: 18 + CGFloat(GymSpar.rightSpot) * width, y: foot - rh / 2),
-                       playerSize: GymSpar.fxSize(height: lh), opponentSize: GymSpar.fxSize(height: rh),
-                       playerFeet: foot, opponentFeet: foot)
-    }
-
-    /// When nobody has moves yet (still loading, or none found): a Tackle.
-    private static let tackle = BattleMove(id: "tackle", type: "normal", power: 40, physical: true)
-
-    /// The spar `plan` with your team as it is now, ready to draw (nil: no plan,
-    /// someone at the door, a Mega Evolution playing, or no two who can fight; a
-    /// sleeping partner sits it out).
-    private func sparRun(plan: GymSpar.Plan?, walkers: [OwnedPokemon], looks: [(spritePath: String?, pokemonID: Int)],
-                         homes: [Double], partner: OwnedPokemon?, now: Date) -> SparRun? {
-        guard let plan, caller == nil, visitor == nil, megaScene == nil else { return nil }
-        let resting = game.companionActivity(now: now).isResting
-        let able = walkers.indices.filter { i in
-            !(walkers[i].uuid == partner?.uuid && resting) && sparMoves[walkers[i].uuid] != nil
-        }
-        let fighters = able.map { i in
-            GymSpar.Fighter(name: walkers[i].displayName, types: walkers[i].types,
-                            moves: sparMoves[walkers[i].uuid].map { $0.isEmpty ? [Self.tackle] : $0 } ?? [Self.tackle])
-        }
-        guard let match = GymSpar.match(seed: plan.seed, fighters: fighters, homes: able.map { homes[$0 + 1] }) else { return nil }
-        let l = able[match.left], r = able[match.right]
-        return SparRun(plan: plan, left: walkers[l].uuid, right: walkers[r].uuid,
-                       leftName: walkers[l].displayName, rightName: walkers[r].displayName,
-                       leftCry: looks[l].pokemonID, rightCry: looks[r].pokemonID,
-                       attacks: match.attacks, recipes: match.attacks.map { GymSpar.recipe(for: $0.move) },
-                       places: GymSpar.places(homes: homes, left: l + 1, right: r + 1))
-    }
-
-    /// The spar the Menu's Spar would start: on the next step (nil while one is on
-    /// or about to start).
-    private func nextSpar(walkers: [OwnedPokemon], looks: [(spritePath: String?, pokemonID: Int)],
-                          homes: [Double], partner: OwnedPokemon?) -> SparRun? {
-        let now = Date(), tick = Wander.tick(at: now)
-        guard GymSpar.current(at: tick, manual: manualSpar) == nil,
-              GymSpar.current(at: tick + 1, manual: manualSpar) == nil else { return nil }
-        return sparRun(plan: GymSpar.Plan(start: tick + 1, seed: tick, loud: true), walkers: walkers, looks: looks,
-                       homes: homes, partner: partner, now: now)
-    }
-
-    /// Spar from the Menu: you call the two out, and they start on the next step.
-    private func startSpar(_ run: SparRun) {
-        // From the step after the click (the menu may have been open a while): same
-        // seed, so the same two.
-        manualSpar = GymSpar.Plan(start: Wander.tick(at: Date()) + 1, seed: run.plan.seed, loud: true)
-        pokeSerial += 1
-        let serial = pokeSerial
-        yourPoke = RoomPoke(serial: serial, at: Date(), reaction: RoomReaction(emote: .exclaim, motion: .hop, line: ""), streak: 0)
-        onSay("\(run.leftName) and \(run.rightName), let's see a sparring match!")
-        Task {
-            try? await Task.sleep(for: .seconds(RoomReactions.bubbleDuration))
-            if yourPoke?.serial == serial { yourPoke = nil }
-        }
-    }
-
-    /// The text box calls the spar as it goes (from where it is, if you open the
-    /// notch in the middle of it); the cries come with one you started; at the end
-    /// both of them react.
-    private func narrate(_ run: SparRun?, partner: OwnedPokemon?) async {
-        guard let run else { return }
-        let lines = run.narration
-        var events: [(at: Double, act: () -> Void)] = lines.map { line in (line.at, { onSay(line.text) }) }
-        if run.plan.loud {
-            for attack in run.attacks {
-                let cry = attack.fromLeft ? run.leftCry : run.rightCry
-                events.append((attack.at, { game.playCry(pokemonID: cry, volume: 0.2, clicked: true) }))
-            }
-        }
-        events.append((GymSpar.closing, { finishSpar(run, partner: partner) }))
-        events.sort { $0.at < $1.at }
-        let elapsed = Date().timeIntervalSince(run.start)
-        if let current = lines.last(where: { $0.at <= elapsed }), elapsed - current.at < 2.5 { onSay(current.text) }
-        for event in events where event.at > elapsed {
-            let wait = event.at - Date().timeIntervalSince(run.start)
-            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
-            guard !Task.isCancelled else { return }
-            event.act()
-        }
-    }
-
-    /// The match is over: the one who hit last is all smiles, the other one wipes
-    /// its brow.
-    private func finishSpar(_ run: SparRun, partner: OwnedPokemon?) {
-        pokeSerial += 1
-        let serial = pokeSerial, now = Date()
-        let ends: [(UUID, EmoteKind, RoomMotion)] = [(run.left, .joy, .bounce), (run.right, .sweat, .hop)]
-        for (id, emote, motion) in ends {
-            pokes[id] = RoomPoke(serial: serial, at: now, reaction: RoomReaction(emote: emote, motion: motion, line: ""), streak: 0)
-            if id == partner?.uuid { game.react(emote, duration: RoomReactions.bubbleDuration, now: now) }
-        }
-        Task {
-            try? await Task.sleep(for: .seconds(RoomReactions.bubbleDuration + 0.3))
-            for (id, poke) in pokes where poke.serial == serial { pokes[id] = nil }
         }
     }
 
@@ -679,16 +530,15 @@ struct GymScene: View {
 
     /// You clicked yourself: you hop, and everyone turns to look at you, one after
     /// the other, with a bubble each (your partner calls out).
-    /// `busy`: the two sparring, who don't look.
     private func rollCall(_ walkers: [OwnedPokemon], partner: OwnedPokemon?,
-                          looks: [(spritePath: String?, pokemonID: Int)], busy: Set<UUID> = []) {
+                          looks: [(spritePath: String?, pokemonID: Int)]) {
         let now = Date()
         pokeSerial += 1
         let serial = pokeSerial
         yourPoke = RoomPoke(serial: serial, at: now, reaction: RoomReaction(emote: .happy, motion: .hop, line: ""), streak: 0)
         lookingAt = nil
         let resting = game.companionActivity(now: now).isResting
-        for (i, mon) in walkers.enumerated() where !busy.contains(mon.uuid) {
+        for (i, mon) in walkers.enumerated() {
             let isPartner = mon.uuid == partner?.uuid
             let context = RoomPokeContext(name: mon.displayName, types: mon.types, affection: game.affection(of: mon),
                                           resting: isPartner && resting)
@@ -699,7 +549,7 @@ struct GymScene: View {
                 if !resting { game.playCry(pokemonID: looks[i].pokemonID, volume: 0.3, clicked: true) }
             }
         }
-        onSay(RoomReactions.rollCallLine(names: walkers.filter { !busy.contains($0.uuid) }.map(\.displayName)))
+        onSay(RoomReactions.rollCallLine(names: walkers.map(\.displayName)))
         Task {
             try? await Task.sleep(for: .seconds(RoomReactions.bubbleDuration + 0.8))
             for (id, poke) in pokes where poke.serial == serial { pokes[id] = nil }
@@ -738,17 +588,14 @@ struct GymScene: View {
 
     /// Someone walking: strolls to its next spot at a steady pace with a little
     /// stride, facing where it last walked; nearer walkers stand lower, in front.
-    /// `place`: where it stands while two spar (walking there on the spar's first step).
     private func walker<Content: View>(seed: Int, home: Double, tick: Int64, in size: CGSize, height: CGFloat,
-                                       inFront: Bool = false, place: GymSpar.Place? = nil, walkingIn: Bool = false,
-                                       @ViewBuilder _ content: (Bool) -> Content) -> some View {
-        let x = place?.x ?? Wander.spot(seed: seed, tick: tick, home: home, reach: Self.reach)
-        let depth = place?.depth ?? Wander.depth(seed: seed, tick: tick, inFront: inFront)
+                                       inFront: Bool = false, @ViewBuilder _ content: (Bool) -> Content) -> some View {
+        let x = Wander.spot(seed: seed, tick: tick, home: home, reach: Self.reach)
+        let depth = Wander.depth(seed: seed, tick: tick, inFront: inFront)
         let foot = size.height - 3 - CGFloat(depth) * 12
-        let walking = place == nil ? Wander.isWalking(seed: seed, tick: tick, home: home, reach: Self.reach) : walkingIn
         // Sprites face left: flipped = facing right.
-        return content(place?.facesRight ?? Wander.facesRight(seed: seed, tick: tick, home: home, reach: Self.reach))
-            .modifier(Stride(walking: walking, seed: seed))
+        return content(Wander.facesRight(seed: seed, tick: tick, home: home, reach: Self.reach))
+            .modifier(Stride(walking: Wander.isWalking(seed: seed, tick: tick, home: home, reach: Self.reach), seed: seed))
             .frame(width: 96, height: height, alignment: .bottom)
             // Its shadow on the floor lifts it off the room behind.
             .background(alignment: .bottom) {
