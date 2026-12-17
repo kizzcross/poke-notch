@@ -18,7 +18,9 @@ struct DefenseCatalogTests {
             let threats = DefenseCatalog.threats(region)
             #expect(threats.region == region)
             #expect(!threats.teams.isEmpty)
-            #expect(threats.rogues.count == 2, "\(region)")
+            // Five Pokémon out of control, so they don't come back every story.
+            #expect(threats.rogues.count == 5, "\(region)")
+            #expect(Set(threats.rogues.map(\.speciesID)).count == threats.rogues.count, "\(region)")
             #expect(threats.arcs.allSatisfy { threats.team($0.team) != nil })
             for team in threats.teams {
                 let stories = threats.arcs.filter { $0.team == team.id }
@@ -107,6 +109,7 @@ struct DefenseCatalogTests {
                 for line in rogue.plea + [rogue.deed, rogue.calmed, DefenseRules.rogueIntro(rogue)] {
                     check(line, place: rogue.place, rogue.id)
                 }
+                check("\(rogue.caller.name) came to your gym for help. \(rogue.deed)", place: rogue.place, rogue.id)
             }
         }
     }
