@@ -13,24 +13,47 @@ import Testing
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
 struct DefenseCatalogTests {
-    @Test func everyRegionHasATeamWithThreeChaptersAndTwoRogues() {
+    @Test func everyTeamHasStoriesThatBuildUpToAClimax() {
         for region in GymRegion.allCases {
             let threats = DefenseCatalog.threats(region)
             #expect(threats.region == region)
             #expect(!threats.teams.isEmpty)
             #expect(threats.rogues.count == 2, "\(region)")
+            #expect(threats.arcs.allSatisfy { threats.team($0.team) != nil })
             for team in threats.teams {
-                let chapters = threats.chapters[team.id] ?? []
-                #expect(chapters.count == 3, "\(team.id)")
-                for (k, chapter) in chapters.enumerated() {
-                    #expect(chapter.team == team.id)
-                    #expect(chapter.id.hasPrefix(region.rawValue + "-") && chapter.id.hasSuffix("-\(k + 1)"), "\(chapter.id)")
-                    #expect(GymBackdropArt.isValidArt(chapter.art), "\(chapter.art)")
-                    #expect(!chapter.plea.isEmpty && !chapter.thanks.isEmpty)
+                let stories = threats.arcs.filter { $0.team == team.id }
+                #expect(stories.count >= 3, "\(team.id)")
+                var inStories: Set<Int> = []
+                for (n, story) in stories.enumerated() {
+                    #expect(story.id.hasPrefix(region.rawValue + "-"), "\(story.id)")
+                    #expect(!story.title.isEmpty && story.title.count <= 26, "\(story.title)")
+                    // Every story the same size: grunts, then grunts and an admin, then another
+                    // admin and the boss.
+                    let foes = story.chapters.map(\.foes)
+                    guard foes.count == 3, case let .admin(a)? = foes[1].last, case let .admin(b)? = foes[2].first else {
+                        Issue.record("\(story.id): \(foes)")
+                        continue
+                    }
+                    #expect(foes == [[.grunt, .grunt], [.grunt, .grunt, .admin(a)], [.admin(b), .boss]], "\(story.id)")
+                    #expect(a != b && team.admins.indices.contains(a) && team.admins.indices.contains(b), "\(story.id)")
+                    #expect(story.cast == [.grunt, .admin(a), .admin(b), .boss])
+                    inStories.formUnion([a, b])
+                    for (k, chapter) in story.chapters.enumerated() {
+                        #expect(chapter.team == team.id)
+                        #expect(chapter.id.hasPrefix(region.rawValue + "-") && chapter.id.hasSuffix("-\(k + 1)"),
+                                "\(chapter.id)")
+                        #expect(GymBackdropArt.isValidArt(chapter.art), "\(chapter.art)")
+                        #expect(!chapter.plea.isEmpty && !chapter.thanks.isEmpty)
+                    }
+                    // After the team's first story (their own lines), everyone in it says something of its own.
+                    let figures: Set<String> = [team.admins[a].id, team.admins[b].id, team.boss.id]
+                    if n == 0 {
+                        #expect(Set(story.lines.keys).isSubset(of: figures), "\(story.id)")
+                    } else {
+                        #expect(Set(story.lines.keys) == figures, "\(story.id)")
+                    }
                 }
-                // Grunts first, then an admin, then the admin and the boss.
-                #expect(chapters.map(\.foes) == [[.grunt, .grunt], [.grunt, .grunt, .admin(0)], [.admin(1), .boss]])
-                #expect(team.admins.count == 2)
+                #expect(inStories == Set(team.admins.indices), "every admin of \(team.id) is in a story")
                 #expect(team.grunts.names.count == team.grunts.sprites.count * 3 || team.grunts.names.count >= 2)
                 #expect(team.grunts.pool.count >= 3)
                 #expect(team.boss.roster.count == 6, "\(team.boss.name)")
@@ -43,8 +66,11 @@ struct DefenseCatalogTests {
             }
         }
         // Ids are unique, so a saved call always finds its threat again.
-        let ids = DefenseCatalog.allChapters.map(\.id) + DefenseCatalog.allRogues.map(\.id)
+        let ids = DefenseCatalog.allChapters.map(\.id) + DefenseCatalog.allRogues.map(\.id) + DefenseCatalog.allArcs.map(\.id)
         #expect(Set(ids).count == ids.count)
+        // The first story of each team keeps the ids saved before stories.
+        #expect(DefenseCatalog.arc(ofChapter: "kanto-rocket-3")?.id == "kanto-rocket-silph")
+        #expect(DefenseCatalog.chapter("unova-plasma-3")?.place == "Opelucid City")
     }
 
     /// Everything said fits the DS text box, even with a long name.
@@ -62,10 +88,19 @@ struct DefenseCatalogTests {
                 for figure in team.admins + [team.boss] {
                     for line in figure.intro + [figure.defeat] { check(line, place: "", figure.id) }
                 }
-                for chapter in threats.chapters[team.id] ?? [] {
-                    for line in chapter.plea + chapter.thanks + [chapter.deed] { check(line, place: chapter.place, chapter.id) }
-                    // What the news says when they come.
-                    check("\(chapter.caller.name) came to your gym for help. \(chapter.deed)", place: chapter.place, chapter.id)
+                for story in threats.arcs where story.team == team.id {
+                    check(story.ending, place: "", story.id)
+                    for (id, lines) in story.lines {
+                        for line in lines.intro + [lines.defeat] { check(line, place: "", "\(story.id) \(id)") }
+                    }
+                    for chapter in story.chapters {
+                        for line in chapter.plea + chapter.thanks + [chapter.deed] {
+                            check(line, place: chapter.place, chapter.id)
+                        }
+                        // What the news says when they come.
+                        check("\(chapter.caller.name) came to your gym for help. \(chapter.deed)", place: chapter.place,
+                              chapter.id)
+                    }
                 }
             }
             for rogue in threats.rogues {
@@ -82,7 +117,7 @@ struct DefenseCatalogTests {
         for region in GymRegion.allCases {
             let threats = DefenseCatalog.threats(region)
             let people = threats.teams.flatMap { [$0.boss.sprite] + $0.admins.map(\.sprite) + $0.grunts.sprites }
-                + threats.chapters.values.flatMap { $0.map(\.caller.sprite) } + threats.rogues.map(\.caller.sprite)
+                + threats.chapters.map(\.caller.sprite) + threats.rogues.map(\.caller.sprite)
             for sprite in people {
                 #expect(!sprite.isEmpty && !missing.contains(sprite), "\(sprite)")
             }
@@ -108,12 +143,39 @@ struct DefenseRulesTests {
         #expect(kinds == [.villain, .villain, .rogue, .villain, .rogue])
         #expect(ids == ["kanto-rocket-1", "kanto-rocket-2", "kanto-snorlax", "kanto-rocket-3", "kanto-electabuzz"])
         #expect(finished && arc.step == 0 && arc.arc == 1 && arc.rogue == 2)
+        // The next story starts small again, somewhere else.
+        #expect(DefenseRules.story(.kanto, arc: arc)?.id == "kanto-rocket-lavender")
+        #expect(DefenseRules.incident(.kanto, arc: arc, now: now, seed: 3)?.threatID == "kanto-rocket-lavender-1")
         // Hoenn takes turns: Magma, then Aqua.
         #expect(DefenseRules.team(.hoenn, arc: DefenseArc())?.id == "magma")
         var second = DefenseArc()
         second.arc = 1
         #expect(DefenseRules.team(.hoenn, arc: second)?.id == "aqua")
         #expect(DefenseRules.incident(.hoenn, arc: second, now: now, seed: 1)?.threatID == "hoenn-aqua-1")
+    }
+
+    /// Endless: every story once each time round, shuffled after the first, never the
+    /// same one twice in a row, and always the same order for the same save.
+    @Test func storiesComeAroundAgainAndAgain() throws {
+        for region in GymRegion.allCases {
+            let arcs = DefenseCatalog.threats(region).arcs
+            var previous: String?
+            for round in 0..<8 {
+                var seen: [String] = []
+                for k in arcs.indices {
+                    var arc = DefenseArc()
+                    arc.arc = round * arcs.count + k
+                    let story = try #require(DefenseRules.story(region, arc: arc))
+                    #expect(story.id != previous, "\(region): \(story.id) twice in a row")
+                    previous = story.id
+                    seen.append(story.id)
+                }
+                #expect(Set(seen).count == arcs.count, "\(region), round \(round)")
+                if round == 0 { #expect(seen == arcs.map(\.id)) }
+            }
+        }
+        #expect(DefenseRules.storyOrder(count: 6, round: 5, salt: 2) == DefenseRules.storyOrder(count: 6, round: 5, salt: 2))
+        #expect((1...12).contains { DefenseRules.storyOrder(count: 6, round: $0, salt: 2) != Array(0..<6) })
     }
 
     @Test func stepsAndTheFinale() {
@@ -123,6 +185,11 @@ struct DefenseRulesTests {
         #expect(DefenseRules.step(of: first) == .chapter(0))
         #expect(DefenseRules.step(of: last) == .chapter(2) && DefenseRules.isFinale(last))
         #expect(DefenseRules.step(of: rogue) == .rogue && !DefenseRules.isFinale(rogue))
+        // A later story: its chapters by place in the story, not by id.
+        let tower = DefenseIncident(region: .kanto, kind: .villain, threatID: "kanto-rocket-lavender-2", startedAt: now, seed: 1)
+        let top = DefenseIncident(region: .kanto, kind: .villain, threatID: "kanto-rocket-lavender-3", startedAt: now, seed: 1)
+        #expect(DefenseRules.step(of: tower) == .chapter(1) && !DefenseRules.isFinale(tower))
+        #expect(DefenseRules.step(of: top) == .chapter(2) && DefenseRules.isFinale(top))
         #expect(first.deadline == now.addingTimeInterval(48 * 3600))
         #expect(rogue.rogue?.shiny == true)
     }
@@ -144,6 +211,14 @@ struct DefenseRulesTests {
         #expect(giovanni.name == "Giovanni" && giovanni.team.count == 6 && giovanni.level == 100)
         #expect(DefenseRules.nextLine(boss, after: 0) == "Giovanni is waiting for you. This is it!")
 
+        // Their own lines in their team's first story; the story's lines in the others.
+        #expect(DefenseRules.defeatLine(boss, index: 1) == DefenseCatalog.threats(.kanto).team("rocket")?.boss.defeat)
+        let top = DefenseIncident(region: .kanto, kind: .villain, threatID: "kanto-rocket-lavender-3", startedAt: now, seed: 2)
+        let archer = DefenseRules.foe(top, index: 0, teamLevel: 50)!
+        #expect(archer.name == "Archer" && archer.line.hasPrefix("Archer: The boss is busy with the ghost."))
+        #expect(DefenseRules.foe(top, index: 1, teamLevel: 50)?.line.contains("ghost Marowak") == true)
+        #expect(DefenseRules.defeatLine(top, index: 1)?.hasPrefix("Giovanni: Hmph. The ghost can stay.") == true)
+
         let snorlax = DefenseIncident(region: .kanto, kind: .rogue, threatID: "kanto-snorlax", startedAt: now, seed: 2)
         let wild = DefenseRules.foe(snorlax, index: 0, teamLevel: 40)!
         #expect(wild.team == [FoeMon(species: 143, level: 45)])
@@ -162,10 +237,9 @@ struct DefenseRulesTests {
     }
 
     @Test func theWantedBoardFillsUpAsYouBeatThem() {
-        let chapters = DefenseCatalog.threats(.kanto).chapters["rocket"] ?? []
         func wanted(_ foe: ThreatFoe, _ arc: DefenseArc, _ incident: DefenseIncident? = nil) -> WantedState {
-            DefenseRules.wanted(foe, chapters: chapters, marks: DefenseRules.chapterMarks(arc, incident: incident),
-                                incident: incident)
+            DefenseRules.wanted(foe, chapters: DefenseRules.story(.kanto, arc: arc)?.chapters ?? [],
+                                marks: DefenseRules.chapterMarks(arc, incident: incident), incident: incident)
         }
         // Before anything: the grunts are wanted, the rest are dark shapes.
         var arc = DefenseArc()
@@ -181,9 +255,10 @@ struct DefenseRulesTests {
         #expect(wanted(.admin(1), arc, finale) == .defeated && wanted(.boss, arc, finale) == .wanted)
         arc.step = 4
         #expect(wanted(.boss, arc) == .defeated)
-        // The plan starts over: a clean board.
+        // The next story: a clean board, with its own cast.
         arc = DefenseRules.advanced(arc).arc
-        #expect(wanted(.boss, arc) == .unknown && wanted(.grunt, arc) == .wanted)
+        #expect(wanted(.boss, arc) == .unknown && wanted(.grunt, arc) == .wanted && wanted(.admin(2), arc) == .unknown)
+        #expect(DefenseRules.story(.kanto, arc: arc)?.cast == [.grunt, .admin(2), .admin(3), .boss])
     }
 
     @Test func everyTownYouSaveSendsACard() throws {
@@ -333,6 +408,29 @@ struct DefenseStoreTests {
         #expect(store.pendingSOS(now: now) == open && store.sosWaiting(now: now) == nil)
         await store.closeDefense(now: now)
         #expect(store.defense.incident == nil)
+    }
+
+    /// The climax: the boss falls, and the story ends its own way.
+    @Test func theClimaxEndsTheStory() async throws {
+        let store = try makeLeader(lp: 500)
+        var call = DefenseIncident(region: .kanto, kind: .villain, threatID: "kanto-rocket-lavender-3", startedAt: now, seed: 4)
+        call.won = 1
+        var arc = DefenseArc()
+        arc.arc = 1
+        arc.step = 3
+        store.extras.update {
+            $0.leagueNetwork.defense.incident = call
+            $0.leagueNetwork.defense.arcs["kanto"] = arc
+        }
+        let giovanni = try #require(DefenseRules.foe(call, index: 1, teamLevel: 50))
+        let won = store.finishDefenseBattle(call, index: 1, foe: giovanni, won: true, fighters: [], now: now)
+        #expect(won.pages.contains("Giovanni: Hmph. The ghost can stay. Team Rocket is leaving Lavender, for now."))
+        #expect(won.pages.contains("Team Rocket left Lavender Town, and the tower's ghosts can rest again."))
+        #expect(won.pages.last == "You got 25 LP and 10 candy.")
+        #expect(store.defense.bosses == 1 && store.defense.log.first?.outcome == .boss)
+        // One more call in the story (a Pokémon out of control), after a quiet spell.
+        #expect(store.defense.arc(.kanto).step == 4 && store.defense.arc(.kanto).arc == 1)
+        #expect(try #require(store.defense.nextAt) >= now.addingTimeInterval(DefenseBalance.peaceHours.lowerBound * 3600))
     }
 
     @Test func aCallFromAnotherRegionIsDropped() throws {

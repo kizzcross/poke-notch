@@ -2,10 +2,11 @@
 //  DefenseLeagueViews.swift
 //  PokeNotch
 //
-//  The League's Defense page: the evil team's wanted board (a poster for their
-//  grunts, each admin and the boss, a dark shape until they show up, stamped once
-//  you beat them, over the street they last hit), the cards the towns you saved
-//  sent you (a red one first while someone waits at your gym), and the text box
+//  The League's Defense page: the wanted board of the evil team's current story (its
+//  title, a poster for the grunts, the admins in it and the boss, a dark shape until
+//  they show up, stamped once you beat them, over the street they last hit), the
+//  cards the towns you saved sent you (a red one first while someone waits at your
+//  gym), and the text box
 //  with the last calls or a card's thank-you. The call itself opens on the notch
 //  (DefenseSOSView).
 //
@@ -24,9 +25,8 @@ struct DefenseScreen: View {
         let waiting = incident.flatMap { $0.isCleared ? nil : $0 }
         VStack(spacing: 5) {
             HStack(alignment: .top, spacing: 6) {
-                if let team = DefenseRules.team(region, arc: arc) {
-                    WantedBoard(region: region, team: team, arc: arc, incident: incident,
-                                disbanded: game.defense.disbanded.contains(team.id))
+                if let story = DefenseRules.story(region, arc: arc), let team = DefenseRules.team(region, arc: arc) {
+                    WantedBoard(team: team, story: story, arc: arc, incident: incident)
                         .frame(width: 250)
                 }
                 TownCards(cards: DefenseRules.postcards(game.defense.log, region: region), waiting: waiting,
@@ -72,15 +72,14 @@ struct DefenseScreen: View {
 
 // MARK: - The wanted board
 
-/// The evil team's posters, pinned over the street they last hit: their grunts,
-/// each admin and the boss (bigger). Their plan's three chapters run along the bottom.
+/// The current story's posters, pinned over the street the team last hit: their
+/// grunts, the admins in it and the boss (bigger). Its title is at the top, its three
+/// chapters run along the bottom.
 private struct WantedBoard: View {
-    let region: GymRegion
     let team: VillainTeam
+    let story: ThreatArc
     let arc: DefenseArc
     let incident: DefenseIncident?
-    /// You've beaten their boss before (they came back).
-    let disbanded: Bool
 
     /// Pinned a little crooked, each its own way.
     private static let tilts: [Double] = [-3, 2, -1.5, 2.5]
@@ -94,7 +93,7 @@ private struct WantedBoard: View {
 
     var body: some View {
         let marks = DefenseRules.chapterMarks(arc, incident: incident)
-        let chapters = DefenseCatalog.threats(region).chapters[team.id] ?? []
+        let chapters = story.chapters
         let shown = marks.lastIndex { $0 != .later } ?? 0
         let place = chapters.indices.contains(shown) ? chapters[shown] : chapters.first
         ZStack {
@@ -110,9 +109,9 @@ private struct WantedBoard: View {
                         .font(.poke(8)).tracking(0.6).foregroundStyle(.white)
                         .padding(.horizontal, 8).padding(.vertical, 2)
                         .background(SlantedShape(slant: 0.5).fill(Color(hex: team.color)))
-                    if disbanded {
-                        Text("BACK AGAIN").font(.poke(7)).tracking(0.5).foregroundStyle(PokeUI.gold).pokeTextShadow()
-                    }
+                    Text(story.title)
+                        .font(.poke(8)).foregroundStyle(PokeUI.gold).pokeTextShadow()
+                        .lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 6).padding(.top, 5)
@@ -138,13 +137,20 @@ private struct WantedBoard: View {
         .overlay(RoundedRectangle(cornerRadius: 8).inset(by: 2).strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
     }
 
-    /// Their grunts, the admins, the boss.
+    /// The story's grunts, its admins, the boss.
     private var people: [Person] {
-        [Person(foe: .grunt, sprite: team.grunts.sprites.first ?? "", name: "Grunts", title: team.grunts.title)]
-            + team.admins.enumerated().map { i, admin in
-                Person(foe: .admin(i), sprite: admin.sprite, name: admin.name, title: admin.title)
+        story.cast.compactMap { foe in
+            switch foe {
+            case .grunt:
+                return Person(foe: foe, sprite: team.grunts.sprites.first ?? "", name: "Grunts", title: team.grunts.title)
+            case let .admin(i):
+                guard team.admins.indices.contains(i) else { return nil }
+                let admin = team.admins[i]
+                return Person(foe: foe, sprite: admin.sprite, name: admin.name, title: admin.title)
+            case .boss:
+                return Person(foe: foe, sprite: team.boss.sprite, name: team.boss.name, title: team.boss.title)
             }
-            + [Person(foe: .boss, sprite: team.boss.sprite, name: team.boss.name, title: team.boss.title)]
+        }
     }
 
     private func chapterRow(marks: [ChapterMark], chapters: [ThreatChapter]) -> some View {

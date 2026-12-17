@@ -212,7 +212,7 @@ extension GameStore {
         }
         guard incident.foes.indices.contains(index) else { return [] }
         if let figure = DefenseRules.figure(incident, incident.foes[index]) {
-            return figure.intro.map { defenseLine($0, incident) }
+            return DefenseRules.lines(incident, figure).intro.map { defenseLine($0, incident) }
         }
         return ["\(foe.name): \(defenseLine(foe.line, incident))"]
     }
@@ -321,7 +321,8 @@ extension GameStore {
         Log.pokemon.info("defense: \(incident.threatID, privacy: .public) cleared")
 
         var pages: [String] = []
-        if finale, let team { pages.append("\(team.name) is finished in \(region.name)!") }
+        // The story's climax is over: how it ends.
+        if finale, let story = DefenseRules.story(of: incident) { pages.append(defenseLine(story.ending, incident)) }
         pages.append(lp > 0 ? "You got \(lp) LP and \(candy) candy." : "You got \(candy) candy.")
         if rogue != nil { pages.append("It's calm now. You can try to catch it!") }
         return pages
@@ -373,8 +374,10 @@ extension GameStore {
         }
         let folk = DefenseCatalog.townsfolk
         let seed = abs(incident.seed)
+        let story = DefenseRules.story(of: incident)
         return DefenseSOSInfo(
-            incident: incident, team: DefenseRules.villainTeam(incident), rogue: rogue, caller: caller,
+            incident: incident, team: DefenseRules.villainTeam(incident), story: story,
+            chapter: story?.chapters.firstIndex { $0.id == incident.threatID }, rogue: rogue, caller: caller,
             plea: incident.plea.map { defenseLine($0, incident) }, thanks: thanks,
             mission: DefenseRules.missionLine(incident, foe: defenseFoe(incident)),
             foeSprites: incident.foes.indices.map { DefenseRules.sprite(incident, index: $0) ?? "rocketgrunt" },

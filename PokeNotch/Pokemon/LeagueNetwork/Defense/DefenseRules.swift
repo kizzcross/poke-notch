@@ -4,8 +4,10 @@
 //
 //  Keeping your region safe (the threats are in DefenseCatalog.swift). With a seat in
 //  a region's League, people call on you: about once a day someone comes to your gym
-//  for help. The evil team's plan goes chapter by chapter (grunts, then an admin, then
-//  the boss), with a Pokémon out of control now and then. Answer in time and the town
+//  for help. The evil team is always up to something, one story at a time: each one
+//  goes chapter by chapter (grunts, then an admin, then the boss), with a Pokémon out
+//  of control now and then. Once its climax is over, things calm down, and the next
+//  story starts small again (no story is harder than another). Answer in time and the town
 //  is saved (LP, reputation, prize money, candy); leave it two days and another
 //  League member goes instead, and you lose a little LP. Pure rules: no timers, only
 //  dates compared when the League is looked at.
@@ -86,7 +88,7 @@ nonisolated struct DefenseIncident: Codable, Sendable, Equatable, Identifiable {
 nonisolated struct DefenseArc: Codable, Sendable, Equatable {
     /// Place in DefenseBalance.cycle.
     var step = 0
-    /// How many times the team's plan has started over (Hoenn switches team each time).
+    /// How many stories have ended in the region (which one runs now: DefenseRules.story).
     var arc = 0
     /// The next out-of-control Pokémon.
     var rogue = 0
@@ -248,7 +250,7 @@ nonisolated enum DefenseBalance {
     static let stepInRating = 15
     static let maxLog = 30
 
-    /// A region's story: two chapters, a Pokémon out of control, the boss, another one.
+    /// One story's calls: two chapters, a Pokémon out of control, the climax, another one.
     static let cycle: [DefenseStep] = [.chapter(0), .chapter(1), .rogue, .chapter(2), .rogue]
 
     static func lp(_ step: DefenseStep) -> Int {
@@ -306,10 +308,36 @@ nonisolated enum DefenseRules {
         DefenseBalance.cycle[min(max(0, arc.step), DefenseBalance.cycle.count - 1)]
     }
 
-    /// The team whose plan runs in `arc` (Hoenn: Magma, then Aqua, then Magma…).
+    /// The story running in a region: the first time round in the order they're written
+    /// (Hoenn: Magma's, then Aqua's…), then shuffled each time round, never the same one
+    /// twice in a row. Endless, and none harder than another.
+    static func story(_ region: GymRegion, arc: DefenseArc) -> ThreatArc? {
+        let arcs = DefenseCatalog.threats(region).arcs
+        guard !arcs.isEmpty else { return nil }
+        let done = max(0, arc.arc)
+        let salt = GymRegion.allCases.firstIndex(of: region) ?? 0
+        return arcs[storyOrder(count: arcs.count, round: done / arcs.count, salt: salt)[done % arcs.count]]
+    }
+
+    /// The order of a region's `count` stories in its `round`-th time round.
+    static func storyOrder(count: Int, round: Int, salt: Int) -> [Int] {
+        var order = Array(0..<count)
+        guard count > 1, round > 0 else { return order }
+        for r in 1...round {
+            let last = order[count - 1]
+            var rng = SeededGenerator(seed: UInt64(r) &* 0x2545_F491_4F6C_DD1D &+ UInt64(salt))
+            order = Array(0..<count)
+            for i in stride(from: count - 1, to: 0, by: -1) {
+                order.swapAt(i, Int(rng.next() % UInt64(i + 1)))
+            }
+            if order[0] == last { order.swapAt(0, 1) }
+        }
+        return order
+    }
+
+    /// The team whose story runs in `arc`.
     static func team(_ region: GymRegion, arc: DefenseArc) -> VillainTeam? {
-        let teams = DefenseCatalog.threats(region).teams
-        return teams.isEmpty ? nil : teams[arc.arc % teams.count]
+        story(region, arc: arc).flatMap { DefenseCatalog.threats(region).team($0.team) }
     }
 
     /// The call that comes next in a region.
@@ -317,8 +345,7 @@ nonisolated enum DefenseRules {
         let threats = DefenseCatalog.threats(region)
         switch step(arc) {
         case let .chapter(n):
-            guard let team = team(region, arc: arc), let chapters = threats.chapters[team.id], chapters.indices.contains(n)
-            else { return nil }
+            guard let chapters = story(region, arc: arc)?.chapters, chapters.indices.contains(n) else { return nil }
             return DefenseIncident(region: region, kind: .villain, threatID: chapters[n].id, startedAt: now, seed: seed)
         case .rogue:
             guard !threats.rogues.isEmpty else { return nil }
@@ -363,6 +390,16 @@ nonisolated enum DefenseRules {
     static func grunt(_ look: GruntLook, seed: Int, index: Int) -> (name: String, sprite: String) {
         let k = abs(seed &+ index * 7) % max(1, look.names.count)
         return (look.names[k], look.sprites[k % max(1, look.sprites.count)])
+    }
+
+    /// The story a call belongs to (nil for a Pokémon out of control).
+    static func story(of incident: DefenseIncident) -> ThreatArc? {
+        incident.kind == .villain ? DefenseCatalog.arc(ofChapter: incident.threatID) : nil
+    }
+
+    /// What an admin or the boss says in this call's story.
+    static func lines(_ incident: DefenseIncident, _ figure: VillainFigure) -> FigureLines {
+        story(of: incident)?.lines[figure.id] ?? FigureLines(intro: figure.intro, defeat: figure.defeat)
     }
 
     /// The trainer of a battle (nil for a Pokémon out of control).
@@ -413,7 +450,8 @@ nonisolated enum DefenseRules {
             let boss = foe == .boss
             return LeagueFoe(name: figure.name, title: figure.title, sprite: figure.sprite, archetype: .balanced,
                              team: figure.roster.prefix(boss ? 6 : 4).map { FoeMon(species: $0, level: level) },
-                             training: boss ? 0.15 : 0.08, stars: boss ? 5 : 3, line: figure.intro.first ?? "")
+                             training: boss ? 0.15 : 0.08, stars: boss ? 5 : 3,
+                             line: lines(incident, figure).intro.first ?? "")
         }
         guard let look = grunts(incident) else { return nil }
         let who = grunt(look, seed: incident.seed, index: index)
@@ -432,7 +470,7 @@ nonisolated enum DefenseRules {
     static func defeatLine(_ incident: DefenseIncident, index: Int) -> String? {
         guard incident.foes.indices.contains(index) else { return nil }
         let foe = incident.foes[index]
-        if let figure = figure(incident, foe) { return figure.defeat }
+        if let figure = figure(incident, foe) { return lines(incident, figure).defeat }
         guard let look = grunts(incident), !look.defeat.isEmpty else { return nil }
         let who = grunt(look, seed: incident.seed, index: index)
         return "\(who.name): \(look.defeat[abs(incident.seed &+ index) % look.defeat.count])"
@@ -494,7 +532,7 @@ nonisolated enum DefenseRules {
         }
     }
 
-    /// Where each of the team's three chapters is, in this round of its plan.
+    /// Where each of the story's three chapters is.
     static func chapterMarks(_ arc: DefenseArc, incident: DefenseIncident?) -> [ChapterMark] {
         (0..<3).map { k in
             guard let at = DefenseBalance.cycle.firstIndex(of: .chapter(k)) else { return .later }
@@ -528,7 +566,7 @@ nonisolated enum DefenseRules {
     static func postcards(_ log: [DefenseLogEntry], region: GymRegion) -> [DefensePostcard] {
         log.filter { $0.region == region.rawValue && $0.outcome != .missed }.map { entry in
             let threats = DefenseCatalog.threats(region)
-            let chapters = threats.chapters.values.flatMap { $0 }
+            let chapters = threats.chapters
             // Older entries have no id: their place tells.
             let chapter = entry.threatID.flatMap(DefenseCatalog.chapter)
                 ?? (entry.threatID == nil && entry.outcome != .calmed ? chapters.first { $0.place == entry.place } : nil)
@@ -550,11 +588,12 @@ nonisolated enum DefenseRules {
     /// The step this call is in its region's story.
     static func step(of incident: DefenseIncident) -> DefenseStep {
         if incident.kind == .rogue { return .rogue }
+        if let k = story(of: incident)?.chapters.firstIndex(where: { $0.id == incident.threatID }) { return .chapter(k) }
         let n = Int(incident.threatID.split(separator: "-").last ?? "1") ?? 1
         return .chapter(max(0, n - 1))
     }
 
-    /// The last chapter of a team's plan (its boss).
+    /// The story's last chapter: its climax, with the boss.
     static func isFinale(_ incident: DefenseIncident) -> Bool { step(of: incident) == .chapter(2) }
 
     /// Who goes when you don't: the Champion, or the first of the Elite Four when

@@ -17,6 +17,9 @@ import SwiftUI
 struct DefenseSOSInfo {
     let incident: DefenseIncident
     let team: VillainTeam?
+    /// The story the call is part of, and which of its chapters.
+    var story: ThreatArc? = nil
+    var chapter: Int? = nil
     let rogue: RogueThreat?
     let caller: DefenseCaller
     let plea: [String]
@@ -30,6 +33,13 @@ struct DefenseSOSInfo {
     let townsfolk: [String]
 
     var threatened: Bool { !incident.isCleared }
+
+    /// "The Silph Co. takeover · Part 1 of 3", "… · Finale".
+    var storyLine: String? {
+        guard let story, let chapter else { return nil }
+        let part = chapter == story.chapters.count - 1 ? "Finale" : "Part \(chapter + 1) of \(story.chapters.count)"
+        return "\(story.title) · \(part)"
+    }
 
     /// The team's color, or the Pokémon's aura.
     var color: Color {
@@ -116,6 +126,12 @@ struct DefenseSOSView: View {
                 .lineLimit(1)
             tag(info.rogue.map { $0.kind == .rogueMega ? "Out of control" : $0.kind.label } ?? info.team?.name ?? "",
                 color: info.color)
+            if let story = info.storyLine {
+                Text(story)
+                    .font(.poke(8)).foregroundStyle(PokeUI.dim)
+                    .lineLimit(1).truncationMode(.tail)
+                    .layoutPriority(-1)
+            }
             Spacer(minLength: 0)
             if info.rogue == nil, info.incident.foes.count > 1 {
                 // The battles of the call, as the opponent's balls in a DS battle.

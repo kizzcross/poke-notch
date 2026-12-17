@@ -3,9 +3,9 @@
 //  PokeNotch
 //
 //  Who threatens each region, and where. Once you have a seat in a region's League,
-//  keeping it safe is part of the job: its evil team works through a plan in three
-//  chapters (the places and people of its own games), and now and then a Pokémon
-//  goes out of control somewhere (the red Gyarados, Legends: Z-A's rogue Megas,
+//  keeping it safe is part of the job: its evil team is always up to something, one
+//  story at a time (the places and people of its own games, see ThreatArc), and now
+//  and then a Pokémon goes out of control somewhere (the red Gyarados, Legends: Z-A's rogue Megas,
 //  Galar's wild Dynamax, Paldea's Titans). The rules are in DefenseRules.swift, the
 //  game in GameStore+Defense.swift, the scenes in DefenseScene.swift.
 //
@@ -93,6 +93,36 @@ nonisolated struct ThreatChapter: Sendable, Equatable, Identifiable {
     let thanks: [String]
 }
 
+/// What an admin or the boss says in one story (their own intro and defeat are the
+/// ones of their team's first story).
+nonisolated struct FigureLines: Sendable, Equatable {
+    let intro: [String]
+    let defeat: String
+}
+
+/// One of an evil team's stories: a title of its own and three chapters that build up
+/// to its climax (grunts, then an admin, then an admin and the boss). No story is
+/// harder than another or comes "after" another: they're things that happen. Once one
+/// ends, things calm down, and the next one starts small again.
+nonisolated struct ThreatArc: Sendable, Equatable, Identifiable {
+    let id: String
+    let team: String
+    /// "The Silph Co. takeover".
+    let title: String
+    /// The last page once the boss is beaten.
+    let ending: String
+    /// What the admins and the boss say in this story, by their id.
+    var lines: [String: FigureLines] = [:]
+    let chapters: [ThreatChapter]
+
+    /// Who you face in it, as they first show up: the grunts, the admins, the boss.
+    var cast: [ThreatFoe] {
+        var cast: [ThreatFoe] = []
+        for foe in chapters.flatMap(\.foes) where !cast.contains(foe) { cast.append(foe) }
+        return cast
+    }
+}
+
 /// How a Pokémon is out of control.
 nonisolated enum RogueKind: String, Sendable, Equatable {
     /// Furious (the red Gyarados): a red aura.
@@ -170,13 +200,15 @@ nonisolated struct RogueThreat: Sendable, Equatable, Identifiable {
 /// Everything that can threaten one region.
 nonisolated struct RegionThreats: Sendable {
     let region: GymRegion
-    /// One team, or two taking turns (Hoenn: Magma, then Aqua).
+    /// One team, or two (Hoenn: Magma and Aqua).
     let teams: [VillainTeam]
-    /// Each team's three chapters, by team id.
-    let chapters: [String: [ThreatChapter]]
+    /// The region's stories, in the order they first come (Hoenn: Magma's, then Aqua's…).
+    let arcs: [ThreatArc]
     let rogues: [RogueThreat]
 
     func team(_ id: String) -> VillainTeam? { teams.first { $0.id == id } }
+
+    var chapters: [ThreatChapter] { arcs.flatMap(\.chapters) }
 }
 
 // MARK: - The catalog
@@ -195,13 +227,16 @@ nonisolated enum DefenseCatalog {
         }
     }
 
-    static var allChapters: [ThreatChapter] {
-        GymRegion.allCases.flatMap { threats($0).chapters.values.flatMap { $0 } }
-    }
-
+    static let allArcs: [ThreatArc] = GymRegion.allCases.flatMap { threats($0).arcs }
+    static var allChapters: [ThreatChapter] { allArcs.flatMap(\.chapters) }
     static var allRogues: [RogueThreat] { GymRegion.allCases.flatMap { threats($0).rogues } }
 
-    static func chapter(_ id: String) -> ThreatChapter? { allChapters.first { $0.id == id } }
+    private static let arcByChapter: [String: ThreatArc] = Dictionary(
+        allArcs.flatMap { arc in arc.chapters.map { ($0.id, arc) } }, uniquingKeysWith: { first, _ in first })
+
+    static func chapter(_ id: String) -> ThreatChapter? { arcByChapter[id]?.chapters.first { $0.id == id } }
+    /// The story a chapter belongs to.
+    static func arc(ofChapter id: String) -> ThreatArc? { arcByChapter[id] }
     static func rogue(_ id: String) -> RogueThreat? { allRogues.first { $0.id == id } }
 
     /// People of the town, scared and then cheering (Showdown trainer sprites).
@@ -236,13 +271,24 @@ nonisolated enum DefenseCatalog {
                               intro: ["Ariana: Silph Co. belongs to Team Rocket now. Every floor, every Master Ball.",
                                       "Ariana: Go home, little League trainer. This is no place for you."],
                               defeat: "Ariana: Impossible… Giovanni will finish what I couldn't."),
+                VillainFigure(id: "proton-kanto", name: "Proton", title: "Rocket Executive", sprite: "proton",
+                              type: "poison", roster: [42, 110, 89, 169],
+                              intro: ["Proton: They call me the scariest guy in Team Rocket. Want to find out why?"],
+                              defeat: "Proton: Tch. Fine. You win this round."),
+                VillainFigure(id: "archer-kanto", name: "Archer", title: "Rocket Executive", sprite: "archer",
+                              type: "dark", roster: [229, 110, 169, 430],
+                              intro: ["Archer: Team Rocket's business is none of the League's concern."],
+                              defeat: "Archer: … Impressive. The boss will want to hear about you."),
             ],
             boss: VillainFigure(id: "giovanni", name: "Giovanni", title: "Team Rocket Boss", sprite: "giovanni", type: "ground",
                                 roster: [53, 34, 31, 51, 115, 464],
                                 intro: ["Giovanni: So you're the trainer the people of Kanto call for.",
                                         "Giovanni: Pokémon are tools for making money. Let me show you how it's done."],
                                 defeat: "Giovanni: What a battle… Team Rocket disbands today. But we will meet again."))],
-        chapters: ["rocket": [
+        arcs: [ThreatArc(
+            id: "kanto-rocket-silph", team: "rocket", title: "The Silph Co. takeover",
+            ending: "Team Rocket scattered into the night. Kanto can breathe again, for now.",
+            chapters: [
             ThreatChapter(id: "kanto-rocket-1", team: "rocket", place: "Cerulean City", art: "fx/bg-city.png", focus: 0.45,
                           caller: DefenseCaller(name: "Policeman Dale", sprite: "policeman-gen4"),
                           deed: "Team Rocket broke into a house in Cerulean City.",
@@ -272,7 +318,7 @@ nonisolated enum DefenseCatalog {
                           foes: [.admin(1), .boss],
                           thanks: ["Silph Co. is free! The president wants to shake your hand himself.",
                                    "Saffron City is cheering for you, {name}. Kanto is safe again."]),
-        ]],
+        ])] + kantoStories,
         rogues: [
             RogueThreat(id: "kanto-snorlax", speciesID: 143, name: "the sleeping Snorlax", species: "Snorlax", kind: .blocking,
                         place: "Route 12", art: "fx/bg-route.png", focus: 0.45,
@@ -307,13 +353,20 @@ nonisolated enum DefenseCatalog {
                               intro: ["Ariana: The Radio Tower is ours. Soon all of Johto will hear Giovanni's call.",
                                       "Ariana: And you'd stop us? Don't make me laugh."],
                               defeat: "Ariana: Archer is waiting for you upstairs. He won't be so gentle."),
+                VillainFigure(id: "petrel-johto", name: "Petrel", title: "Rocket Executive", sprite: "petrel",
+                              type: "poison", roster: [110, 42, 20, 89],
+                              intro: ["Petrel: Ha! I'm a master of disguise. You didn't even know it was me!"],
+                              defeat: "Petrel: Tch! Fine. Archer will deal with you."),
             ],
             boss: VillainFigure(id: "archer", name: "Archer", title: "Rocket Executive", sprite: "archer", type: "dark",
                                 roster: [229, 110, 169, 430, 24, 89],
                                 intro: ["Archer: Three years we waited for Giovanni to come back.",
                                         "Archer: Today we call him over the radio, and nobody will stop us. Not even you."],
-                                defeat: "Archer: We couldn't do it… Team Rocket is finished. We disband today."))],
-        chapters: ["rocket-johto": [
+                                defeat: "Archer: We couldn't do it… Fall back, all of you! Team Rocket will rise again."))],
+        arcs: [ThreatArc(
+            id: "johto-rocket-radio", team: "rocket-johto", title: "The Radio Tower",
+            ending: "The radio plays music again. Team Rocket ran off before Giovanni ever heard them.",
+            chapters: [
             ThreatChapter(id: "johto-rocket-1", team: "rocket-johto", place: "Slowpoke Well", art: "fx/bg-dampcave.png",
                           focus: 0.4,
                           caller: DefenseCaller(name: "Kurt", sprite: "kurt"),
@@ -343,7 +396,7 @@ nonisolated enum DefenseCatalog {
                           foes: [.admin(1), .boss],
                           thanks: ["The Radio Tower is back on the air, and the first thing it says is your name.",
                                    "All of Goldenrod City is out on the street, {name}. Johto is safe again!"]),
-        ]],
+        ])] + johtoStories,
         rogues: [
             RogueThreat(id: "johto-red-gyarados", speciesID: 130, name: "the red Gyarados", species: "Gyarados", kind: .rage, shiny: true,
                         place: "the Lake of Rage", art: "fx/bg-beach.png", focus: 0.35, night: true,
@@ -391,7 +444,7 @@ nonisolated enum DefenseCatalog {
                                     type: "fire", roster: [262, 169, 344, 324, 219, 323],
                                     intro: ["Maxie: People need more land. That is all Team Magma has ever wanted.",
                                             "Maxie: You protect this region? Then you'll understand. Or you'll fall."],
-                                    defeat: "Maxie: I was wrong… Team Magma is finished. The land is fine as it is.")),
+                                    defeat: "Maxie: Perhaps I was wrong… Perhaps the land is fine as it is. Team Magma, withdraw.")),
             VillainTeam(
                 id: "aqua", name: "Team Aqua", color: 0x2F6FD6,
                 grunts: GruntLook(title: "Team Aqua Grunt", sprites: ["aquagrunt", "aquagruntf"],
@@ -417,10 +470,12 @@ nonisolated enum DefenseCatalog {
                                     type: "water", roster: [262, 169, 89, 73, 321, 319],
                                     intro: ["Archie: Hah! The sea made all life. We'll give the world back to it!",
                                             "Archie: You came all this way to stop me? Then show me what you've got!"],
-                                    defeat: "Archie: Bwahaha… you won fair. Team Aqua is done. The sea can rest.")),
+                                    defeat: "Archie: Bwahaha… you won fair and square. Team Aqua, pull out! The sea can rest.")),
         ],
-        chapters: [
-            "magma": [
+        arcs: [
+            ThreatArc(id: "hoenn-magma-meteorite", team: "magma", title: "The stolen meteorite",
+                      ending: "Team Magma ran off, and the land stays as it is. Hoenn is safe for now.",
+                      chapters: [
                 ThreatChapter(id: "hoenn-magma-1", team: "magma", place: "Meteor Falls", art: "fx/bg-earthycave.png",
                               focus: 0.4,
                               caller: DefenseCaller(name: "Professor Cozmo", sprite: "scientist"),
@@ -448,9 +503,11 @@ nonisolated enum DefenseCatalog {
                                      "You're the only one strong enough. Please, stop him!"],
                               foes: [.admin(1), .boss],
                               thanks: ["The rain is back, and Hoenn is just as it should be. Thanks to you.",
-                                       "Team Magma has disbanded. I'll write about this in my research, {name}!"]),
-            ],
-            "aqua": [
+                                       "Team Magma ran off. I'll write about this in my research, {name}!"]),
+            ]),
+            ThreatArc(id: "hoenn-aqua-devon", team: "aqua", title: "The Devon Goods",
+                      ending: "Team Aqua sailed away, and the sea is calm again. Hoenn is safe for now.",
+                      chapters: [
                 ThreatChapter(id: "hoenn-aqua-1", team: "aqua", place: "Rusturf Tunnel", art: "fx/bg-dampcave.png",
                               focus: 0.4,
                               caller: DefenseCaller(name: "Devon Researcher", sprite: "scientist"),
@@ -478,9 +535,9 @@ nonisolated enum DefenseCatalog {
                                      "Their hideout is in Lilycove. Please, it has to be you."],
                               foes: [.admin(1), .boss],
                               thanks: ["The sun came out over Lilycove. Hoenn is safe, {name}.",
-                                       "Team Aqua has disbanded. Devon will help however we can."]),
-            ],
-        ],
+                                       "Team Aqua ran off. Devon will help you however we can."]),
+            ]),
+        ] + hoennStories,
         rogues: [
             RogueThreat(id: "hoenn-kecleon", speciesID: 352, name: "the invisible Pokémon", species: "Kecleon", kind: .blocking,
                         place: "Route 120", art: "fx/bg-forest.png", focus: 0.45,
@@ -522,13 +579,20 @@ nonisolated enum DefenseCatalog {
                               intro: ["Saturn: The boss is busy. You'll talk to me first.",
                                       "Saturn: The Red Chain is almost ready. Nothing you do can change that."],
                               defeat: "Saturn: … Go, then. Maybe you can stop him. I'm not sure I want him to win."),
+                VillainFigure(id: "mars", name: "Mars", title: "Galactic Commander", sprite: "mars",
+                              type: "normal", roster: [432, 437, 169, 42],
+                              intro: ["Mars: Oh, a League trainer? You're cute. Now get out of Team Galactic's way."],
+                              defeat: "Mars: Ugh! Losing is the worst! Fine, fine, I'm going!"),
             ],
             boss: VillainFigure(id: "cyrus", name: "Cyrus", title: "Team Galactic Boss", sprite: "cyrus", type: "dark",
                                 roster: [229, 430, 169, 130, 461, 435],
                                 intro: ["Cyrus: Spirit makes the world incomplete. I'll make a new one, without it.",
                                         "Cyrus: Your feelings for your Pokémon are exactly what I want to erase."],
                                 defeat: "Cyrus: … Interesting. Team Galactic is yours to scatter. I'm leaving."))],
-        chapters: ["galactic": [
+        arcs: [ThreatArc(
+            id: "sinnoh-galactic-chain", team: "galactic", title: "The Red Chain",
+            ending: "Team Galactic scattered, and the sky over Sinnoh is still the same sky.",
+            chapters: [
             ThreatChapter(id: "sinnoh-galactic-1", team: "galactic", place: "Valley Windworks", art: "fx/bg-meadow.png",
                           focus: 0.45,
                           caller: DefenseCaller(name: "Lass Kayla", sprite: "lass-gen4"),
@@ -556,8 +620,8 @@ nonisolated enum DefenseCatalog {
                                  "I tried to stop them and I couldn't. You've got to do it!"],
                           foes: [.admin(1), .boss],
                           thanks: ["The sky is blue again over Mt. Coronet. You saved the whole world, {name}!",
-                                   "Team Galactic has disbanded. Okay, okay, no fine this time!"]),
-        ]],
+                                   "Team Galactic ran off. Okay, okay, no fine this time!"]),
+        ])] + sinnohStories,
         rogues: [
             RogueThreat(id: "sinnoh-kleavor", speciesID: 900, name: "the frenzied Kleavor", species: "Kleavor", kind: .frenzy,
                         place: "Eterna Forest", art: "fx/bg-forest.png", focus: 0.4,
@@ -599,13 +663,20 @@ nonisolated enum DefenseCatalog {
                               intro: ["Colress: I only want to know how far Pokémon can go. Will you help me find out?",
                                       "Colress: The Plasma Frigate's cannon is mine. Let's test it against you!"],
                               defeat: "Colress: Fascinating! So that is the power of trust between trainer and Pokémon."),
+                VillainFigure(id: "rood", name: "Rood", title: "Seven Sage", sprite: "rood", type: "psychic",
+                              roster: [528, 518, 510, 623],
+                              intro: ["Rood: I serve Team Plasma, young one. I believed we were freeing Pokémon."],
+                              defeat: "Rood: You love your Pokémon, and they love you back. I see it now."),
             ],
             boss: VillainFigure(id: "ghetsis", name: "Ghetsis", title: "Team Plasma Leader", sprite: "ghetsis",
                                 type: "dark", roster: [563, 626, 537, 625, 604, 635],
                                 intro: ["Ghetsis: Liberation was only words. I will rule Unova, and Pokémon will obey.",
                                         "Ghetsis: You are the trainer they call for? Then despair, in front of them all!"],
                                 defeat: "Ghetsis: This cannot be! Team Plasma… finished? By a League trainer?!"))],
-        chapters: ["plasma": [
+        arcs: [ThreatArc(
+            id: "unova-plasma-frozen", team: "plasma", title: "The frozen city",
+            ending: "The Plasma Frigate sailed away, and Unova is warming up again. For now, it's over.",
+            chapters: [
             ThreatChapter(id: "unova-plasma-1", team: "plasma", place: "Nacrene City", art: "sprites/gen6bgs/bg-library.jpg",
                           focus: 0.15,
                           caller: DefenseCaller(name: "Bianca", sprite: "bianca"),
@@ -634,8 +705,8 @@ nonisolated enum DefenseCatalog {
                                  "People are trapped in the ice. You're our only chance!"],
                           foes: [.admin(1), .boss],
                           thanks: ["The ice is melting! Opelucid City is coming back to life.",
-                                   "Team Plasma has disbanded for good. Unova owes you everything, {name}."]),
-        ]],
+                                   "Team Plasma ran off. Unova owes you everything, {name}."]),
+        ])] + unovaStories,
         rogues: [
             RogueThreat(id: "unova-volcarona", speciesID: 637, name: "the raging Volcarona", species: "Volcarona", kind: .rage,
                         place: "the Relic Castle", art: "fx/bg-desert.png", focus: 0.35,
@@ -677,13 +748,20 @@ nonisolated enum DefenseCatalog {
                               intro: ["Xerosic: Mwahaha! The ultimate weapon wakes beneath Geosenge Town!",
                                       "Xerosic: Shall we test my new gadgets on you first?"],
                               defeat: "Xerosic: Mwaha… ha. Lysandre is in the lab. He won't stop. He can't."),
+                VillainFigure(id: "bryony", name: "Bryony", title: "Team Flare Scientist", sprite: "bryony",
+                              type: "dark", roster: [510, 437, 310, 668],
+                              intro: ["Bryony: Team Flare only wants a beautiful world. You're spoiling the view."],
+                              defeat: "Bryony: How unfashionable of me, losing like that."),
             ],
             boss: VillainFigure(id: "lysandre", name: "Lysandre", title: "Team Flare Boss", sprite: "lysandre",
                                 type: "fire", roster: [620, 430, 668, 625, 130, 229],
                                 intro: ["Lysandre: The world is full of people who only take. I will give it back its beauty.",
                                         "Lysandre: You protect Kalos? Then you will watch it reborn, without them."],
-                                defeat: "Lysandre: So this is the end of my beautiful world… Team Flare is no more."))],
-        chapters: ["flare": [
+                                defeat: "Lysandre: So my beautiful world must wait… Team Flare, fall back."))],
+        arcs: [ThreatArc(
+            id: "kalos-flare-weapon", team: "flare", title: "The ultimate weapon",
+            ending: "Team Flare ran off, and Kalos is still beautiful. For now, it's over.",
+            chapters: [
             ThreatChapter(id: "kalos-flare-1", team: "flare", place: "Glittering Cave", art: "fx/bg-earthycave.png",
                           focus: 0.4,
                           caller: DefenseCaller(name: "Trevor", sprite: "trevor"),
@@ -712,8 +790,8 @@ nonisolated enum DefenseCatalog {
                                  "Lysandre is in their secret lab. Please. Only you can reach him in time."],
                           foes: [.admin(1), .boss],
                           thanks: ["The weapon is gone, back under the earth where it belongs.",
-                                   "Team Flare has disbanded. Kalos is still beautiful because of you, {name}."]),
-        ]],
+                                   "Team Flare ran off. Kalos is still beautiful because of you, {name}."]),
+        ])] + kalosStories,
         rogues: [
             RogueThreat(id: "kalos-absol", speciesID: 359, name: "the rogue Mega Absol", species: "Absol", kind: .rogueMega,
                         place: "Lumiose City", art: "sprites/gen6bgs/bg-city.jpg", focus: 0.1, night: true,
@@ -755,13 +833,20 @@ nonisolated enum DefenseCatalog {
                               intro: ["Oleana: The chairman's plan must not be interrupted. Not by you. Not by anyone.",
                                       "Oleana: I'll deal with this myself. Efficiently."],
                               defeat: "Oleana: … The chairman is at the top of the tower. Do what you must."),
+                VillainFigure(id: "shielbert", name: "Shielbert", title: "Galarian Royal", sprite: "shielbert",
+                              type: "steel", roster: [437, 601, 851, 863],
+                              intro: ["Shielbert: I am Shielbert, of Galar's true royal line. Kneel, commoner."],
+                              defeat: "Shielbert: Unthinkable… Brother, they've beaten me too!"),
             ],
             boss: VillainFigure(id: "rose", name: "Rose", title: "Chairman", sprite: "rose", type: "steel",
                                 roster: [601, 598, 863, 589, 823, 879],
                                 intro: ["Rose: Galar will run out of energy in a thousand years. I'll fix that today.",
                                         "Rose: Even if the Darkest Day has to come first. You'll understand someday."],
                                 defeat: "Rose: Ha… I was so sure. Macro Cosmos is yours to clean up. I'll answer for it."))],
-        chapters: ["macrocosmos": [
+        arcs: [ThreatArc(
+            id: "galar-cosmos-darkest", team: "macrocosmos", title: "The Darkest Day",
+            ending: "The sky over Galar is blue again. Macro Cosmos will have a lot to explain.",
+            chapters: [
             ThreatChapter(id: "galar-cosmos-1", team: "macrocosmos", place: "the Wild Area", art: "fx/bg-meadow.png",
                           focus: 0.45,
                           caller: DefenseCaller(name: "Hop", sprite: "hop"),
@@ -798,7 +883,7 @@ nonisolated enum DefenseCatalog {
                           foes: [.admin(1), .boss],
                           thanks: ["The red sky is gone. The Darkest Day is over before it began.",
                                    "Macro Cosmos will be under new management. All of Galar thanks you, {name}."]),
-        ]],
+        ])] + galarStories,
         rogues: [
             RogueThreat(id: "galar-drednaw", speciesID: 834, name: "the Dynamax Drednaw", species: "Drednaw", kind: .dynamax,
                         place: "the Wild Area", art: "fx/bg-river.png", focus: 0.4,
@@ -840,13 +925,28 @@ nonisolated enum DefenseCatalog {
                               intro: ["Eri: Caph Squad doesn't run. We stand together. That's what Team Star is.",
                                       "Eri: You want to reach Cassiopeia? You go through me."],
                               defeat: "Eri: … Strong. Go on, then. She's waiting for you."),
+                VillainFigure(id: "mela", name: "Mela", title: "Team Star Boss", sprite: "mela", type: "fire",
+                              roster: [324, 229, 966, 936],
+                              intro: ["Mela: Schedar Squad's in charge here. You want a fight? You got one!"],
+                              defeat: "Mela: … Ugh. You're the real deal. I'll give you that."),
+                VillainFigure(id: "atticus", name: "Atticus", title: "Team Star Boss", sprite: "atticus", type: "poison",
+                              roster: [435, 89, 970, 966],
+                              intro: ["Atticus: Hark, an intruder in Navi Squad's base. Thy blade shall be tested."],
+                              defeat: "Atticus: Alas, my poison was not enough. Thou art strong."),
+                VillainFigure(id: "ortega", name: "Ortega", title: "Team Star Boss", sprite: "ortega", type: "fairy",
+                              roster: [184, 40, 927, 966],
+                              intro: ["Ortega: Ruchbah Squad's base, my rules. Don't you dare call me a kid!"],
+                              defeat: "Ortega: That's not fair! I'm telling Cassiopeia!"),
             ],
             boss: VillainFigure(id: "penny", name: "Cassiopeia", title: "Team Star Leader", sprite: "penny", type: "fairy",
                                 roster: [197, 134, 135, 136, 470, 700],
                                 intro: ["Cassiopeia: So you're the one taking down my squads. Everyone's talking about you.",
                                         "Cassiopeia: Team Star started to protect each other. Let's see if you get it."],
-                                defeat: "Cassiopeia: … Okay. Team Star is done hiding. We'll go back to school. Thanks."))],
-        chapters: ["star": [
+                                defeat: "Cassiopeia: … Okay. You win this one. Tell the school we'll talk. Thanks."))],
+        arcs: [ThreatArc(
+            id: "paldea-star-starfall", team: "star", title: "Operation Starfall",
+            ending: "The base is quiet, and Team Star's kids are heading back to class. For now, it's over.",
+            chapters: [
             ThreatChapter(id: "paldea-star-1", team: "star", place: "Mesagoza", art: "fx/bg-city.png", focus: 0.45,
                           caller: DefenseCaller(name: "Mr. Jacq", sprite: "jacq"),
                           deed: "Team Star is scaring students away from Naranja Academy in Mesagoza.",
@@ -871,9 +971,9 @@ nonisolated enum DefenseCatalog {
                           plea: ["{you}. The last squad of Team Star is waiting for you, and their leader with them.",
                                  "They call her Cassiopeia. End this, so those children can come home."],
                           foes: [.admin(1), .boss],
-                          thanks: ["Team Star has disbanded. Every one of them is going back to school.",
+                          thanks: ["The squad gave up, and every one of them is going back to school.",
                                    "Paldea is a calmer place now. Well done, {name}."]),
-        ]],
+        ])] + paldeaStories,
         rogues: [
             RogueThreat(id: "paldea-klawf", speciesID: 950, name: "the Titan Klawf", species: "Klawf", kind: .titan,
                         place: "the Stony Cliff", art: "fx/bg-mountain.png", focus: 0.4,
