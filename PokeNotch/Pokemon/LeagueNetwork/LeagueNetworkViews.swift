@@ -254,6 +254,9 @@ private struct GymScreen: View {
     @State private var building: Bool
     @State private var photographing = false
     @State private var talk: RivalTalk?
+    /// What someone you clicked in your room said (it fades after a while).
+    @State private var roomLine: (text: String, serial: Int)?
+    @State private var lineSerial = 0
 
     init(region: GymRegion, building: Bool = false) {
         self.region = region
@@ -274,7 +277,8 @@ private struct GymScreen: View {
                     GymScene(gym: gym, rank: r.rank, team: game.teamMembers(), region: region, build: r.build,
                              reputation: r.reputation, visitor: talk == nil ? game.rivalVisit?.rival : nil,
                              caller: game.sosWaiting()?.caller, onCaller: { game.callBackSOS() },
-                             onTalk: startTalk, onBuild: { building = true }, onPhoto: { photographing = true }) { editing = true }
+                             onTalk: startTalk, onBuild: { building = true }, onPhoto: { photographing = true },
+                             onSay: say) { editing = true }
                         .frame(width: LeagueHomeLayout.room)
                     panel(r)
                 }
@@ -290,6 +294,10 @@ private struct GymScreen: View {
                         // Someone asking for help comes before everything else.
                         PokeDialogBox(text: "\(sos.caller?.name ?? "Someone") came to your gym for help. Click to hear them out.",
                                       hasMore: true) { game.callBackSOS() }
+                    } else if let roomLine {
+                        // Someone you clicked in your room, answering.
+                        PokeDialogBox(text: roomLine.text) { self.roomLine = nil }
+                            .id(roomLine.serial)
                     } else if let visitor, turn == 0 {
                         PokeDialogBox(text: "\(visitor.name) came to see you. Click to talk.", hasMore: true, onAdvance: startTalk)
                     } else if canBuild, turn == (visitor == nil ? 0 : 1) {
@@ -306,6 +314,18 @@ private struct GymScreen: View {
             .overlay {
                 if let talk { RivalTalkBox(talk: talk, onAdvance: advanceTalk).transition(.opacity) }
             }
+        }
+    }
+
+    /// Shows a line from your room in the text box for a few seconds.
+    private func say(_ text: String) {
+        guard !text.isEmpty else { return }
+        lineSerial &+= 1
+        let serial = lineSerial
+        roomLine = (text, serial)
+        Task {
+            try? await Task.sleep(for: .seconds(5))
+            if roomLine?.serial == serial { roomLine = nil }
         }
     }
 

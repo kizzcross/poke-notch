@@ -445,6 +445,8 @@ Trainer battles follow the rule of the World Coronation Series: each side brings
 
 Beating the League is where the second game starts. Found your own gym, pick its type, room and badge, and let your party defend it while you work. Challengers come every few hours. Your gym handles most of them, and the big fights wait for you. Win to earn LP (League Points), take a seat in the Elite Four, and then go for the title. At 1000 LP you face the one whose seat you're taking, in an even fight: your level, as many Pokémon as you, and they always bring their special move. Lose and you stay where you are. Want a new challenge? Move to another region and climb again: your record, your rivals and your gym stars go with you.
 
+Your room is alive, too. Click any Pokémon walking around it and it answers you: it turns to you, cries, hops and shows off its type. A fire type puffs out a little flame, a ghost fades away and comes back with a grin, and how it feels about you shows in a bubble and in the text box. Click the same one again and again and it spins for joy, then gets annoyed. Click yourself and your whole team turns to look at you.
+
 #### Your record, like a real fighter
 
 <table>

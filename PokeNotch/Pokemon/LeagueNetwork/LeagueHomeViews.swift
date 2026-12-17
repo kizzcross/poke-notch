@@ -3,9 +3,10 @@
 //  PokeNotch
 //
 //  The League's home scene: you, your partner and some of your team walking
-//  around your room, to scale (RealSize). Tap your partner to pet it, like on the
-//  Partner screen. Positions come from the clock (a step every few seconds,
-//  walked linearly by SwiftUI) — no timers or state of its own.
+//  around your room, to scale (RealSize). Click anyone and they answer (see
+//  RoomReactions); your partner's answer is a pet, like on the Partner screen.
+//  Positions come from the clock (a step every few seconds, walked linearly by
+//  SwiftUI) — no timers of its own.
 //
 
 import SwiftUI
@@ -244,6 +245,8 @@ struct GymScene: View {
     var onTalk: () -> Void = {}
     var onBuild: () -> Void = {}
     var onPhoto: () -> Void = {}
+    /// A line for the text box under the room (someone you clicked answering).
+    var onSay: (String) -> Void = { _ in }
     let onEdit: () -> Void
     /// "+2" over the garden, right after you pick it.
     @State private var picked = 0
@@ -253,6 +256,13 @@ struct GymScene: View {
     @State private var megaRevealed = true
     /// The room's menu (Build, Edit, Photo), open over the room like the games' X menu.
     @State private var menuOpen = false
+    /// Whoever you clicked, answering (by their uuid).
+    @State private var pokes: [UUID: RoomPoke] = [:]
+    /// You, when you click yourself.
+    @State private var yourPoke: RoomPoke?
+    /// You look at the one you clicked.
+    @State private var lookingAt: UUID?
+    @State private var pokeSerial = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The footer's margin on each side.
@@ -428,24 +438,31 @@ struct GymScene: View {
                             .position(x: callerX, y: geo.size.height - 1 - heights[0] / 2)
                             .zIndex(3)
                     }
+                    // You turn to whoever came for help, or to the one you clicked.
+                    let youX = spotX(seed: 1, home: homes[0], tick: tick, width: geo.size.width)
+                    let looked = lookingAt.flatMap { id in walkers.firstIndex { $0.uuid == id } }
                     walker(seed: 1, home: homes[0], tick: tick, in: geo.size, height: heights[0], inFront: true) { right in
-                        // You turn to whoever came for help.
                         TrainerSprite(id: game.trainerSpriteID,
-                                      flipped: caller == nil ? right : facesCaller(seed: 1, home: homes[0], tick: tick,
-                                                                                   width: geo.size.width, callerX: callerX),
+                                      flipped: caller != nil ? youX < callerX
+                                          : looked.map { youX < spotX(seed: 101 + $0 * 37, home: homes[$0 + 1], tick: tick,
+                                                                      width: geo.size.width) } ?? right,
                                       figureHeight: heights[0])
                             .transaction { $0.animation = nil }
+                            .modifier(RoomPokeMotion(poke: yourPoke, reduced: reduceMotion))
+                            .contentShape(Rectangle())
+                            .onTapGesture { rollCall(walkers, partner: partner, looks: looks) }
+                            .help("Call your team")
                     }
                     ForEach(Array(walkers.enumerated()), id: \.element.uuid) { i, mon in
                         let isPartner = mon.uuid == partner?.uuid
+                        let poke = pokes[mon.uuid]
                         walker(seed: 101 + i * 37, home: homes[i + 1], tick: tick, in: geo.size, height: heights[i + 1],
                                inFront: isPartner) { right in
                             let scene = isPartner ? megaScene : nil
-                            // Your partner looks at whoever came for help, alarmed.
-                            let faces = isPartner && caller != nil
-                                ? facesCaller(seed: 101 + i * 37, home: homes[i + 1], tick: tick, width: geo.size.width,
-                                              callerX: callerX)
-                                : right
+                            let x = spotX(seed: 101 + i * 37, home: homes[i + 1], tick: tick, width: geo.size.width)
+                            // Your partner looks at whoever came for help, alarmed; anyone
+                            // you click turns to you.
+                            let faces = isPartner && caller != nil ? x < callerX : (poke != nil ? x < youX : right)
                             HeightSprite(path: looks[i].spritePath, height: heights[i + 1], maxWidth: 90, flipped: faces)
                                 // Turning around is instant (an animated flip squashed the sprite).
                                 .transaction { $0.animation = nil }
@@ -459,11 +476,15 @@ struct GymScene: View {
                                                        : EmoteKind.for(game.companionActivity(now: timeline.date)),
                                                    size: 18)
                                             .offset(y: -20)
+                                    } else if let poke {
+                                        MoodBubble(reaction: poke.bubble, size: 18).offset(y: -20)
                                     }
                                 }
+                                .modifier(RoomPokeMotion(poke: poke, reduced: reduceMotion))
+                                .overlay { RoomPuffView(poke: poke, reduced: reduceMotion).padding(-18) }
                                 .contentShape(Rectangle())
-                                .onTapGesture { if isPartner { _ = game.pet() } }
-                                .help(isPartner ? "Pet \(mon.displayName)" : mon.displayName)
+                                .onTapGesture { self.poke(mon, isPartner: isPartner, cry: looks[i].pokemonID) }
+                                .help(isPartner ? "Pet \(mon.displayName)" : "Talk to \(mon.displayName)")
                         }
                     }
                 }
@@ -478,10 +499,62 @@ struct GymScene: View {
     /// A stroll's home while someone asks for help: squeezed into the left of the room.
     private static func makeRoom(_ home: Double) -> Double { 0.05 + home * 0.48 }
 
-    /// Facing the one who came for help (sprites face left; true = facing right).
-    private func facesCaller(seed: Int, home: Double, tick: Int64, width: CGFloat, callerX: CGFloat) -> Bool {
-        let x = 18 + CGFloat(Wander.spot(seed: seed, tick: tick, home: home, reach: Self.reach)) * max(1, width - 36)
-        return x < callerX
+    /// Where a walker is headed this step, in points across the room (to face
+    /// someone: sprites face left, so "x < theirs" = flipped, facing right).
+    private func spotX(seed: Int, home: Double, tick: Int64, width: CGFloat) -> CGFloat {
+        18 + CGFloat(Wander.spot(seed: seed, tick: tick, home: home, reach: Self.reach)) * max(1, width - 36)
+    }
+
+    /// You clicked one of them: it turns to you and answers (RoomReactions); your
+    /// partner's answer is a pet (friendship, like on the Partner screen).
+    private func poke(_ mon: OwnedPokemon, isPartner: Bool, cry: Int) {
+        let now = Date()
+        let streak = pokes[mon.uuid].map { now.timeIntervalSince($0.at) < RoomReactions.streakWindow ? $0.streak + 1 : 1 } ?? 1
+        if isPartner { game.pet(now: now) } else { game.playCry(pokemonID: cry, volume: 0.3, clicked: true) }
+        let context = RoomPokeContext(name: mon.displayName, types: mon.types, affection: game.affection(of: mon),
+                                      resting: isPartner && game.companionActivity(now: now).isResting,
+                                      night: TimeOfDay.at(now).isNight, shiny: mon.isShiny, streak: streak)
+        let reaction = RoomReactions.react(context, rolls: (.random(in: 0..<1), .random(in: 0..<1), .random(in: 0..<1)))
+        if isPartner { game.react(reaction.emote, duration: RoomReactions.bubbleDuration, now: now) }
+        pokeSerial += 1
+        let serial = pokeSerial
+        pokes[mon.uuid] = RoomPoke(serial: serial, at: now, reaction: reaction, streak: streak)
+        lookingAt = mon.uuid
+        onSay(reaction.line)
+        Task {
+            try? await Task.sleep(for: .seconds(RoomReactions.bubbleDuration + 0.3))
+            if pokes[mon.uuid]?.serial == serial { pokes[mon.uuid] = nil }
+            if lookingAt == mon.uuid, pokes[mon.uuid] == nil { lookingAt = nil }
+        }
+    }
+
+    /// You clicked yourself: you hop, and everyone turns to look at you, one after
+    /// the other, with a bubble each (your partner calls out).
+    private func rollCall(_ walkers: [OwnedPokemon], partner: OwnedPokemon?,
+                          looks: [(spritePath: String?, pokemonID: Int)]) {
+        let now = Date()
+        pokeSerial += 1
+        let serial = pokeSerial
+        yourPoke = RoomPoke(serial: serial, at: now, reaction: RoomReaction(emote: .happy, motion: .hop, line: ""), streak: 0)
+        lookingAt = nil
+        let resting = game.companionActivity(now: now).isResting
+        for (i, mon) in walkers.enumerated() {
+            let isPartner = mon.uuid == partner?.uuid
+            let context = RoomPokeContext(name: mon.displayName, types: mon.types, affection: game.affection(of: mon),
+                                          resting: isPartner && resting)
+            let reaction = RoomReactions.rollCall(context, emoteRoll: .random(in: 0..<1))
+            pokes[mon.uuid] = RoomPoke(serial: serial, at: now, reaction: reaction, streak: 0, delay: 0.2 + Double(i) * 0.12)
+            if isPartner {
+                game.react(reaction.emote, duration: RoomReactions.bubbleDuration, now: now)
+                if !resting { game.playCry(pokemonID: looks[i].pokemonID, volume: 0.3, clicked: true) }
+            }
+        }
+        onSay(RoomReactions.rollCallLine(names: walkers.map(\.displayName)))
+        Task {
+            try? await Task.sleep(for: .seconds(RoomReactions.bubbleDuration + 0.8))
+            for (id, poke) in pokes where poke.serial == serial { pokes[id] = nil }
+            if yourPoke?.serial == serial { yourPoke = nil }
+        }
     }
 
     /// Where everyone strolls: you and your partner in the middle of the room, your
