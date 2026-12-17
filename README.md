@@ -570,19 +570,19 @@ You're not only a trainer anymore. As a member of the League, keeping your regio
 
 | Region | The evil team | Their boss | Out of control |
 | --- | --- | --- | --- |
-| **Kanto** | Team Rocket | Giovanni | A Snorlax blocking Route 12, a raging Electabuzz |
-| **Johto** | Team Rocket's comeback | Archer | The red Gyarados, a Sudowoodo in the way |
-| **Hoenn** | Team Magma and Team Aqua, in turns | Maxie and Archie | An invisible Kecleon, a raging Salamence |
-| **Sinnoh** | Team Galactic | Cyrus | A frenzied Kleavor, a raging Garchomp |
-| **Unova** | Team Plasma | Ghetsis | Volcarona, Haxorus |
-| **Kalos** | Team Flare | Lysandre | A rogue Mega Absol, a rogue Mega Gengar |
-| **Galar** | Macro Cosmos | Chairman Rose | A Dynamax Drednaw, a Dynamax Coalossal |
-| **Paldea** | Team Star | Cassiopeia | The Titans Klawf and Orthworm |
+| **Kanto** | Team Rocket | Giovanni | A sleeping Snorlax, a raging Electabuzz, Tauros, Onix and Arcanine |
+| **Johto** | Team Rocket's comeback | Archer | The red Gyarados, a Sudowoodo in the way, Miltank, Ursaring and a singing Lapras |
+| **Hoenn** | Team Magma and Team Aqua, in turns | Maxie and Archie | An invisible Kecleon, a raging Salamence, a stranded Wailord, Aggron and Camerupt |
+| **Sinnoh** | Team Galactic | Cyrus | A frenzied Kleavor, a raging Garchomp, the Psyduck of Route 210, Spiritomb and Abomasnow |
+| **Unova** | Team Plasma | Ghetsis | Volcarona, Haxorus, a Darmanitan statue, Bouffalant and Eelektross |
+| **Kalos** | Team Flare | Lysandre | Rogue Mega Absol, Gengar, Houndoom, Ampharos and Pinsir |
+| **Galar** | Macro Cosmos | Chairman Rose | Dynamax Drednaw, Coalossal, Sandaconda, Corviknight and Copperajah |
+| **Paldea** | Team Star | Cassiopeia | The Titans Klawf, Orthworm, Bombirdier and Dondozo, and a raging Cetitan |
 
 - **One story at a time, and they never run out.** Each team has stories from its own games: three each, six in Hoenn. Team Rocket chases a little Cubone through Lavender Town, digs up the fossils of Mt. Moon, takes over Silph Co. Each story has its own title, places, people and lines, and builds up in three chapters: a few grunts, then an admin, then an admin and the boss at its climax. Then things calm down for a couple of days, and the next story starts small again somewhere else. No story is harder than another, and once you've seen them all they come back in a new order.
 - **The wanted board.** The Defense page in the League shows the story's title and pins up a poster for everyone in it. The ones you haven't met are dark shapes, the ones you beat get a DEFEATED stamp, and the bottom shows where they'll strike next. The call itself tells you how far along the story is, up to its finale.
 - **A card from every town you save.** It shows the place and the person who came to your gym. Click it and they thank you again.
-- **Pokémon out of control.** Between chapters, a wild Pokémon causes trouble. A sleeping Snorlax blocks the road, a rogue Mega Evolves in the middle of the battle, a Pokémon Dynamaxes in the Wild Area. Calm it down and it trusts you: try to catch it with your Poké Balls.
+- **Pokémon out of control.** Between chapters, a wild Pokémon causes trouble, one of five in every region, so it's rarely the same one. A sleeping Snorlax blocks the road, a rogue Mega Evolves in the middle of the battle, a Pokémon Dynamaxes in the Wild Area. Calm it down and it trusts you: try to catch it with your Poké Balls.
 - **Don't keep them waiting.** You have two days. "Later" gives you an hour, and the siren on the closed notch keeps blinking red and blue. If nobody comes, another League member goes in your place, you lose a little LP, and the story moves on without you.
 - **What you get.** LP, reputation, candy and prize money, more for an admin and much more for a boss. Stopping a boss goes on your legacy.
 
