@@ -58,12 +58,14 @@ struct LeagueHomeLayoutTests {
         #expect(NSHostingView(rootView: row).fittingSize.width == InfoLine<EmptyView>.chrome(labelWidth: LeagueHomeLayout.label) + 100)
     }
 
+    /// At its own size (a button squeezed into less space cuts its label short, so
+    /// "fits when proposed less" proves nothing), and no taller than the row.
     @Test(arguments: MegaSlot.allCases)
     func theBondRowFitsTheStanding(_ slot: MegaSlot) throws {
         let (store, partner) = try store(slot)
-        let space = LeagueHomeLayout.value
-        let w = width(PartnerBond(partner: partner).environmentObject(store), in: space, height: 17)
-        #expect(w <= space, "\(slot): \(w) pt in \(space)")
+        let bond = NSHostingView(rootView: PartnerBond(partner: partner).font(.poke(10)).environmentObject(store)).fittingSize
+        #expect(bond.width <= LeagueHomeLayout.value, "\(slot): \(bond.width) pt in \(LeagueHomeLayout.value)")
+        #expect(bond.height <= 17, "\(slot): \(bond.height) pt tall in a 17 pt row")
     }
 
     @Test func theLineUnderYourRoomFitsIt() {

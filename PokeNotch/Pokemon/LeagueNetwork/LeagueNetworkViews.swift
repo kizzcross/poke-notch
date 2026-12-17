@@ -232,13 +232,15 @@ private struct RegionPlate: View {
 // MARK: Gym
 
 /// The League home's two columns: your room, the star, then your standing, which
-/// takes the rest (at least `panel`, on the narrowest notch: 540 pt, 510 of content).
+/// takes the rest (at least `panel`: on the narrowest notch the card is 540 pt and
+/// the League keeps 14 pt on each side, leaving 512).
 enum LeagueHomeLayout {
+    static let content: CGFloat = 540 - 2 * 14
     static let room: CGFloat = 280
     static let gap: CGFloat = 6
     /// The standing's label column ("PARTNER", its longest label, is 37 pt).
     static let label: CGFloat = 44
-    static let panel: CGFloat = 510 - room - gap
+    static let panel: CGFloat = content - room - gap
     /// What's left in a standing row for its value.
     static let value: CGFloat = panel - InfoLine<EmptyView>.chrome(labelWidth: label)
 }

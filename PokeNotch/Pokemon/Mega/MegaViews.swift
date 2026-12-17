@@ -12,9 +12,11 @@ import SwiftUI
 /// Mega Ring is yours and the partner has a Mega form — the Pokémon stays the star).
 struct PartnerExtrasView: View {
     @EnvironmentObject var game: GameStore
-    /// For a crowded row (the League's Bond row): a shorter gauge, "Mega" on the
-    /// button, only the minutes on the chip.
+    /// For a crowded row (the League's Bond row): a shorter gauge, a small "Mega"
+    /// button that fits the row, only the minutes on the chip.
     var compact = false
+
+    private static let megaTint = Color(hex: 0xC084FC)
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 15)) { timeline in
@@ -56,11 +58,21 @@ struct PartnerExtrasView: View {
                 }
                 .help(block.message + " The gauge fills as you type, commit and merge PRs.")
                 .onTapGesture(count: 2) { game.cycleHeldStone(partner) }
+            } else if compact {
+                // The row's own small button (a big one sticks out of a 17 pt row).
+                Button { game.activateMega() } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: "circle.hexagongrid.fill").font(.system(size: 7, weight: .bold))
+                        Text("Mega")
+                    }
+                }
+                .buttonStyle(PokeMiniButtonStyle(tint: Self.megaTint))
+                .help("\(partner.displayName) is reacting to your Mega Ring! Click to Mega Evolve.")
             } else {
                 Button { game.activateMega() } label: {
-                    Label(compact ? "Mega" : "Mega Evolve", systemImage: "circle.hexagongrid.fill")
+                    Label("Mega Evolve", systemImage: "circle.hexagongrid.fill")
                 }
-                .buttonStyle(GameButtonStyle(tint: Color(hex: 0xC084FC), prominent: true, compact: true))
+                .buttonStyle(GameButtonStyle(tint: Self.megaTint, prominent: true, compact: true))
                 .help("\(partner.displayName) is reacting to your Mega Ring!")
             }
         }

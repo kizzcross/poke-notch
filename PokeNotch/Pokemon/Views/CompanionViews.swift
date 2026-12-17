@@ -524,13 +524,17 @@ struct PokeballOutline: Shape {
 
 /// A small in-table button (Feed…): dark plate, light frame, ▶ on hover.
 struct PokeMiniButtonStyle: ButtonStyle {
+    /// A colored plate instead of the dark one (Mega Evolve, in the League's Bond row).
+    var tint: Color?
+
     func makeBody(configuration: Configuration) -> some View {
-        PokeMiniButton(configuration: configuration)
+        PokeMiniButton(configuration: configuration, tint: tint)
     }
 
     private struct PokeMiniButton: View {
         @Environment(\.isEnabled) private var isEnabled
         let configuration: ButtonStyleConfiguration
+        let tint: Color?
         @State private var hovering = false
 
         var body: some View {
@@ -541,8 +545,10 @@ struct PokeMiniButtonStyle: ButtonStyle {
                 .lineLimit(1)
                 .padding(.horizontal, 6)
                 .frame(height: 15)
-                .background(RoundedRectangle(cornerRadius: 3).fill(active ? PokeUI.red.opacity(0.85) : PokeUI.panel))
-                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(PokeUI.frame.opacity(active ? 1 : 0.5), lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 3)
+                    .fill(tint.map { $0.opacity(active ? 0.95 : 0.75) } ?? (active ? PokeUI.red.opacity(0.85) : PokeUI.panel)))
+                .overlay(RoundedRectangle(cornerRadius: 3)
+                    .strokeBorder(PokeUI.frame.opacity(active || tint != nil ? 1 : 0.5), lineWidth: 1))
                 .overlay(alignment: .leading) { if active { PokeArrow(size: 7).offset(x: -8) } }
                 .opacity(isEnabled ? 1 : 0.4)
                 .fixedSize()
