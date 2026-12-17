@@ -253,6 +253,10 @@ struct GymScene: View {
     @State private var megaRevealed = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Its width on the League's home, next to your standing.
+    static let width: CGFloat = 250
+    /// The footer's margin on each side.
+    static let footerInset: CGFloat = 8
     /// Tallest figure, in points (the scene's free height).
     private static let budget: CGFloat = 64
     /// Short strolls: everyone stays around their own part of the room.
@@ -271,7 +275,8 @@ struct GymScene: View {
             VStack(spacing: 0) {
                 header
                 stage(walkers: walkers, looks: looks, partner: partner)
-                footer(partner: partner)
+                GymFooter(gym: gym, rank: rank, build: build)
+                    .padding(.horizontal, Self.footerInset).padding(.bottom, 5)
             }
             if caller != nil { GymAlarmLight(layer: .wash, reduced: reduceMotion) }
             MegaSceneLight(scene: megaScene, layer: .flash)
@@ -486,21 +491,36 @@ struct GymScene: View {
             .animation(.linear(duration: Wander.step * 0.95), value: x)
             .animation(.linear(duration: Wander.step * 0.95), value: depth)
     }
+}
 
-    /// Whatever fits: "ELITE FOUR", five stars and an egg are too much for one line.
-    private func footer(partner: OwnedPokemon?) -> some View {
+/// The line under your room: its type, rank and stars, your partner's hearts and its
+/// Mega slot. Whatever fits: "ELITE FOUR", five stars and a Mega gauge are too much
+/// for one line, so the rank goes first, then the type's name (its icon stays), then
+/// the Mega slot gets short. The last one always fits (GymFooterTests); a row that
+/// doesn't would push the whole room out of its frame, under your standing.
+struct GymFooter: View {
+    @EnvironmentObject var game: GameStore
+    let gym: PlayerGym
+    let rank: LeagueRank
+    let build: GymBuild
+
+    var body: some View {
+        let partner = game.activePokemon()
         ViewThatFits(in: .horizontal) {
-            footerRow(partner: partner)
-            footerRow(partner: partner, filledOnly: true)
-            footerRow(partner: partner, filledOnly: true, showsRank: false)
+            row(partner)
+            row(partner, filledOnly: true)
+            row(partner, filledOnly: true, showsRank: false)
+            row(partner, filledOnly: true, showsRank: false, typeIcon: true)
+            row(partner, filledOnly: true, showsRank: false, typeIcon: true, compactMega: true)
         }
         .frame(height: 18)
-        .padding(.horizontal, 8).padding(.bottom, 5)
     }
 
-    private func footerRow(partner: OwnedPokemon?, filledOnly: Bool = false, showsRank: Bool = true) -> some View {
+    private func row(_ partner: OwnedPokemon?, filledOnly: Bool = false, showsRank: Bool = true,
+                     typeIcon: Bool = false, compactMega: Bool = false) -> some View {
         HStack(spacing: 5) {
-            TypeChip(type: gym.type, height: 12)
+            TypeChip(type: gym.type, compact: typeIcon, height: 12)
+                .help("\(gym.type.capitalized)-type gym")
             if showsRank {
                 Text(rank == .champion ? "CHAMPION" : (rank == .eliteFour ? "ELITE FOUR" : "LV \(build.gymLevel)"))
                     .font(.poke(8.5)).foregroundStyle(rank == .champion ? PokeUI.gold : PokeUI.text.opacity(0.9))
@@ -514,7 +534,7 @@ struct GymScene: View {
                 FriendshipHearts(affection: game.affection(of: partner), timeOfDay: TimeOfDay.at(Date()))
                     .help("\(partner.displayName)'s friendship")
             }
-            PartnerExtrasView()
+            PartnerExtrasView(compact: compactMega)
         }
     }
 }

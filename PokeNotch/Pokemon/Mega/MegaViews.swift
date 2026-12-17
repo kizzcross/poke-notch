@@ -12,6 +12,9 @@ import SwiftUI
 /// Mega Ring is yours and the partner has a Mega form — the Pokémon stays the star).
 struct PartnerExtrasView: View {
     @EnvironmentObject var game: GameStore
+    /// For a crowded row (your gym's footer): a shorter gauge, "Mega" on the button,
+    /// only the minutes on the chip.
+    var compact = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 15)) { timeline in
@@ -33,7 +36,7 @@ struct PartnerExtrasView: View {
         if game.hasMegaRing, let partner = game.activePokemon(), let form = game.megaForm(for: partner) {
             if let active = game.activeMega(now: now), active.pokemonUUID == partner.uuid {
                 let minutes = max(1, Int((active.endsAt.timeIntervalSince(now) / 60).rounded(.up)))
-                GameChip(text: "MEGA · \(minutes) MIN", icon: "circle.hexagongrid.fill", color: PokeColors.megaGlow, filled: true)
+                GameChip(text: compact ? "\(minutes) MIN" : "MEGA · \(minutes) MIN", icon: "circle.hexagongrid.fill", color: PokeColors.megaGlow, filled: true)
                     .help("Mega Surge: +\(Int((game.megaXPBonus(now: now) * 100).rounded()))% XP, 1.5× raid damage, Pokémon of its types appear more often")
             } else if !game.hasMegaKey(form, for: partner) {
                 let byMove = MegaRules.requiredMove(forForm: form.formName) != nil
@@ -46,8 +49,8 @@ struct PartnerExtrasView: View {
                              : "Win Mega Raids, win 7 League battles in a row, or max out your friendship to find it")
             } else if let block = game.megaBlock(for: partner, now: now) {
                 VStack(spacing: 2) {
-                    MegaGaugeBar(fraction: game.megaGauge)
-                    if case .weakBond = block {
+                    MegaGaugeBar(fraction: game.megaGauge, width: compact ? 44 : 84)
+                    if case .weakBond = block, !compact {
                         Text("Bond 4 hearts to Mega Evolve").font(.poke(7)).foregroundStyle(.secondary)
                     }
                 }
@@ -55,7 +58,7 @@ struct PartnerExtrasView: View {
                 .onTapGesture(count: 2) { game.cycleHeldStone(partner) }
             } else {
                 Button { game.activateMega() } label: {
-                    Label("Mega Evolve", systemImage: "circle.hexagongrid.fill")
+                    Label(compact ? "Mega" : "Mega Evolve", systemImage: "circle.hexagongrid.fill")
                 }
                 .buttonStyle(GameButtonStyle(tint: Color(hex: 0xC084FC), prominent: true, compact: true))
                 .help("\(partner.displayName) is reacting to your Mega Ring!")
@@ -66,12 +69,13 @@ struct PartnerExtrasView: View {
 
 struct MegaGaugeBar: View {
     let fraction: Double
+    var width: CGFloat = 84
 
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: "circle.hexagongrid.fill").font(.system(size: 7)).foregroundStyle(PokeColors.megaGlow.opacity(0.8))
             GameBar(fraction: fraction, colors: PokeColors.mega, height: 4)
-                .frame(width: 84)
+                .frame(width: width)
         }
         .accessibilityElement()
         .accessibilityLabel("Mega Gauge \(Int((fraction * 100).rounded())) percent")

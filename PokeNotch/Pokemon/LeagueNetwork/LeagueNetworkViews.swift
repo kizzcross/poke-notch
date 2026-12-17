@@ -261,7 +261,7 @@ private struct GymScreen: View {
                              reputation: r.reputation, visitor: talk == nil ? game.rivalVisit?.rival : nil,
                              caller: game.sosWaiting()?.caller, onCaller: { game.callBackSOS() },
                              onTalk: startTalk, onBuild: { building = true }, onPhoto: { photographing = true }) { editing = true }
-                        .frame(width: 250)
+                        .frame(width: GymScene.width)
                     panel(r)
                 }
                 .frame(height: 131)
